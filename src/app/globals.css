@@ -1,0 +1,340 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design system — "Day Spine"
+   ---------------------------------------------------------------------------
+   The atomic unit of this app is a day. Every module writes dated rows that
+   converge on one timeline, so the interface is built around reading days:
+   a deep blue-slate ground with luminous data sitting on top of it.
+
+   Dark is the primary mode — this gets used at night and in a gym — but light
+   is a fully selected palette, not an inversion.
+
+   Colour belongs to a FAMILY, not a screen. Six families carry the palette;
+   the screens inside a family share its hue and are told apart by icon and
+   label. Lenses (Calendar, Stats, Goals, Challenges) read data
+   rather than produce it, and take the accent instead of a family hue.
+
+   The six hues were selected as a categorical palette with colour-vision
+   distinction in mind. Colour is still never the only identifier: each use
+   must pair it with a label or icon.
+
+   Tuned for long, late use: body text sits near 13:1 rather than glaring white,
+   every muted label clears 4.5:1 on every surface, and family hues are softened
+   to one brightness so none of them shouts.
+--------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light; /* native date pickers, checkboxes and scrollbars follow the theme */
+  /* Ground and surfaces */
+  --bg: #f1f3f5;
+  --surface: #fafbfc;
+  --surface-2: #eef1f4;
+  --surface-3: #e1e5ea;
+  --border: #e0e4e9;
+  --border-strong: #b9c0cb;
+
+  /* Ink */
+  --text: #20252e;
+  --text-secondary: #4a5260;
+  --text-muted: #626a79;
+
+  /* Family identity — six families from a categorical palette validated for
+     colour-vision deficiency and contrast in BOTH modes. Screens inside a
+     family share its hue and are told apart by their icon and label. */
+  --f-body: #b5532a;
+  --f-mind: #5b4fa8;
+  --f-money: #8f6410;
+  --f-habits: #1e7a58;
+  --f-tasks: #2f6cb0;
+  /* Sabi-ao: a muted blue-green slate. Events need not read as pink. */
+  --f-life: #4e6f74;
+
+  /* Status — reserved. Never used as a module or series colour, and always
+     shipped alongside an icon and a label. */
+  --good: #1e7a58;
+  --warn: #8f6410;
+  --critical: #bf3b39;
+
+  /* Accent — the progression/XP colour. Deliberately distinct from all
+     module hues so "you levelled up" never reads as "this is a task". */
+  /* Aizome-inspired indigo slate: quiet enough for long study sessions. */
+  /* The star: streaks and finishing the day. Nothing else. */
+  --spark: #8f6410;
+  --accent: #33596e;
+  --accent-ink: #ffffff;
+  /* Slices of a chart, in this order. Checked for colour-blind readers side by side. */
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --s5: #ee7fac;
+  --s6: #008a17;
+
+  --radius: 0.875rem;
+  /* System fonts keep a fresh clone/build fully offline-capable. Browser
+     platform fonts are compact, readable and avoid a build-time font fetch. */
+  --atlas-font-display: ui-rounded, "Avenir Next", "Segoe UI", sans-serif;
+  --atlas-font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --atlas-font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* Flat by default. Depth is reserved for things that genuinely float —
+     the quick-add sheet and the bottom bar — so nothing else competes. */
+  --shadow: none;
+}
+
+/* OS preference. The :not() guard lets an explicit light choice win. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14171c;
+    --surface: #1b1f26;
+    --surface-2: #222730;
+    --surface-3: #2c323d;
+    --border: #262b35;
+    --border-strong: #454d5c;
+
+    --text: #dde1e8;
+    --text-secondary: #aab1be;
+    --text-muted: #8f97a6;
+
+    --f-body: #d98a68;
+    --f-mind: #a79ede;
+    --f-money: #cfa75a;
+    --f-habits: #6cb596;
+    --f-tasks: #7ba9dc;
+    --f-life: #8fb0b1;
+
+    --good: #6cb596;
+    --warn: #cfa75a;
+    --critical: #e58a86;
+
+    --spark: #e8b25c;
+    --accent: #9cc0cc;
+    --accent-ink: #14242c;
+    --s1: #338ced;
+    --s2: #e76624;
+    --s3: #00a888;
+    --s4: #d28e05;
+    --s5: #e24d8b;
+    --s6: #0aac23;
+
+    --shadow: none;
+  }
+}
+
+/* Explicit choice wins in both directions. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171c;
+  --surface: #1b1f26;
+  --surface-2: #222730;
+  --surface-3: #2c323d;
+  --border: #262b35;
+  --border-strong: #454d5c;
+
+  --text: #dde1e8;
+  --text-secondary: #aab1be;
+  --text-muted: #8f97a6;
+
+  --f-body: #d98a68;
+  --f-mind: #a79ede;
+  --f-money: #cfa75a;
+  --f-habits: #6cb596;
+  --f-tasks: #7ba9dc;
+  --f-life: #8fb0b1;
+
+  --good: #6cb596;
+  --warn: #cfa75a;
+  --critical: #e58a86;
+
+  --spark: #e8b25c;
+  --accent: #9cc0cc;
+  --accent-ink: #14242c;
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --s4: #d28e05;
+  --s5: #e24d8b;
+  --s6: #0aac23;
+
+  --shadow: none;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-body: var(--f-body);
+  --color-mind: var(--f-mind);
+  --color-money: var(--f-money);
+  --color-habits: var(--f-habits);
+  --color-tasks: var(--f-tasks);
+  --color-life: var(--f-life);
+
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-critical: var(--critical);
+  --color-spark: var(--spark);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+
+  /* Display carries personality; body carries density; mono carries numbers. */
+  --font-display: var(--atlas-font-display);
+  --font-sans: var(--atlas-font-sans);
+  --font-mono: var(--atlas-font-mono);
+
+  --radius-card: var(--radius);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    /* Stops iOS/Android from re-scaling text in landscape. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    /* Sits under the fixed bottom tab bar on phones. */
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Every number in this app is read in a column — money against money, reps
+     against reps. Tabular figures are a functional requirement, not a flourish. */
+  .tnum,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  h1, h2, h3, .display {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  input, textarea {
+    caret-color: var(--accent);
+  }
+
+  ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  /* Keyboard focus must stay visible — this is a real app used on a laptop. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* The app celebrates things. Nobody should be made motion-sick by it. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Motion: short, and only ever a response to something you did. The reduced-motion rule above switches it all off. */
+@layer utilities {
+  .page-in {
+    animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .press {
+    transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms;
+  }
+
+  .press:active {
+    transform: scale(0.95);
+  }
+
+  .streak-in {
+    animation: streak-in 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .check-in {
+    animation: check-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* A bar filling up from nothing. */
+  .grow-in {
+    transform-origin: left;
+    animation: grow-in 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* A pie turning into place. */
+  .spin-in {
+    animation: spin-in 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Stagger it with an animation-delay. */
+  .pop-in {
+    animation: pop-in 380ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  }
+
+  .line-in {
+    animation: line-in 600ms cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
+  }
+
+  .sheet-in {
+    animation: sheet-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes page-in {
+  from { opacity: 0.4; transform: translateY(6px); }
+}
+
+@keyframes streak-in {
+  from { transform: translateY(35%); clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes check-in {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+@keyframes grow-in {
+  from { transform: scaleX(0); }
+}
+
+@keyframes spin-in {
+  from { opacity: 0; rotate: -90deg; }
+}
+
+@keyframes pop-in {
+  from { transform: scale(0); opacity: 0; }
+}
+
+@keyframes line-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+}

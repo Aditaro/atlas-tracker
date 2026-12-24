@@ -1,0 +1,10 @@
+# Never send local secrets, history, dependencies, or build output to Docker.
+.env*
+!.env.example
+.git
+.next
+node_modules
+coverage
+out
+*.log
+Design layout options.zip

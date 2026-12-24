@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7 runs on the supported Node 24 action runtime; GitHub-hosted
+      # runners were warning that the v4 action runtime is deprecated.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20.20.2
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      # The app is dynamic: build-time page collection imports the DB module
+      # even though it makes no query without a session. A syntactically valid
+      # unused URL proves compilation without putting a real credential in CI.
+      - run: npm run build
+        env:
+          DATABASE_URL: postgres://atlas:ci-only@127.0.0.1:5432/atlas
+          SESSION_SECRET: ci-build-only-secret-not-for-production
+      - run: docker build --tag atlas:ci .

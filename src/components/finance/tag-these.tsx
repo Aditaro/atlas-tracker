@@ -1,0 +1,23 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
+
+/** One tag for a whole list of purchases, so old spending doesn't need opening one by one. */
+export function TagThese({ ids, ideas }: { ids: string[]; ideas: string[] }) {
+  const { act, error, pending } = useAct();
+  const [tags, setTags] = useState("");
+  return (
+    <form className="mt-3 border-t border-border pt-3" onSubmit={(e) => { e.preventDefault(); void act("/api/finance/transactions/tags", "POST", { ids, tags }, () => setTags("")); }}>
+      <label className="text-sm text-text-secondary">Add a tag to {ids.length === 1 ? "this one" : `all ${ids.length}`}
+        <span className="flex gap-2">
+          <input className={INPUT_CLASS} list="tag-ideas" value={tags} onChange={(e) => setTags(e.target.value)} required maxLength={400} autoCapitalize="none" placeholder="food" />
+          <Button type="submit" className="mt-1 h-11" disabled={pending}>{pending ? "Adding…" : "Add"}</Button>
+        </span>
+      </label>
+      <datalist id="tag-ideas">{ideas.map((t) => <option key={t} value={t} />)}</datalist>
+      <FormError error={error} />
+    </form>
+  );
+}

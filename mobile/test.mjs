@@ -1,0 +1,132 @@
+/** The phone server end to end, on this computer: `npm run build && npm run test:phone`. Uses only temporary folders. */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+
+const root = mkdtempSync(join(tmpdir(), "atlas-phone-")), app = join(root, "app");
+const port = 42_000 + Math.floor(Math.random() * 900), origin = `http://127.0.0.1:${port}`;
+let child;
+async function start(data) {
+  const key = randomBytes(32).toString("hex");
+  rmSync(join(data, "ready"), { force: true }); // as the Android app does, so the last launch can't answer for this one
+  child = spawn(process.execPath, [join(app, "main.mjs"), data], { env: { ...process.env, ATLAS_KEY: key, ATLAS_PORT: String(port), TZ: "Asia/Kolkata" }, stdio: ["ignore", "pipe", "pipe"] });
+  let log = ""; for (const s of [child.stdout, child.stderr]) s.on("data", (d) => (log += d));
+  for (let i = 0; !existsSync(join(data, "ready")); i++) { assert.ok(child.exitCode === null && i < 600, `did not start:\n${log}`); await new Promise((r) => setTimeout(r, 50)); }
+  const call = (path, init = {}, cookie = `atlas_key=${key}`) => fetch(origin + path, { redirect: "manual", ...init, headers: { cookie, ...(init.method && init.method !== "GET" ? { origin } : {}), ...init.headers } });
+  const session = (await call("/__start")).headers.get("set-cookie").split(";")[0];
+  return { key, session, call, me: (path, body, method = "POST") => call(path, body ? { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}, `atlas_key=${key}; ${session}`) };
+}
+const kill = () => new Promise((r) => { child.once("exit", r); child.kill("SIGKILL"); });
+const titles = async (a) => (await (await a.me("/notes")).text()).match(/Note (one|two|three)/g)?.filter((t, i, all) => all.indexOf(t) === i).sort() ?? [];
+const note = async (a, title) => assert.equal((await a.me("/api/notes", { title, bodyMd: "x", kind: "note" })).status, 201);
+
+try {
+  execFileSync(process.execPath, ["mobile/build.mjs", app], { stdio: "ignore" });
+  for (const f of readdirSync(app, { recursive: true, withFileTypes: true })) if (f.isFile()) {
+    const data = readFileSync(join(f.parentPath, f.name));
+    for (const mine of [process.cwd(), encodeURIComponent(process.cwd())]) assert.ok(!data.includes(mine), `${f.name} names the folder it was built in`);
+    assert.ok(!f.name.startsWith(".env"), "this computer's secrets stay here");
+  }
+  const data = join(root, "data");
+  let a = await start(data);
+
+  // Nobody gets in without this launch's key.
+  for (const cookie of ["", "atlas_key=x", `atlas_key=${randomBytes(32).toString("hex")}`, a.session]) for (const path of ["/", "/api/health", "/__start", "/__device/backup", "/icon-192.png"]) assert.equal((await a.call(path, {}, cookie)).status, 403, `${path} with "${cookie.slice(0, 12)}"`);
+  assert.equal((await a.call("/__device/restore", { method: "POST", headers: { origin: "https://evil.test" }, body: "x" })).status, 403, "another site can't trigger a restore");
+  const first = await a.me("/");
+  assert.deepEqual([first.status, first.headers.get("location")], [307, "/welcome"], "first launch says hello");
+  assert.equal((await a.me("/welcome")).status, 200);
+  assert.equal((await a.me("/api/settings", { name: "Tester", timezone: "Asia/Kolkata", currency: "INR", theme: "system", weekStartsOn: 1 }, "PATCH")).status, 200);
+  assert.equal((await a.me("/")).status, 200);
+
+  // A backup taken while the app is busy saving holds one consistent moment.
+  await note(a, "Note one");
+  const during = Promise.all(Array.from({ length: 12 }, (_, i) => a.me("/api/tasks", { title: `T${i}` })));
+  const res = await a.me("/__device/backup");
+  assert.equal(res.status, 200);
+  const file = Buffer.from(await res.arrayBuffer());
+  assert.ok((await during).every((r) => r.status === 201), "saves wait their turn, none fail");
+  await note(a, "Note two");
+  assert.equal((await a.call("/__flush", { method: "POST" })).status, 204);
+  const kept = readdirSync(join(data, "backups"));
+  assert.equal(kept.length, 1, "one a day, not one per close");
+
+  // Bad files change nothing.
+  for (const [why, bytes] of [["not a backup", Buffer.from("hello")], ["cut short", file.subarray(0, file.length - 500)], ["empty", Buffer.alloc(0)]]) {
+    const r = await a.call("/__device/restore", { method: "POST", body: bytes }, `atlas_key=${a.key}`);
+    assert.equal(r.status, 400, why);
+    assert.match((await r.json()).error, /Nothing was changed/);
+  }
+  assert.deepEqual(await titles(a), ["Note one", "Note two"]);
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), ["Note one", "Note two"], "saved work survives being killed");
+
+  // A good one takes over on the next start; the old database is still there.
+  const ok = await a.call("/__device/restore", { method: "POST", body: file }, `atlas_key=${a.key}`);
+  assert.equal(ok.status, 200, await ok.clone().text());
+  assert.deepEqual(await titles(a), ["Note one", "Note two"], "nothing moves until the restart");
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), ["Note one", "Note two"], "checked but never confirmed: it must not take over later");
+  assert.equal((await a.call("/__device/restore/confirm", { method: "POST" }, `atlas_key=${a.key}`)).status, 409, "nothing is waiting");
+  assert.equal((await a.call("/__device/restore", { method: "POST", body: file }, `atlas_key=${a.key}`)).status, 200);
+  assert.equal((await a.call("/__device/restore/confirm", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
+  await kill();
+  // The worst moment to die: old one set aside, new one not yet in place.
+  renameSync(join(data, "db"), join(data, "db-before-restore"));
+  a = await start(data);
+  assert.deepEqual(await titles(a), ["Note one"], "restored to the moment of the backup");
+  assert.ok(existsSync(join(data, "db-before-restore")), "what you had is kept");
+  assert.ok(!existsSync(join(data, "db", "VERIFIED")));
+  await note(a, "Note three");
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), ["Note one", "Note three"], "and it stays");
+
+  // Reset: nothing until the restart, then a fresh Atlas with one last backup to go back to.
+  assert.equal((await a.call("/__device/reset", { method: "POST", headers: { origin: "https://evil.test" } })).status, 403, "another site can't clear Atlas");
+  const before = readdirSync(join(data, "backups")).length;
+  assert.equal((await a.call("/__device/reset", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
+  assert.deepEqual(await titles(a), ["Note one", "Note three"], "nothing goes until the restart");
+  assert.ok(readdirSync(join(data, "backups")).length > before || before >= 3, "a last backup is kept");
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), [], "all clear");
+  assert.equal((await a.me("/")).headers.get("location"), "/welcome", "and it says hello again");
+  await note(a, "Note two");
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), ["Note two"], "a reset happens once");
+  const last = readdirSync(join(data, "backups")).sort().at(-1);
+  assert.equal((await a.call("/__device/restore", { method: "POST", body: readFileSync(join(data, "backups", last)) }, `atlas_key=${a.key}`)).status, 200);
+  assert.equal((await a.call("/__device/restore/confirm", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), ["Note one", "Note three"], "that backup brings everything back");
+  // The other kind leaves no copy anywhere on the phone.
+  assert.equal((await a.call("/__device/reset/wipe", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), []);
+  assert.deepEqual([readdirSync(join(data, "backups")).length, existsSync(join(data, "db-before-restore")), existsSync(join(data, "export.atlas"))], [0, false, false], "no copy is left");
+
+  // Only the newest seven are kept.
+  const kept7 = () => readdirSync(join(data, "backups")).sort();
+  for (const f of kept7()) rmSync(join(data, "backups", f));
+  for (let i = 1; i < 10; i++) writeFileSync(join(data, "backups", `atlas-2020-01-0${i}T00-00-00.atlas`), "old");
+  for (let i = 0; i < 6; i++) await (await a.me("/__device/backup")).arrayBuffer();
+  assert.equal(kept7().length, 9, "saving a file by hand never touches the daily ones");
+  for (const f of kept7()) utimesSync(join(data, "backups", f), 1, 1);
+  assert.equal((await a.call("/__flush", { method: "POST" })).status, 204);
+  assert.equal(kept7().length, 7, "seven days are kept"); assert.match(kept7()[0], /2020-01-04/);
+
+  // Pages opened and abandoned during a backup must not jam the next one.
+  for (let round = 0; round < 3; round++) {
+    rmSync(join(data, "export.atlas"), { force: true });
+    const saving = a.me("/__device/backup").then((r) => r.arrayBuffer());
+    for (let i = 0; i < 8; i++) { const stop = new AbortController(); a.call("/notes", { signal: stop.signal }, `atlas_key=${a.key}; ${a.session}`).catch(() => {}); setTimeout(() => stop.abort(), 5 + i * 4); }
+    assert.ok((await Promise.race([saving, new Promise((r) => setTimeout(r, 15_000, null))]))?.byteLength > 1000, "a backup finished");
+  }
+  assert.equal((await Promise.race([a.me("/notes"), new Promise((r) => setTimeout(r, 10_000, { status: "frozen" }))])).status, 200, "and Atlas still answers");
+  assert.ok(!readFileSync(join(app, "main.mjs"), "utf8").includes("SESSION_SECRET=") && !readdirSync(join(app, "bundle")).some((f) => f.startsWith(".env")));
+  await kill();
+  console.log("Phone server test passed.");
+} finally { child?.kill("SIGKILL"); rmSync(root, { recursive: true, force: true }); }

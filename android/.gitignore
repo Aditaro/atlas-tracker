@@ -1,0 +1,11 @@
+.gradle/
+build/
+.cxx/
+local.properties
+app/libs/
+app/src/main/assets/
+*.jks
+*.keystore
+keystore.properties
+# Opening pictures are other people's art: kept on this computer for a personal build, never in the repository.
+opening/

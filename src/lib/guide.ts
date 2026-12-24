@@ -1,0 +1,240 @@
+/**
+ * Plain copy for the setup guide's "What you can do" section.
+ * `key` is a MODULES key or a LENSES key; the page reads its label and icon from there.
+ */
+export type GuideExample = { label: string; href: string };
+
+export type GuideSection = {
+  key: string;
+  summary: string;
+  can: string[];
+  examples: GuideExample[];
+};
+
+export const GUIDE_SECTIONS: GuideSection[] = [
+  {
+    key: "habits",
+    summary: "Things you do every day or a few times a week.",
+    can: [
+      "Tick a habit off, or measure it. Tap a measured habit and type how much you did, so 8,000 of 10,000 steps shows as part done.",
+      "Pick every day, certain days or a few times a week. A day a habit isn't due never breaks its streak.",
+      "Taking a day off? Tap the dots beside a habit and choose Rest today. Your streak waits for you.",
+    ],
+    examples: [
+      { label: "Walk 10,000 steps a day", href: "/habits/new?example=steps" },
+      { label: "Drink 8 glasses of water", href: "/habits/new?example=water" },
+      { label: "Solve a LeetCode problem every day", href: "/habits/new?example=leetcode" },
+    ],
+  },
+  {
+    key: "challenges",
+    summary: "Fixed-length challenges with daily rules you check off.",
+    can: [
+      "Give it a length and a few daily rules. Strict mode ends the attempt on a missed day. Turn it off to keep going and see your completion percentage.",
+      "A rule can be a yes or no, a count with a target, like 3.8 litres of water, or a note you write that day.",
+      "Add a reminder if you want one. It stays quiet once the day is done.",
+    ],
+    examples: [
+      { label: "75 Hard, 75 days, strict", href: "/challenges/new?example=75-hard" },
+      { label: "75 Soft, 75 days, flexible", href: "/challenges/new?example=75-soft" },
+      { label: "30 days of LeetCode", href: "/challenges/new?example=leetcode-30" },
+      { label: "30 days with no sugar", href: "/challenges/new?example=no-sugar-30" },
+      { label: "30 days towards a dunk, kept in notes", href: "/challenges/new?example=dunk" },
+    ],
+  },
+  {
+    key: "levels",
+    summary: "XP for what you do, days off you earn, and treats.",
+    can: [
+      "Everything you log earns XP. Body, Mind, Craft and Life each have a level of their own, and missing a day never takes anything away.",
+      "Levels and perfect days earn free days. Use one on a day you missed and your streaks carry on.",
+      "Every XP is also a coin. Name real treats, give them a price, and take one when you have earned it.",
+    ],
+    examples: [{ label: "See your levels and free days", href: "/levels" }],
+  },
+  {
+    key: "goals",
+    summary: "Targets that fill in by themselves from what you log.",
+    can: [
+      "Pick something you already log, like a habit, a hobby or an account, and set the number to reach. The goal moves as you log. Nothing to count? Follow it with notes instead, and mark it achieved when you get there.",
+      "Goals, challenges, habits, hobbies, measures and dated tasks each have their own optional reminder.",
+      "Goals can count, add up or track a streak, depending on what they follow.",
+    ],
+    examples: [
+      { label: "100 LeetCode problems, from a LeetCode habit", href: "/goals/new" },
+      { label: "50 hours of guitar, from a guitar hobby", href: "/goals/new" },
+      { label: "Learn to dunk, followed with notes and a reminder", href: "/goals/new?by=notes" },
+    ],
+  },
+  {
+    key: "tasks",
+    summary: "To-dos with dates, and tasks that come back.",
+    can: [
+      "Add a task with a date. Set it to repeat every day, week, fortnight or month.",
+      "A repeating task comes back on its schedule, so you don't have to add it again.",
+    ],
+    examples: [{ label: "Take out the bins every Monday", href: "/tasks/new" }],
+  },
+  {
+    key: "finance",
+    summary: "Accounts, regular payments, where it goes and what you are saving for.",
+    can: [
+      "Add your bank accounts and cash. Banks and cash add up to one total, and credit cards are shown apart.",
+      "Tap a salary, subscription, bill or SIP to mark it received or paid. Set a minimum balance on an account to see whether you kept it.",
+      "Add tags to what you spend, then see a pie chart by category, tag or shop. To tag a lot at once, open a shop there and tag everything from it.",
+      "Put things you want on the wish list, say how much you can put aside each month, and see when you can buy each one.",
+    ],
+    examples: [
+      { label: "Add a bank account", href: "/finance/accounts/new" },
+      { label: "Add a salary or a subscription", href: "/finance/bills" },
+      { label: "Import a bank statement", href: "/finance/import" },
+      { label: "See where your money goes", href: "/finance/spending" },
+      { label: "Save up for new headphones", href: "/finance/wishes" },
+    ],
+  },
+  {
+    key: "fitness",
+    summary: "Workouts, routines and your week.",
+    can: [
+      "Write a workout as a note with the exercises and how it felt. Save the ones you repeat as a routine so you can start from them.",
+      "A day left empty in your week is a rest day. You can also bring a training history in from Hevy, Strong or FitNotes.",
+    ],
+    examples: [
+      { label: "Log a workout", href: "/fitness/new" },
+      { label: "Save a routine", href: "/fitness/routines/new" },
+      { label: "Plan your week", href: "/fitness/plan" },
+      { label: "Import from Hevy", href: "/fitness/import" },
+    ],
+  },
+  {
+    key: "food",
+    summary: "What you eat, against the targets you set.",
+    can: [
+      "Log food with its calories and macros, and set daily goals to see whether you hit them. Tracking in HealthifyMe or another app? Copy just the day's totals.",
+      "Save recipes you make often, so you can reuse them.",
+    ],
+    examples: [
+      { label: "Log a food", href: "/food/new" },
+      { label: "Set your daily targets", href: "/food/targets" },
+      { label: "Save a recipe", href: "/food/recipes" },
+    ],
+  },
+  {
+    key: "metrics",
+    summary: "Numbers you track over time, like weight and sleep.",
+    can: [
+      "Log a number each time you measure it and see the trend. Presets include weight, sleep hours and resting heart rate.",
+      "If a number has a daily target, use a habit instead so it counts toward a streak.",
+    ],
+    examples: [
+      { label: "Track weight, sleep or resting heart rate", href: "/metrics" },
+      { label: "Walk 10,000 steps as a habit", href: "/habits/new?example=steps" },
+    ],
+  },
+  {
+    key: "study",
+    summary: "A focus timer for study sessions.",
+    can: [
+      "Start a quick focus session, or make a timer mode with focus and break lengths for the way you study.",
+      "Each session is saved with what you meant to work on and how long you focused.",
+    ],
+    examples: [
+      { label: "Start a focus session", href: "/study" },
+      { label: "Make a timer mode", href: "/study/presets/new" },
+    ],
+  },
+  {
+    key: "practice",
+    summary: "A log of coding problems, with topics and what you learned.",
+    can: [
+      "Log each LeetCode problem with its title, difficulty, topic and a note on the trick you learned.",
+      "Log one problem a day to build a streak. The page shows your day streak as you go.",
+    ],
+    examples: [
+      { label: "Log a problem", href: "/practice" },
+      { label: "Solve a LeetCode problem every day", href: "/habits/new?example=leetcode" },
+    ],
+  },
+  {
+    key: "hobbies",
+    summary: "Things you do for fun, timed in minutes.",
+    can: [
+      "Add a hobby, then log each session with the minutes you spent and a short note.",
+      "Totals show how long you have put into a hobby, and goals can follow them.",
+    ],
+    examples: [
+      { label: "Add guitar or drawing as a hobby", href: "/hobbies" },
+      { label: "Practise guitar three times a week", href: "/habits/new?example=guitar" },
+    ],
+  },
+  {
+    key: "media",
+    summary: "Anime, books and films you have watched or read.",
+    can: [
+      "Search for a title and pick it from AniList, or add one yourself. Set its status as you go.",
+      "Bring a list in from another app.",
+    ],
+    examples: [
+      { label: "Add a title", href: "/media/new" },
+      { label: "Import a list", href: "/media/import" },
+    ],
+  },
+  {
+    key: "notes",
+    summary: "Notes, and a journal with one entry a day.",
+    can: [
+      "What you type is kept as a draft, so nothing is lost if the app closes mid-sentence.",
+      "Link notes to each other with [[title]]. A journal entry is one per day, for your reflections.",
+    ],
+    examples: [
+      { label: "Write a note", href: "/notes/new" },
+      { label: "Write today's journal entry", href: "/notes/new?kind=journal" },
+    ],
+  },
+  {
+    key: "ideas",
+    summary: "Quick captures for things you might do later.",
+    can: [
+      "Jot an idea the moment it comes up, and come back to it when you have time.",
+      "A voice note can be turned into an idea in one tap.",
+    ],
+    examples: [{ label: "Capture an idea", href: "/ideas" }],
+  },
+  {
+    key: "voice",
+    summary: "Record a thought and keep it as a voice note.",
+    can: [
+      "Record a voice note and label it with tags. Nothing is transcribed.",
+      "Turn a recording into an idea, or add it to your journal.",
+    ],
+    examples: [{ label: "Record a voice note", href: "/voice" }],
+  },
+  {
+    key: "photos",
+    summary: "One photo a day, so you can see how you change.",
+    can: [
+      "Take today's photo in the app, then scroll back through the days.",
+    ],
+    examples: [{ label: "Take today's photo", href: "/photos" }],
+  },
+  {
+    key: "meditation",
+    summary: "Log the time you sit quietly.",
+    can: [
+      "Log a sitting with how many minutes it lasted. The page shows your streak and your total minutes.",
+    ],
+    examples: [{ label: "Log a sitting", href: "/meditation" }],
+  },
+  {
+    key: "calendar",
+    summary: "Everything planned for a day, in one place.",
+    can: [
+      "Add events and see them on the month view, next to the tasks, workouts and habits for that day.",
+      "Birthdays and anniversaries repeat each year once you add them.",
+    ],
+    examples: [
+      { label: "Add an event", href: "/calendar/new" },
+      { label: "Add a birthday or anniversary", href: "/calendar/special" },
+    ],
+  },
+];
