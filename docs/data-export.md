@@ -10,7 +10,8 @@ adapters. It is a read-only snapshot, not an import/restore format yet.
 - Password hashes, TOTP secrets, and recovery-code hashes are never exported.
 - Markdown notes are included, but journal entries are excluded by default.
   Add `includeJournals=true` only when you deliberately want those entries in
-  the package.
+  the package. The same choice covers other private writing: goal notes and
+  check-ins, habit slips, voice notes and meditation notes.
 - A downloaded package is private data. Review it before giving it to any
   remote provider; prefer a local model whenever that is practical.
 
@@ -21,7 +22,7 @@ The JSON root contains `schemaVersion`, `exportedAt`, a time-zone-aware
 data `dictionary`, and a `data` object of record arrays. Consumers must reject
 schema versions they do not understand.
 
-The package includes finance, habits, projects/tasks, notes and note links, calendar events,
+The package includes finance (with the monthly minimum-balance ticks), habits, projects/tasks, notes and note links, calendar events,
 metrics, fitness records, nutrition, study sessions, goals, challenges,
 decisions and reviews, non-secret preferences, tags, XP history, and cached
 insights. Parent and child tables remain separate so IDs such as `decisionId`,

@@ -12,6 +12,14 @@ import { xpForAction } from "@/lib/xp";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** How many of each weekday's piece you hold, Sunday first: one for every day with all its habits done. */
+export async function getCaptured(userId: string): Promise<number[]> {
+  const rows = await db.execute<{ day: number; n: number }>(sql`
+    select extract(dow from substring(reason from 13)::date)::int as day, count(*)::int as n from xp_events
+    where user_id = ${userId} and source_type = 'achievement' and reason like 'perfect_day:%' group by 1`);
+  return Array.from({ length: 7 }, (_, d) => Number(rows.find((r) => Number(r.day) === d)?.n ?? 0));
+}
+
 /**
  * Levels, coins and free days. Habits, tasks, workouts and challenge days are in the XP ledger; the rest is
  * counted from the records themselves, so deleting one takes its XP back without anything to keep in step.
@@ -19,9 +27,12 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export async function getProgress(userId: string, on: Tx | typeof db = db): Promise<Progress> {
   const [row] = await on.execute<{ xp: Partial<Record<Area, number>> | null; spent: number; free: number; perfect: number }>(sql`
     with earned (area, xp) as (
-      select case e.source_type when 'workout' then 'body' when 'habit_log' then coalesce(h.area::text, 'life') else 'life' end, e.amount
+      select case e.source_type when 'workout' then 'body' when 'habit_log' then coalesce(e.area::text, h.area::text, 'life') else 'life' end, e.amount
         from xp_events e left join habit_logs l on e.source_type = 'habit_log' and l.id = e.source_id left join habits h on h.id = l.habit_id where e.user_id = ${userId}
-      union all select 'body', 3 from macro_days where user_id = ${userId}
+      union all select 'body', 3 from (
+        select date from macro_days where user_id = ${userId}
+        union select date from food_entries where user_id = ${userId}
+      ) food_days
       union all select 'mind', least(30, focus_seconds_elapsed / 300) from study_sessions where user_id = ${userId} and status in ('completed', 'cancelled')
       union all select 'mind', least(20, greatest(2, minutes / 2)) from meditation_sessions where user_id = ${userId}
       union all select 'mind', case when kind = 'journal' then 5 else 3 end from notes where user_id = ${userId}

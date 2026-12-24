@@ -1,46 +1,10 @@
 "use client";
 
 import { Check, Copy, MonitorSmartphone } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
-
+import { useDeviceAccess } from "@/components/settings/use-device-access";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatBytes } from "@/lib/format-bytes";
-
-type DeviceState = {
-  origin: string;
-  isInstalled: boolean;
-  isLocalOnly: boolean;
-  isSecure: boolean;
-};
-
-let cachedDevice: DeviceState | null = null;
-
-function readDeviceState(): DeviceState | null {
-  if (typeof window === "undefined") return null;
-  const host = window.location.hostname;
-  const standalone = window.matchMedia("(display-mode: standalone)").matches
-    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  const next = {
-    origin: window.location.origin,
-    isInstalled: standalone,
-    isLocalOnly: host === "localhost" || host === "127.0.0.1" || host === "::1",
-    isSecure: window.isSecureContext,
-  } satisfies DeviceState;
-  if (cachedDevice
-    && cachedDevice.origin === next.origin
-    && cachedDevice.isInstalled === next.isInstalled
-    && cachedDevice.isLocalOnly === next.isLocalOnly
-    && cachedDevice.isSecure === next.isSecure) return cachedDevice;
-  cachedDevice = next;
-  return cachedDevice;
-}
-
-function subscribeDeviceState(callback: () => void) {
-  const media = window.matchMedia("(display-mode: standalone)");
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
 
 /**
  * Per-device guidance belongs in the browser, not the database: installation,
@@ -48,43 +12,7 @@ function subscribeDeviceState(callback: () => void) {
  * even though both read and write the same Atlas deployment.
  */
 export function DeviceAccessCard() {
-  const device = useSyncExternalStore(subscribeDeviceState, readDeviceState, () => null);
-  const [copied, setCopied] = useState(false);
-  const [storage, setStorage] = useState<StorageEstimate | null | undefined>(undefined);
-
-  useEffect(() => {
-    let active = true;
-    if (!navigator.storage?.estimate) {
-      queueMicrotask(() => {
-        if (active) setStorage(null);
-      });
-      return () => {
-        active = false;
-      };
-    }
-    void navigator.storage.estimate().then(
-      (estimate) => {
-        if (active) setStorage(estimate);
-      },
-      () => {
-        if (active) setStorage(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function copyOrigin() {
-    if (!device || !navigator.clipboard?.writeText) return;
-    try {
-      await navigator.clipboard.writeText(device.origin);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2_000);
-    } catch {
-      setCopied(false);
-    }
-  }
+  const { device, storage, copied, copyOrigin } = useDeviceAccess();
 
   return <Card className="mt-4 space-y-3">
     <CardHeader title="This device" icon={MonitorSmartphone} />

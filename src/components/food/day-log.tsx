@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
+import { useDayLog } from "@/components/food/use-day-log";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
-import { newId } from "@/lib/ids";
 import {
   macroSplit,
   NUTRIENT_LABEL,
@@ -21,14 +18,7 @@ import {
 import { describeFood } from "@/lib/nutrition/shared";
 import type { EntryRow, FoodDay, FoodRow } from "@/lib/queries/nutrition";
 
-/**
- * Today's food.
- *
- * Same contract as HabitsCard: the server render seeds the cache so the first
- * paint has no spinner, and every write returns the recomputed day — totals
- * are never guessed on the client, because a number that corrects itself a
- * moment later is worse than one that arrives a moment late.
- */
+/** Today's food. */
 
 const GOALS = new Set<string>(["kcal", "proteinG", "carbsG", "fatG"]);
 
@@ -43,60 +33,7 @@ export function DayLog({
   frequent: FrequentFood[];
   date: string;
 }) {
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  const queryKey = ["food", "day", date] as const;
-  const [error, setError] = useState<string | null>(null);
-
-  const { data } = useQuery({
-    queryKey,
-    queryFn: async (): Promise<FoodDay> => {
-      const response = await fetch(`/api/food/day?date=${date}`);
-      if (!response.ok) throw new Error("Could not load today");
-      return response.json();
-    },
-    initialData: initial,
-  });
-
-  const log = useMutation({
-    mutationFn: async (vars: { food: FoodRow; amount: number }) => {
-      const response = await fetch("/api/food/entries", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          id: newId(),
-          foodId: vars.food.id,
-          date,
-          amount: vars.amount,
-        }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not log that");
-      return body as FoodDay;
-    },
-    onSuccess: (day) => {
-      setError(null);
-      queryClient.setQueryData(queryKey, day);
-      router.refresh(); // the goals above count this too
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  const remove = useMutation({
-    mutationFn: async (entryId: string) => {
-      const response = await fetch(`/api/food/entries/${entryId}`, {
-        method: "DELETE",
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not remove that");
-      return body as FoodDay;
-    },
-    onSuccess: (day) => {
-      queryClient.setQueryData(queryKey, day);
-      router.refresh();
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
+  const { day: data, log, logging, remove, removing, error } = useDayLog(initial, date);
 
   const progress = progressFor(data.totals, data.targets);
   const kcal = progress.find((p) => p.key === "kcal")!;
@@ -152,8 +89,8 @@ export function DayLog({
               <button
                 key={food.id}
                 type="button"
-                disabled={log.isPending}
-                onClick={() => log.mutate({ food, amount: food.lastAmount })}
+                disabled={logging}
+                onClick={() => log({ food, amount: food.lastAmount })}
                 className="rounded-full border border-border bg-surface-2 px-3 py-2 text-left text-xs hover:bg-surface-3 disabled:opacity-60"
               >
                 <span className="block max-w-[12rem] truncate font-medium">
@@ -202,8 +139,8 @@ export function DayLog({
             <EntryItem
               key={entry.id}
               entry={entry}
-              onRemove={() => remove.mutate(entry.id)}
-              busy={remove.isPending}
+              onRemove={() => remove(entry.id)}
+              busy={removing}
             />
           ))}
         </ul>

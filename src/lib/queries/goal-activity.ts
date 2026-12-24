@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { habitLogs, hobbySessions, tasks, users, workouts } from "@/db/schema";
+import { habitLogs, habits, hobbySessions, tasks, users, workouts } from "@/db/schema";
 import type { DateString } from "@/lib/dates";
 import type { SourcePoint } from "@/lib/goals";
 
@@ -23,7 +23,8 @@ export async function getActivityPoints(userId: string, links: ActivityLink[], r
 
   const [habitRows, taskRows, workoutRows, hobbyRows] = await Promise.all([
     habitIds.length
-      ? db.select({ id: habitLogs.habitId, date: habitLogs.date, value: habitLogs.value }).from(habitLogs)
+      ? db.select({ id: habitLogs.habitId, date: habitLogs.date, value: habitLogs.value, target: habits.targetValue }).from(habitLogs)
+          .innerJoin(habits, eq(habits.id, habitLogs.habitId))
           .where(and(inArray(habitLogs.habitId, habitIds), range && gte(habitLogs.date, range.from), range && lte(habitLogs.date, range.to)))
       : [],
     projectIds.length
@@ -53,7 +54,7 @@ export async function getActivityPoints(userId: string, links: ActivityLink[], r
     const list = points.get(key);
     if (list) list.push(point); else points.set(key, [point]);
   };
-  for (const r of habitRows) add(`habit:${r.id}`, { date: r.date, value: r.value ?? 1 });
+  for (const r of habitRows) add(`habit:${r.id}`, { date: r.date, value: r.value ?? 1, done: r.value >= (r.target ?? 1) });
   for (const r of hobbyRows) add(`hobby:${r.id}`, { date: r.date, value: (r.minutes ?? 0) / 60 });
   for (const [type, rows] of [["task", taskRows], ["workout", workoutRows]] as const) {
     for (const r of rows) {

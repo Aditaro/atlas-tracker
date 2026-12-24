@@ -23,14 +23,20 @@ import {
 } from "@/lib/fitness/format";
 import {
   getRecentPRs,
+  getRoutines,
   getWeeklyVolume,
   getWorkouts,
   getWorkoutTags,
   type WorkoutSummary,
 } from "@/lib/queries/fitness";
+import { getRoutineTexts } from "@/lib/queries/workout-notes";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Fitness" };
+
+/** Workouts shown before the rest fold away. */
+const RECENT = 5;
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default async function FitnessPage({ searchParams }: { searchParams: Promise<{ tag?: string | string[] }> }) {
   const user = await requireUser();
@@ -39,24 +45,45 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
   const { tag: raw } = await searchParams;
   const tag = typeof raw === "string" ? raw : undefined;
   // Independent reads — no reason to make them wait for each other.
-  const [tags, history, volume, records] = await Promise.all([
+  const [routines, planned, tags, history, volume, records] = await Promise.all([
+    getRoutineTexts(user.id),
+    getRoutines(user.id),
     getWorkoutTags(user.id),
     getWorkouts(user.id, { limit: 30, tag }),
     getWeeklyVolume(user.id, today, 12),
     getRecentPRs(user.id, 5),
   ]);
 
+  const row = (workout: WorkoutSummary) => <WorkoutRow key={workout.id} workout={workout} today={today} />;
+
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
         <ModuleHeader module="fitness" title="Fitness" />
-        <Link href="/fitness/new" className={`${buttonVariants({ variant: "primary", size: "sm" })} mt-3`}><Plus className="size-4" />Log</Link>
+        <Link href="/fitness/new" className={`${buttonVariants({ variant: "primary", size: "sm" })} mt-3`}><Plus className="size-4" aria-hidden />Track workout</Link>
       </div>
-      <nav aria-label="Fitness tools" className="mt-3 flex flex-wrap gap-2">
-        {([["/fitness/import", Download, "Import from Hevy"], ["/fitness/body", PersonStanding, "Muscles"], ["/fitness/plan", CalendarDays, "Week plan"], ["/fitness/exercises", Search, "Exercises"]] as const).map(([href, Icon, label]) => (
-          <Link key={href} href={href} className={buttonVariants({ size: "sm", variant: "surface" })}><Icon className="size-4" />{label}</Link>
-        ))}
-      </nav>
+      <section aria-labelledby="routines" className="mt-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="routines" className="text-sm font-semibold text-text-secondary">Your routines</h2>
+          <Link href="/fitness/routines/new" className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">Add a routine</Link>
+        </div>
+        {routines.length ? (
+          <ul className="space-y-2">
+            {routines.map((r) => {
+              const days = planned.find((p) => p.id === r.id)?.weekdays ?? [];
+              return (
+                <li key={r.id} className="flex items-center gap-2 rounded-card bg-surface pr-3">
+                  <Link href={`/fitness/routines/${r.id}/edit`} aria-label={`Edit ${r.name}`} className="press min-w-0 flex-1 py-3 pl-4">
+                    <span className="block truncate text-sm font-medium">{r.name}{days.length ? <span className="ml-2 text-xs font-normal text-text-muted">{days.map((d) => WEEKDAY_SHORT[d]).join(", ")}</span> : null}</span>
+                    <span className="mt-0.5 line-clamp-2 text-xs text-text-muted">{r.text.split("\n").filter(Boolean).join(" · ") || "Nothing in it yet"}</span>
+                  </Link>
+                  <Link href={`/fitness/new?routine=${r.id}`} aria-label={`Do ${r.name}`} className={buttonVariants({ size: "sm" })}>Do it</Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <Card><EmptyState message="Save the workouts you repeat, with their sets and reps. Then logging one is a tap." action={<Link href="/fitness/routines/new" className={buttonVariants({ size: "sm" })}>Add a routine</Link>} /></Card>}
+      </section>
 
       {history.length === 0 && !tag ? (
         <Card className="mt-4">
@@ -72,10 +99,23 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
         </Card>
       ) : (
         <>
+          <h2 className="mt-6 mb-2 text-sm font-semibold text-text-secondary">
+            History
+          </h2>
+          {tags.length ? (
+            <nav aria-label="Workout tags" className="mb-3 flex flex-wrap gap-2 text-sm">
+              {[undefined, ...tags].map((t) => <Link key={t ?? ""} href={t ? `/fitness?tag=${encodeURIComponent(t)}` : "/fitness"} aria-current={t === tag ? "page" : undefined} className={`rounded-full border px-3 py-1.5 ${t === tag ? "border-accent text-text" : "border-border text-text-secondary"}`}>{t ? `#${t}` : "All"}</Link>)}
+            </nav>
+          ) : null}
+          <ul className="space-y-2">
+            {history.slice(0, RECENT).map(row)}
+          </ul>
+          {history.length > RECENT ? <details><summary className="min-h-11 cursor-pointer py-3 text-sm text-text-muted">Earlier workouts</summary><ul className="space-y-2">{history.slice(RECENT).map(row)}</ul></details> : null}
+
           {volume.some((week) => week.volumeKg > 0) ? (
             <Card className="mt-4">
               <CardHeader
-                title="Volume — last 12 weeks"
+                title="Weight lifted, last 12 weeks"
                 accent="body"
                 icon={Dumbbell}
               />
@@ -113,21 +153,13 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
             </Card>
           ) : null}
 
-          <h2 className="mt-6 mb-2 text-sm font-semibold text-text-secondary">
-            History
-          </h2>
-          {tags.length ? (
-            <nav aria-label="Workout tags" className="mb-3 flex flex-wrap gap-2 text-sm">
-              {[undefined, ...tags].map((t) => <Link key={t ?? ""} href={t ? `/fitness?tag=${encodeURIComponent(t)}` : "/fitness"} aria-current={t === tag ? "page" : undefined} className={`rounded-full border px-3 py-1.5 ${t === tag ? "border-accent text-text" : "border-border text-text-secondary"}`}>{t ? `#${t}` : "All"}</Link>)}
-            </nav>
-          ) : null}
-          <ul className="space-y-2">
-            {history.map((workout) => (
-              <WorkoutRow key={workout.id} workout={workout} today={today} />
-            ))}
-          </ul>
         </>
       )}
+      <nav aria-label="Fitness tools" className="mt-6 flex flex-wrap gap-2">
+        {([["/fitness/import", Download, "Import from Hevy"], ["/fitness/body", PersonStanding, "Muscles"], ["/fitness/plan", CalendarDays, "Week plan"], ["/fitness/exercises", Search, "Exercises"]] as const).map(([href, Icon, label]) => (
+          <Link key={href} href={href} className={buttonVariants({ size: "sm", variant: "surface" })}><Icon className="size-4" />{label}</Link>
+        ))}
+      </nav>
     </div>
   );
 }

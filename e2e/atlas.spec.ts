@@ -20,6 +20,7 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" 
 const card = (page: Page, title: string) => page.locator("section, div").filter({ has: page.getByRole("heading", { name: title, exact: true }) }).last();
 const tab = (page: Page, name: string) => page.getByRole("navigation").last().getByRole("link", { name, exact: true }).click();
 const photo = readFileSync("public/icon-512.png");
+const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 
 test("first launch: says hello, then opens Home", async ({ page }) => {
   await page.goto("/");
@@ -40,8 +41,11 @@ test("habits: add one, tick it, see the streak, untick it", async ({ page }) => 
   await page.locator("main").getByRole("button", { name: /save|create|add|start/i }).last().click();
   await page.waitForURL((u) => !u.pathname.endsWith("/new"));
   await page.goto("/");
-  const row = page.getByRole("button", { name: /^(?!More).*Stretch/ });
+  const row = page.getByRole("button", { name: /^(?!More).*Stretch/ }), health = page.getByRole("progressbar", { name: /'s health$/ });
+  await expect(health).toHaveAttribute("aria-valuenow", "100");
   await row.click();
+  await expect(health).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByText("Checkmate")).toBeVisible();
   await expect(row).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("All done today")).toBeVisible();
   await page.reload();
@@ -66,9 +70,8 @@ test("the setup guide ticks itself and can be sent away", async ({ page }) => {
 
 test("money: the very first expense needs no set-up", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Amount", { exact: true }).fill("250");
-  await page.getByLabel("What for").fill("Chai");
-  await page.getByRole("button", { name: "Spent" }).click();
+  await page.getByLabel("What did you spend on?").fill("chai 250");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Spent ₹250.00 · Chai" })).toBeVisible();
   await expect(card(page, "Money").getByText("-₹250.00").first()).toBeVisible();
 });
@@ -90,8 +93,8 @@ test("money: banks and cash are one tally, the card is apart, and paying it move
   await expect(money.getByText("You owe ₹300.00")).toBeVisible();
 
   await money.getByRole("radio", { name: "Card" }).click();
-  await money.getByLabel("Amount", { exact: true }).fill("200");
-  await money.getByRole("button", { name: "Spent" }).click();
+  await money.getByLabel("What did you spend on?").fill("200");
+  await money.getByRole("button", { name: "Save", exact: true }).click();
   await expect(money.getByText("You owe ₹500.00")).toBeVisible();
   await expect(money.getByText("₹11,750.00")).toBeVisible();
 
@@ -141,7 +144,7 @@ test("money: tag what you spend, then see it in the pie chart", async ({ page })
   await page.getByRole("button", { name: "Record it" }).click();
   await page.waitForURL(/\/finance\?/);
   await expect(page.getByText("#home #food")).toBeVisible();
-  await page.getByRole("link", { name: "Spending" }).click();
+  await page.getByRole("link", { name: "Spending charts" }).click();
   await page.getByRole("navigation", { name: "Group by" }).getByRole("link", { name: "Shop" }).click();
   await page.getByRole("link", { name: /Blinkit/ }).first().click();
   await page.getByLabel(/Add a tag to this one/).fill("quick");
@@ -156,6 +159,30 @@ test("money: tag what you spend, then see it in the pie chart", async ({ page })
   await page.goto("/finance/new");
   await page.getByRole("group", { name: "Tags you use" }).getByRole("button", { name: "home" }).click();
   await expect(page.getByRole("textbox", { name: /^Tags/ })).toHaveValue("home");
+});
+
+test("money: one screen for investing, what's left, and what's set aside", async ({ page }) => {
+  await page.goto("/finance");
+  await page.getByRole("radio", { name: "Invested" }).click();
+  await page.getByLabel("Amount", { exact: true }).fill("5000");
+  await page.getByLabel("Investment name").fill("Index fund");
+  await page.getByRole("button", { name: "Save", exact: true }).dblclick();
+  await expect(page.getByRole("status").filter({ hasText: "Invested ₹5,000.00 · Index fund" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Invested/ })).toContainText("₹5,000.00");
+  await page.getByLabel("Budget for").fill("Protein");
+  await page.getByLabel("Each month", { exact: true }).fill("3000");
+  await page.getByRole("button", { name: "Set aside" }).click();
+  await expect(page.getByRole("progressbar", { name: "Protein, left to spend" })).toHaveAttribute("aria-valuenow", "100");
+  await page.getByRole("radio", { name: "Spent" }).click();
+  await page.getByLabel("What did you spend on?").fill("whey 750");
+  await page.getByRole("radio", { name: "Protein" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("progressbar", { name: "Protein, left to spend" })).toHaveAttribute("aria-valuenow", "75");
+  await page.getByRole("link", { name: "Open", exact: true }).click();
+  await page.waitForURL("**/finance/investments");
+  await page.getByLabel("Worth now, Index fund").fill("5500");
+  await card(page, "Index fund").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Up ₹500\.00 \(10%\)/).first()).toBeVisible();
 });
 
 test("money: the wish list says when you can buy it, and buying it is one entry", async ({ page }) => {
@@ -178,6 +205,25 @@ test("money: the wish list says when you can buy it, and buying it is one entry"
   await page.getByRole("button", { name: "Undo buying Headphones" }).click();
   await page.getByRole("button", { name: "Undo buying Headphones" }).or(page.getByRole("button", { name: "Undo", exact: true })).first().click();
   await expect(wish).toBeVisible();
+});
+
+test("money: the monthly plan, and logging in one line", async ({ page }) => {
+  await page.goto("/finance");
+  await expect(page.getByText("That leaves ₹46,000.00 a month to spend freely.")).toBeVisible(); // 50,000 less Protein and the wish list
+  await page.locator("summary", { hasText: "Investing" }).click();
+  const row = page.getByRole("listitem").filter({ hasText: "Investing" });
+  await row.getByLabel("Name").fill("Nifty");
+  await row.getByLabel("How much").fill("5000");
+  await row.getByRole("button", { name: "Add", exact: true }).dblclick();
+  await expect(page.getByText("That leaves ₹41,000.00 a month to spend freely.")).toBeVisible();
+  await row.getByLabel("Nifty amount").fill("6000");
+  await row.getByRole("button", { name: "Save Nifty" }).click();
+  await expect(page.getByText("That leaves ₹40,000.00 a month to spend freely.")).toBeVisible();
+  await page.getByLabel("What did you spend on?").fill("today groceries 975 rupees from credit card #weekly");
+  await expect(page.getByText("₹975.00 · Groceries · from Card · #weekly")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).first().click();
+  await expect(page.getByRole("status").filter({ hasText: "Spent ₹975.00 · Groceries" })).toBeVisible();
+  await expect(page.getByText(/Regalia.*#weekly/)).toBeVisible();
 });
 
 test("money: hiding amounts hides every amount", async ({ page }) => {
@@ -216,11 +262,37 @@ test("workout: write it, keep it as a routine, bring it back with a tap", async 
   await page.getByRole("button", { name: "Save workout" }).click();
   await page.waitForURL("**/fitness");
   await page.getByRole("link", { name: "#push", exact: true }).click();
-  await page.getByRole("link", { name: /Push day/ }).click();
+  await page.getByRole("link", { name: /^Push day/ }).click();
   await expect(page.getByText("Felt strong")).toBeVisible();
   await page.goto("/fitness/new");
   await page.getByRole("button", { name: "Push day" }).click();
   await expect(page.getByLabel("What did you do?")).toHaveValue(/Bench press 3x8/);
+});
+
+test("routines: change the sets and reps, do it, remove it", async ({ page }) => {
+  await page.goto("/fitness");
+  await page.getByRole("link", { name: "Edit Push day" }).click();
+  const sets = page.getByRole("group", { name: "Sets for Bench press" }), reps = page.getByRole("group", { name: "Reps for Bench press" });
+  await expect(sets.getByLabel("Sets", { exact: true })).toHaveValue("3");
+  await sets.getByRole("button", { name: "More sets" }).click();
+  await reps.getByRole("button", { name: "Fewer reps" }).click();
+  await reps.getByRole("button", { name: "Fewer reps" }).click();
+  await page.getByRole("button", { name: "Add an exercise" }).click();
+  await page.getByLabel("Exercise 3", { exact: true }).fill("Dips");
+  await page.getByRole("button", { name: "Save routine" }).click();
+  await page.waitForURL("**/fitness");
+  await expect(page.getByText("Bench press 4x6 60kg · Felt strong · Dips 3x8")).toBeVisible();
+  await page.getByRole("link", { name: "Do Push day" }).click();
+  await expect(page.getByLabel("What did you do?")).toHaveValue("Bench press 4x6 60kg\nFelt strong\nDips 3x8");
+  await page.goto("/fitness/routines/new");
+  await page.getByLabel("Routine name").fill("Spare");
+  await page.getByLabel("Exercise 1", { exact: true }).fill("Squat");
+  await page.getByRole("button", { name: "Save routine" }).dblclick();
+  await page.getByRole("link", { name: "Edit Spare" }).click();
+  await page.getByRole("button", { name: "Remove routine" }).click();
+  await page.locator("main").getByRole("button", { name: /remove/i }).last().click();
+  await page.waitForURL("**/fitness");
+  await expect(page.getByRole("link", { name: "Edit Spare" })).toHaveCount(0);
 });
 
 test("workout: Hevy history comes in", async ({ page }) => {
@@ -329,7 +401,7 @@ test("media: search, add, and tap +1 fast without losing count", async ({ page }
   await page.waitForTimeout(600);
   await page.reload();
   await expect(page.getByText("7/12")).toBeVisible();
-  await expect(page.locator('img[src^="/api/files/"]').first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Anime/ })).toBeVisible();
 });
 
 test("media: import only the AniList titles you choose", async ({ page }) => {
@@ -468,7 +540,7 @@ test("10,000 steps: 8,000 shows as part done, and a rest day keeps the streak", 
   const row = page.getByRole("button", { name: /^(?!More).*Walk 10,000/ });
   await row.click();
   await page.getByLabel("How much today (steps)").fill("8000");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).first().click(); // the other one is Money's, further down
   await expect(row).toContainText("8,000 / 10,000 steps · 80%");
   await page.reload();
   await expect(row).toContainText("8,000 / 10,000 steps · 80%");
@@ -538,13 +610,14 @@ test("food: goals from copied totals, and a recipe kept, cooked from and deleted
   await page.goto("/food/targets");
   await page.getByLabel(/calories|kcal/i).first().fill("2000");
   await page.locator("main").getByRole("button", { name: /save/i }).click();
-  await page.waitForURL("**/food");
+  await page.waitForURL("**/food/log");
   await page.getByLabel(/^Calories/).fill("1950");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Hit", { exact: true })).toBeVisible();
   await expect(page.getByText(/All goals hit/)).toHaveCount(1);
-  await page.getByRole("link", { name: "Recipes" }).click();
-  await page.getByRole("link", { name: "New" }).click();
+  await page.getByRole("link", { name: "Food", exact: true }).first().click();
+  await page.waitForURL("**/food");
+  await page.getByRole("link", { name: "Add a recipe" }).first().click();
   await page.getByLabel("Name").fill("Dal");
   await page.getByLabel("Ingredients, one per line").fill("1 cup dal\nSalt");
   await page.getByLabel("Method, one step per line").fill("Boil\nTemper");
@@ -557,12 +630,12 @@ test("food: goals from copied totals, and a recipe kept, cooked from and deleted
   await expect(page.getByText("No recipes yet")).toBeVisible();
 });
 
-test("Track has challenges, and 75 Hard is ready to start", async ({ page }) => {
+test("Track has challenges, and a strict 75 days is ready to start", async ({ page }) => {
   await page.goto("/track");
   await expect(page.getByRole("link", { name: /^Challenges.*2 running/ })).toBeVisible();
   await page.getByRole("link", { name: "Add to Challenges" }).click();
-  await page.getByRole("button", { name: "75 Hard" }).click();
-  await expect(page.getByLabel("Challenge name")).toHaveValue("75 Hard");
+  await page.getByRole("button", { name: "75 days, strict" }).click();
+  await expect(page.getByLabel("Challenge name")).toHaveValue("75 days, strict");
   await expect(page.getByText(/progress photo/).or(page.locator('input[value*="progress photo"]')).first()).toBeVisible();
 });
 
@@ -587,6 +660,30 @@ test("every page opens, fits the phone, and lights the right tab", async ({ page
     if (seen.broken) wrong.push(`${path} has a section that failed`);
     for (const el of seen.nameless) wrong.push(`${path} has a control with no name: ${el}`);
   }
+  expect(wrong).toEqual([]);
+});
+
+test("every page is readable and usable with a screen reader, light and dark", async ({ context }) => {
+  test.setTimeout(120_000);
+  const left = (readdirSync("src/app/(app)", { recursive: true }) as string[]).filter((f) => f.endsWith("page.tsx") && !f.includes("["))
+    .flatMap((f) => (["dark", "light"] as const).map((scheme) => ({ path: `/${f.replace(/\/?page\.tsx$/, "")}`, scheme })));
+  const wrong: string[] = [];
+  // Reading only, so three tabs can share the list.
+  await Promise.all([1, 2, 3].map(async () => {
+    const page = await context.newPage();
+    for (let next = left.shift(); next; next = left.shift()) {
+      const { path, scheme } = next;
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: scheme });
+      await page.goto(path);
+      await page.evaluate(axe);
+      wrong.push(...await page.evaluate(async (at) => {
+        const { axe } = window as unknown as { axe: { run: (o: object) => Promise<{ violations: { id: string; nodes: { target: string[]; failureSummary: string }[] }[] }> } };
+        const { violations } = await axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] });
+        return violations.flatMap((v) => v.nodes.map((n) => `${at} ${v.id}: ${n.target.join(" ")} ${n.failureSummary.split("\n")[1]?.trim()}`));
+      }, `${path} (${scheme})`));
+    }
+    await page.close();
+  }));
   expect(wrong).toEqual([]);
 });
 

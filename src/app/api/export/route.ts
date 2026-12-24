@@ -4,7 +4,7 @@ import {
   accounts, categories, challengeAttempts, challengeDays, challengeRuleLogs,
   challengeRules, challenges, decisionLinks, decisionReviews, decisions, events,
   exercises, foodEntries, foods, freeDays, macroDays, recipes, rewardClaims, rewards, habitSkips, goalCheckins, goalLinks, goalMilestones, goalNotes, goals, habitLogs, budgets, mediaItems, ideas, hobbies, hobbySessions, meditationSessions, dailyPhotos, voiceNotes, specialDays, practiceProblems, recurringBills, billPayments, wishes, investments, investmentEntries, habitSlips, habits, insights, reminders,
-  metricPoints, metricSeries, noteLinks, notes, nutritionTargets, personalRecords,
+  metricPoints, metricSeries, minimumChecks, noteLinks, notes, nutritionTargets, personalRecords,
   planOverrides, projects, routineExercises, routineSchedule, routines,
   studyPresets, studySessions, taggings, tags, tasks, transactions,
   userPreferences, workoutExercises, workoutSets, workouts, xpEvents,
@@ -144,7 +144,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
   const tagIds = tagRows.map((row) => row.id);
   const [transactionRows, habitLogRows, metricPointRows, routineExerciseRows, workoutExerciseRows,
     goalLinkRows, challengeAttemptRows, challengeRuleRows, decisionReviewRows, decisionLinkRows, noteLinkRows,
-    taggingRows] = await Promise.all([
+    taggingRows, minimumCheckRows] = await Promise.all([
     accountIds.length ? db.select().from(transactions).where(inArray(transactions.accountId, accountIds)) : [],
     habitIds.length ? db.select().from(habitLogs).where(inArray(habitLogs.habitId, habitIds)) : [],
     seriesIds.length ? db.select().from(metricPoints).where(inArray(metricPoints.seriesId, seriesIds)) : [],
@@ -157,6 +157,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
     decisionIds.length ? db.select().from(decisionLinks).where(inArray(decisionLinks.decisionId, decisionIds)) : [],
     noteIds.length ? db.select().from(noteLinks).where(inArray(noteLinks.sourceNoteId, noteIds)) : [],
     tagIds.length ? db.select().from(taggings).where(inArray(taggings.tagId, tagIds)) : [],
+    accountIds.length ? db.select().from(minimumChecks).where(inArray(minimumChecks.accountId, accountIds)) : [],
   ]);
   // Slip reflections are private writing, so they follow the journal opt-in.
   const slipRows = includeJournals && habitIds.length
@@ -166,7 +167,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
   const checkinRows = includeJournals && goalIds.length
     ? await db.select().from(goalCheckins).where(inArray(goalCheckins.goalId, goalIds))
     : [];
-  const goalNoteRows = goalIds.length ? await db.select().from(goalNotes).where(inArray(goalNotes.goalId, goalIds)) : [];
+  const goalNoteRows = includeJournals && goalIds.length ? await db.select().from(goalNotes).where(inArray(goalNotes.goalId, goalIds)) : [];
   const milestoneRows = goalIds.length
     ? await db.select().from(goalMilestones).where(inArray(goalMilestones.goalId, goalIds))
     : [];
@@ -231,6 +232,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
     excluded: ["password hashes", "TOTP secrets", "two-factor recovery-code hashes"],
     dictionary: {
       accounts: "Financial accounts and opening balances in minor currency units.",
+      minimumChecks: "Monthly confirmations that an account kept its minimum balance.",
       transactions: "Signed account-ledger entries; transfers share transferGroupId.",
       habits: "Habit definitions (build or break), daily logs, and break-habit slips; slips are included only with journals.", tasks: "Tasks, project references, and recurrence lineage.",
       notes: "Markdown notes; journal rows are included only when requested.", metrics: "Numeric time series and dated points.",
@@ -242,7 +244,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
       insights: "Cached deterministic insight records, if any exist.",
     },
     data: {
-      accounts: accountRows, categories: categoryRows, transactions: transactionRows, habits: habitRows, habitLogs: habitLogRows, habitSlips: slipRows, reminders: reminderRows, budgets: budgetRows, mediaItems: mediaRows, ideas: ideaRows, hobbies: hobbyRows, hobbySessions: hobbySessionRows, meditationSessions: meditationRows, dailyPhotos: photoRows, specialDays: specialRows, practiceProblems: practiceRows, recurringBills: billRows, billPayments: billPaymentRows, wishes: wishRows, investments: investmentRows, investmentEntries: investmentEntryRows, voiceNotes: voiceRows,
+      accounts: accountRows, minimumChecks: minimumCheckRows, categories: categoryRows, transactions: transactionRows, habits: habitRows, habitLogs: habitLogRows, habitSlips: slipRows, reminders: reminderRows, budgets: budgetRows, mediaItems: mediaRows, ideas: ideaRows, hobbies: hobbyRows, hobbySessions: hobbySessionRows, meditationSessions: meditationRows, dailyPhotos: photoRows, specialDays: specialRows, practiceProblems: practiceRows, recurringBills: billRows, billPayments: billPaymentRows, wishes: wishRows, investments: investmentRows, investmentEntries: investmentEntryRows, voiceNotes: voiceRows,
       projects: projectRows, tasks: taskRows, notes: noteRows, noteLinks: visibleNoteLinkRows, events: eventRows, metricSeries: seriesRows, metricPoints: metricPointRows,
       exercises: exerciseRows, routines: routineRows, routineExercises: routineExerciseRows, routineSchedule: scheduleRows, planOverrides: overrideRows,
       workouts: workoutRows, workoutExercises: workoutExerciseRows, workoutSets: workoutSetRows, personalRecords: recordRows,

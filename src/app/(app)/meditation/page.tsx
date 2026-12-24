@@ -1,11 +1,9 @@
-import { desc, eq } from "drizzle-orm";
 import { DeleteMeditation, MeditationTimer } from "@/components/mind/mind-forms";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { meditationSessions } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { dayStreak } from "@/lib/day-streak";
+import { getMeditations } from "@/lib/queries/mind";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Meditation" };
@@ -13,7 +11,7 @@ export const metadata = { title: "Meditation" };
 export default async function MeditationPage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const rows = await db.select().from(meditationSessions).where(eq(meditationSessions.userId, user.id)).orderBy(desc(meditationSessions.date), desc(meditationSessions.createdAt));
+  const rows = await getMeditations(user.id);
   const { current, best } = dayStreak(rows.map((r) => r.date), today);
   const total = rows.reduce((s, r) => s + r.minutes, 0);
   return (

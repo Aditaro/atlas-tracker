@@ -1,52 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { ExercisePicker } from "@/components/fitness/exercise-picker";
 import { PerSideHint, SetRow, type DraftRow } from "@/components/fitness/set-row";
-import { useClientValue } from "@/components/ui/use-client-value";
+import { useSessionLogger } from "@/components/fitness/use-session-logger";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { displayEffort, SCALE_NAME, type EffortScale } from "@/lib/fitness/effort";
 import { formatKg } from "@/lib/fitness/format";
-import { completedWorkSets, isWarmup, volumeOf } from "@/lib/fitness/sets";
-import type {
-  ExerciseRow,
-  WorkoutDetail,
-  WorkoutEntryView,
-} from "@/lib/queries/fitness";
-
-/**
- * The live session.
- *
- * Follows HabitsCard's contract (src/components/today/habits-card.tsx): server
- * data seeds the cache so the first paint has no spinner, only the row you
- * touched moves optimistically, and the server's response is the truth —
- * totals and records are never guessed client-side.
- *
- * Every write goes to an endpoint that is idempotent on a natural key, so a
- * retry (or a replay from the offline outbox, once it exists) converges rather
- * than duplicating.
- */
-
-const SCALE_STORAGE_KEY = "atlas.effortScale";
-
-/** Which effort scale to ENTER in. A preference, not data — no migration. */
-function useEffortScale(): [EffortScale, (scale: EffortScale) => void] {
-  const [picked, setScale] = useState<EffortScale | null>(null);
-  const stored = useClientValue<EffortScale>(() => (window.localStorage.getItem(SCALE_STORAGE_KEY) === "rpe" ? "rpe" : "rir"), "rir");
-  const scale = picked ?? stored;
-  return [
-    scale,
-    (next) => {
-      setScale(next);
-      window.localStorage.setItem(SCALE_STORAGE_KEY, next);
-    },
-  ];
-}
+import { isWarmup } from "@/lib/fitness/sets";
+import type { WorkoutDetail, WorkoutEntryView } from "@/lib/queries/fitness";
 
 /**
  * Number the work sets 1..n and label warm-ups "W".
@@ -82,6 +46,7 @@ function labelSets(entry: WorkoutEntryView, scale: EffortScale): DraftRow[] {
   });
 }
 
+/** The live session. What it does lives in use-session-logger.ts. */
 export function SessionLogger({
   initial,
   workoutId,
@@ -89,184 +54,10 @@ export function SessionLogger({
   initial: WorkoutDetail;
   workoutId: string;
 }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const queryKey = ["workout", workoutId] as const;
-  const [effortScale, setEffortScale] = useEffortScale();
-  const [picking, setPicking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const { data } = useQuery({
-    queryKey,
-    queryFn: async (): Promise<WorkoutDetail> => {
-      const response = await fetch(`/api/fitness/workouts/${workoutId}`);
-      if (!response.ok) throw new Error("Could not load the session");
-      return response.json();
-    },
-    initialData: initial,
-  });
-
-  /** Every write returns the recomputed session, so the response is the truth. */
-  const replaceWith = (next: WorkoutDetail) =>
-    queryClient.setQueryData(queryKey, next);
-
-  const writeSet = useMutation({
-    mutationFn: async (vars: {
-      entry: WorkoutEntryView;
-      row: DraftRow;
-    }): Promise<WorkoutDetail> => {
-      const response = await fetch(`/api/fitness/workouts/${workoutId}/sets`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          workoutExerciseId: vars.entry.id,
-          setIndex: vars.row.setIndex,
-          kind: vars.row.isWarmup ? "warmup" : "normal",
-          reps: vars.row.reps,
-          weightKg: vars.row.weightKg,
-          durationS: vars.row.durationS,
-          distanceM: vars.row.distanceM,
-          // The value is whatever is on screen, and the scale is the one it
-          // was on screen IN — so the pair always agree. Re-ticking a set that
-          // was logged in the other scale rewrites both together, which is a
-          // conversion rather than a reinterpretation.
-          effort: vars.row.effort,
-          effortScale: vars.row.effort == null ? null : effortScale,
-          completed: vars.row.completed,
-        }),
-      });
-      if (!response.ok) throw new Error("Could not save that set");
-      return response.json();
-    },
-
-    onMutate: async (vars) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<WorkoutDetail>(queryKey);
-
-      // Only the touched row moves. Volume and set counts are derived and
-      // wait for the server — a wrong total that corrects itself a moment
-      // later is worse than one that arrives a moment late.
-      queryClient.setQueryData<WorkoutDetail>(queryKey, (old) =>
-        old
-          ? {
-              ...old,
-              entries: old.entries.map((entry) =>
-                entry.id !== vars.entry.id
-                  ? entry
-                  : {
-                      ...entry,
-                      sets: entry.sets.map((set) =>
-                        set.setIndex === vars.row.setIndex
-                          ? {
-                              ...set,
-                              reps: vars.row.reps,
-                              weightKg: vars.row.weightKg,
-                              durationS: vars.row.durationS,
-                              distanceM: vars.row.distanceM,
-                              effort: vars.row.effort,
-                              effortScale:
-                                vars.row.effort == null ? null : effortScale,
-                              completed: vars.row.completed,
-                            }
-                          : set,
-                      ),
-                    },
-              ),
-            }
-          : old,
-      );
-
-      return { previous };
-    },
-
-    onError: (_error, _vars, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      setError("That set didn't save. Check your connection and tap again.");
-    },
-    onSuccess: (payload) => {
-      setError(null);
-      replaceWith(payload);
-    },
-  });
-
-  const addExercise = useMutation({
-    mutationFn: async (exercise: ExerciseRow): Promise<WorkoutDetail> => {
-      const response = await fetch(
-        `/api/fitness/workouts/${workoutId}/exercises`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ exerciseId: exercise.id, sets: 3 }),
-        },
-      );
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not add that");
-      return body;
-    },
-    onSuccess: (payload) => {
-      setError(null);
-      setPicking(false);
-      replaceWith(payload);
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  const removeExercise = useMutation({
-    mutationFn: async (entryId: string): Promise<WorkoutDetail> => {
-      const response = await fetch(
-        `/api/fitness/workouts/${workoutId}/exercises/${entryId}`,
-        { method: "DELETE" },
-      );
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not remove that");
-      return body;
-    },
-    onSuccess: (payload) => replaceWith(payload),
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  const finish = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(`/api/fitness/workouts/${workoutId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ finish: true }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not finish");
-      return body;
-    },
-    onSuccess: () => {
-      // The finished session is a server-rendered read view. Refreshing hands
-      // it back rather than keeping a stale live copy on screen.
-      router.refresh();
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  const discard = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(`/api/fitness/workouts/${workoutId}`, {
-        method: "DELETE",
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not discard");
-      return body;
-    },
-    onSuccess: () => router.replace("/fitness"),
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  const writingEntryId = writeSet.isPending ? writeSet.variables?.entry.id : null;
-
-  const performed = data.entries.reduce(
-    (total, entry) => total + completedWorkSets(entry.sets),
-    0,
-  );
-  const volume = data.entries.reduce(
-    (total, entry) => total + volumeOf(entry.sets),
-    0,
-  );
+  const {
+    entries, performed, volume, effortScale, setEffortScale, picking, setPicking, error,
+    writingEntryId, writeSet, adding, addExercise, removeExercise, finishing, finish, discarding, discard,
+  } = useSessionLogger({ initial, workoutId });
 
   return (
     <div className="pb-4">
@@ -304,7 +95,7 @@ export function SessionLogger({
         </div>
       </div>
 
-      {data.entries.length === 0 ? (
+      {entries.length === 0 ? (
         <Card className="mt-4">
           <EmptyState
             message="Empty session. Add the first exercise — it'll arrive filled in from the last time you did it."
@@ -318,7 +109,7 @@ export function SessionLogger({
         </Card>
       ) : (
         <ul className="mt-4 space-y-3">
-          {data.entries.map((entry) => (
+          {entries.map((entry) => (
             <EntryCard
               key={entry.id}
               entry={entry}
@@ -330,19 +121,19 @@ export function SessionLogger({
                * pointerdown, which disabled the button before the click
                * landed, so the tick was swallowed and had to be tapped twice.
                */
-              busy={writeSet.isPending && writingEntryId === entry.id}
-              onWrite={(row) => writeSet.mutate({ entry, row })}
-              onRemove={() => removeExercise.mutate(entry.id)}
+              busy={writingEntryId === entry.id}
+              onWrite={(row) => writeSet(entry, row)}
+              onRemove={() => removeExercise(entry.id)}
             />
           ))}
         </ul>
       )}
 
-      {data.entries.length > 0 ? (
+      {entries.length > 0 ? (
         <Button
           className="mt-3 w-full"
           onClick={() => setPicking(true)}
-          disabled={addExercise.isPending}
+          disabled={adding}
         >
           <Plus className="size-4" />
           Add an exercise
@@ -360,17 +151,17 @@ export function SessionLogger({
           variant="primary"
           size="lg"
           className="flex-1"
-          disabled={performed === 0 || finish.isPending}
-          onClick={() => finish.mutate()}
+          disabled={performed === 0 || finishing}
+          onClick={finish}
         >
-          {finish.isPending ? "Finishing…" : "Finish"}
+          {finishing ? "Finishing…" : "Finish"}
         </Button>
         {performed === 0 ? (
           <Button
             variant="ghost"
             size="lg"
-            disabled={discard.isPending}
-            onClick={() => discard.mutate()}
+            disabled={discarding}
+            onClick={discard}
           >
             Discard
           </Button>
@@ -385,9 +176,9 @@ export function SessionLogger({
 
       <ExercisePicker
         open={picking}
-        busy={addExercise.isPending}
+        busy={adding}
         onClose={() => setPicking(false)}
-        onPick={(exercise) => addExercise.mutate(exercise)}
+        onPick={addExercise}
       />
     </div>
   );

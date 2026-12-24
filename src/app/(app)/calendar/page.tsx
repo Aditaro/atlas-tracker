@@ -15,13 +15,9 @@ import {
   monthLabel,
   startOfMonth,
 } from "@/lib/dates";
-import { getCalendarMonth, getScheduleEvents } from "@/lib/queries/calendar";
+import { getCalendarMonth, getScheduleEvents, getSpecialDays } from "@/lib/queries/calendar";
 import { userToday } from "@/lib/queries/today";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { specialDays } from "@/db/schema";
 import { settle } from "@/lib/settle";
-import { upcoming as specialUpcoming } from "@/lib/special-days";
 
 export const metadata = { title: "Calendar" };
 
@@ -55,9 +51,7 @@ export default async function CalendarPage({
   const month = readMonth(params.month, today);
 
   const [soon, entries, upcoming, planned] = await Promise.all([
-    settle("special-days", db.select().from(specialDays).where(eq(specialDays.userId, user.id)).then((rows) =>
-      rows.map((r) => ({ ...r, ...specialUpcoming(r, today) })).filter((r) => r.inDays <= 14).sort((a, b) => a.inDays - b.inDays).slice(0, 5),
-    )),
+    settle("special-days", getSpecialDays(user.id, today).then((rows) => rows.filter((r) => r.inDays <= 14).slice(0, 5))),
     settle("calendar-month", getCalendarMonth(user.id, month)),
     settle("upcoming-events", getScheduleEvents(user.id, user.timezone, today, addDays(today, 8), 3)),
     settle("planned", getPlannedMonth(user.id, month, today)),

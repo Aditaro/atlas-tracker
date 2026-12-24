@@ -1,12 +1,12 @@
 import "server-only";
 
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import type { MinimumCheckData } from "@/components/finance/minimum-check";
 import { db } from "@/db";
 import { notSpending } from "@/lib/queries/not-spending";
 import { accounts, minimumChecks, tasks, transactions } from "@/db/schema";
 import type { DateString } from "@/lib/dates";
-import type { AccountType } from "@/lib/finance/shared";
+import type { AccountType, MinimumCheckData } from "@/lib/finance/shared";
+import { getMoneyChoices, type MoneyChoices } from "@/lib/queries/investments";
 
 /**
  * The Money strip and Plan section on Today.
@@ -23,6 +23,7 @@ export type MoneySnapshot = {
   minimums: MinimumCheckData[];
   monthInMinor: number;
   monthOutMinor: number;
+  choices: MoneyChoices;
 };
 
 export async function getMoneySnapshot(
@@ -98,6 +99,7 @@ export async function getMoneySnapshot(
 
   return {
     currency,
+    choices: await getMoneyChoices(userId, today),
     accounts: rows,
     minimums: watched.map((a) => ({ id: a.id, name: a.name, minimumMinor: a.minimumMinor!, balanceMinor: a.balanceMinor, lowestMinor: lows.find((l) => l.id === a.id)?.low ?? a.balanceMinor, kept: ticks.some((t) => t.id === a.id) })),
     monthInMinor: totals?.inMinor ?? 0,

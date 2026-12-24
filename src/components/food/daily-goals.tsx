@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
+import { GOALS, useMacroForm } from "@/components/food/use-macro-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { weekdayName, type DateString } from "@/lib/dates";
 import {
@@ -22,8 +22,6 @@ import type { MacroGoal, MacroWeekDay } from "@/lib/queries/nutrition";
  * Colour is never the only signal, and red is never used for a miss: a goal
  * you did not hit says so in words, with the gap to close or the overshoot.
  */
-
-const GOALS: MacroGoal[] = ["kcal", "proteinG", "carbsG", "fatG"];
 
 type Targets = Partial<Record<NutrientKey, number | null>>;
 
@@ -163,15 +161,6 @@ function DayDot({ day }: { day: MacroWeekDay }) {
   );
 }
 
-type Draft = Record<MacroGoal, string>;
-
-const toDraft = (day: TypedDay | null | undefined): Draft => ({
-  kcal: day?.kcal == null ? "" : String(day.kcal),
-  proteinG: day?.proteinG == null ? "" : String(day.proteinG),
-  carbsG: day?.carbsG == null ? "" : String(day.carbsG),
-  fatG: day?.fatG == null ? "" : String(day.fatG),
-});
-
 /**
  * Type a day's totals in from another app. Self-contained on purpose: it
  * takes the two days and what is already typed for them, and saves itself.
@@ -186,38 +175,13 @@ export function MacroForm({
   initial: Record<DateString, TypedDay | null>;
 }) {
   const id = useId();
-  const { act, error, pending } = useAct();
-  const queryClient = useQueryClient();
-  // The day's food list keeps its own copy of the totals.
-  const refreshDay = () => queryClient.invalidateQueries({ queryKey: ["food", "day"] });
-  const [date, setDate] = useState<DateString>(today);
-  const [draft, setDraft] = useState<Draft>(() => toDraft(initial[today]));
-
-  const filled = GOALS.filter((field) => draft[field].trim() !== "");
-  const badNumber = filled.some((field) => !Number.isFinite(Number(draft[field])));
-  const typed = initial[date] != null;
-
-  function pick(next: DateString) {
-    setDate(next);
-    setDraft(toDraft(initial[next]));
-  }
-
-  function save() {
-    const figures = Object.fromEntries(
-      GOALS.map((field) => [field, draft[field].trim() === "" ? null : Number(draft[field])]),
-    );
-    void act("/api/food/day", "PUT", { date, ...figures }, refreshDay);
-  }
-
-  function clear() {
-    void act("/api/food/day", "DELETE", { date }, () => { setDraft(toDraft(null)); void refreshDay(); });
-  }
+  const { date, pick, draft, setField, badNumber, canSave, typed, save, clear, error, pending } = useMacroForm(today, initial);
 
   return (
     // Folds itself away once today is filled in.
     <details open={initial[today] == null} className="rounded-card border border-border bg-surface p-4">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-text-secondary">
-        Food totals
+      <summary className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-text-secondary">
+        <span className="flex-1">Food totals</span>
         <span className="text-xs font-normal text-text-muted">{initial[today] == null ? "Copy from HealthifyMe" : "Filled in"}</span>
       </summary>
       <p className="mb-3 text-xs text-text-muted">From any food app. They replace the foods logged here for that day.</p>
@@ -255,9 +219,7 @@ export function MacroForm({
               inputMode="decimal"
               data-numeric
               value={draft[field]}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, [field]: event.target.value }))
-              }
+              onChange={(event) => setField(field, event.target.value)}
               className={INPUT_CLASS}
             />
           </div>
@@ -274,7 +236,7 @@ export function MacroForm({
           variant="primary"
           size="lg"
           onClick={save}
-          disabled={pending || filled.length === 0 || badNumber}
+          disabled={pending || !canSave}
           className="flex-1"
         >
           {pending ? "Saving…" : "Save"}

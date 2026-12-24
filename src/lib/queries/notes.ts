@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { noteLinks, notes, notesSearchVector } from "@/db/schema";
 
@@ -119,4 +119,15 @@ export async function getNote(userId: string, id: string): Promise<NoteDetail | 
   ]);
 
   return { ...note, links, backlinks };
+}
+
+/** Links out of live notes, and every live note's title. A link can still point at an archived note, which has no title here. */
+export async function getNoteGraph(userId: string) {
+  const live = and(eq(notes.userId, userId), eq(notes.archived, false));
+  const [edges, titles] = await Promise.all([
+    db.select({ from: noteLinks.sourceNoteId, to: noteLinks.targetNoteId }).from(noteLinks)
+      .innerJoin(notes, eq(notes.id, noteLinks.sourceNoteId)).where(and(live, isNotNull(noteLinks.targetNoteId))),
+    db.select({ id: notes.id, title: notes.title }).from(notes).where(live),
+  ]);
+  return { edges, titles: new Map(titles.map((n) => [n.id, n.title])) };
 }

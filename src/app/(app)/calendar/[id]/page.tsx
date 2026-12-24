@@ -1,13 +1,10 @@
 import { notFound } from "next/navigation";
-import { DeleteEvent } from "@/components/calendar/delete-event";
+import { ActButton } from "@/components/ui/act-button";
 import { EventForm } from "@/components/calendar/event-form";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
-import { getEvent } from "@/lib/queries/calendar";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { eventPhotos } from "@/db/schema";
+import { getEvent, getEventPhotos } from "@/lib/queries/calendar";
 import { EventPhotos } from "@/components/calendar/event-photos";
 import { userToday } from "@/lib/queries/today";
 
@@ -30,7 +27,7 @@ export default async function EventPage({
 
   const event = await getEvent(user.id, id, user.timezone);
   if (!event) notFound();
-  const photos = await db.select({ id: eventPhotos.id, fileId: eventPhotos.fileId }).from(eventPhotos).where(eq(eventPhotos.eventId, event.id));
+  const photos = await getEventPhotos(user.id, event.id);
 
   return (
     <div>
@@ -55,7 +52,7 @@ export default async function EventPage({
         }}
       />
       <EventPhotos eventId={event.id} photos={photos} />
-      <DeleteEvent id={event.id} />
+      <div className="mt-6"><ActButton url={`/api/events/${event.id}`} method="DELETE" goTo="/calendar" ask="Take this off the calendar?">Delete</ActButton></div>
     </div>
   );
 }

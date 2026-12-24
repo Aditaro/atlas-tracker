@@ -69,7 +69,7 @@ export function MoneyStrip({ snapshot, today, regular }: { snapshot: MoneySnapsh
       {soon.length ? <div className="mt-3 space-y-2 border-t border-border pt-3">{soon.map((item) => <RegularRow key={`${item.id}:${item.dueOn}`} item={item} today={today} currency={snapshot.currency} hidden={hidden} />)}</div> : null}
       {snapshot.minimums.length ? <div className="mt-3 space-y-2 border-t border-border pt-2">{snapshot.minimums.map((m) => <MinimumCheck key={m.id} data={m} currency={snapshot.currency} month={month} hidden={hidden} />)}</div> : null}
 
-      <QuickMoney accounts={snapshot.accounts} today={today} currency={snapshot.currency} />
+      <QuickMoney accounts={snapshot.accounts} choices={snapshot.choices} today={today} currency={snapshot.currency} />
     </Card>
   );
 }

@@ -7,6 +7,7 @@ import { addDays } from "@/lib/dates";
 import { getChallengeSummaries } from "@/lib/queries/challenges";
 import { getAccounts } from "@/lib/queries/finance";
 import { getGoalSummaries } from "@/lib/queries/goals";
+import { getMoneyChoices } from "@/lib/queries/investments";
 import { listSeries } from "@/lib/queries/metrics";
 import { getTypedDays } from "@/lib/queries/nutrition";
 import { getProgress } from "@/lib/queries/progress";
@@ -19,10 +20,10 @@ export type Quick = Awaited<ReturnType<typeof getQuick>>;
 /** Whatever is active today and can be filled in on the spot. */
 export async function getQuick(user: { id: string; timezone: string; currency: string }) {
   const today = userToday(user.timezone), yesterday = addDays(today, -1);
-  const [preferences, habits, progression, challenges, series, typed, tasks, regular, accounts, goals] = await Promise.all([
+  const [preferences, habits, progression, challenges, series, typed, tasks, regular, accounts, goals, choices] = await Promise.all([
     db.select({ hidden: userPreferences.quickHidden }).from(userPreferences).where(eq(userPreferences.userId, user.id)).limit(1),
     getTodayHabits(user.id, today), getProgress(user.id), getChallengeSummaries(user.id, today), listSeries(user.id, today),
-    getTypedDays(user.id, yesterday, today), getTodayTasks(user.id, today), getRegularMoney(user.id, today), getAccounts(user.id), getGoalSummaries(user.id, today),
+    getTypedDays(user.id, yesterday, today), getTodayTasks(user.id, today), getRegularMoney(user.id, today), getAccounts(user.id), getGoalSummaries(user.id, today), getMoneyChoices(user.id, today),
   ]);
   return {
     userId: user.id, today, yesterday, currency: user.currency,
@@ -34,5 +35,6 @@ export async function getQuick(user: { id: string; timezone: string; currency: s
     macros: { [today]: typed.get(today) ?? null, [yesterday]: typed.get(yesterday) ?? null },
     regular: regular.filter((r) => r.active && (r.inDays <= 0 || r.doneOn)),
     accounts: accounts.map((a) => ({ id: a.id, name: a.name, type: a.type })),
+    choices,
   };
 }

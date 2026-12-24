@@ -36,7 +36,7 @@ export const config = {
      *  - /api/*           see below — this one is load-bearing
      *  - /_next/*         (build output)
      *  - /offline         (must render with no session, that's the point)
-     *  - /design          (dev-only component gallery, 404s in production)
+     *  - /privacy, /terms (anyone may read them before signing in)
      *  - static assets and the PWA manifest / service worker
      *
      * API routes are excluded deliberately. Redirecting them would answer an
@@ -45,6 +45,6 @@ export const config = {
      * writes into a redirect. Every route handler authenticates itself with
      * getCurrentUser() and returns a real 401.
      */
-    "/((?!api|_next/static|_next/image|offline|design|sw.js|manifest.webmanifest|favicon.ico|.*\\.png$).*)",
+    "/((?!api|_next/static|_next/image|offline|privacy|terms|sw.js|manifest.webmanifest|favicon.ico|.*\\.png$).*)",
   ],
 };

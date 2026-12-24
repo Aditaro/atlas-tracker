@@ -13,7 +13,9 @@ export function useDraft<T>(name: string, initial: T, existingId?: string) {
   const [values, setValues] = useState(initial);
   const [id, setId] = useState(() => existingId ?? newId());
   const [start] = useState(initial);
-  const [base] = useState(() => JSON.stringify(initial));
+  const [now] = useState(() => JSON.stringify(initial));
+  // What the draft was written on top of. Kept as it was, so the warning comes back until you save or discard.
+  const [base, setBase] = useState(now);
   const [restored, setRestored] = useState<"" | "same" | "changed">("");
   const loaded = useRef(false);
 
@@ -26,17 +28,18 @@ export function useDraft<T>(name: string, initial: T, existingId?: string) {
         /* eslint-disable react-hooks/set-state-in-effect -- device storage can only be read after hydration */
         setValues(draft.values);
         setId(draft.id);
-        setRestored(draft.base === base ? "same" : "changed");
+        setBase(draft.base);
+        setRestored(existingId && draft.base !== now ? "changed" : "same");
         /* eslint-enable react-hooks/set-state-in-effect */
         return;
       }
     }
     saveDraft(localStorage, key, { id, values, base });
-  }, [values, id, base, key]);
+  }, [values, id, base, key, now, existingId]);
 
   return {
     id, values, setValues, restored,
     clear: () => clearDraft(localStorage, key),
-    discard: () => { setValues(start); setId(existingId ?? newId()); setRestored(""); },
+    discard: () => { setValues(start); setBase(now); setId(existingId ?? newId()); setRestored(""); },
   };
 }

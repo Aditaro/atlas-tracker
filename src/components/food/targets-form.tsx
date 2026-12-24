@@ -1,9 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useTargetsForm } from "@/components/food/use-targets-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form";
 import {
   NUTRIENT_LABEL,
   NUTRIENT_UNIT,
@@ -37,31 +38,7 @@ export function TargetsForm({
   incomplete: Partial<Record<NutrientKey, boolean>>;
   daysLogged: number;
 }) {
-  const router = useRouter();
-  const [values, setValues] = useState<Targets>(initial);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-
-    const response = await fetch("/api/food/targets", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(values),
-    }).catch(() => null);
-
-    if (response?.ok) {
-      router.push("/food");
-      router.refresh();
-      return;
-    }
-    const body = await response?.json().catch(() => null);
-    setError(body?.error ?? "That didn't save. Check your connection.");
-    setPending(false);
-  }
+  const { values, setTarget, save, pending, error } = useTargetsForm(initial);
 
   return (
     <form onSubmit={save} className="mt-4 space-y-3">
@@ -74,18 +51,12 @@ export function TargetsForm({
             average={averages[key] ?? null}
             incomplete={incomplete[key] ?? false}
             daysLogged={daysLogged}
-            onChange={(next) =>
-              setValues((current) => ({ ...current, [key]: next }))
-            }
+            onChange={(next) => setTarget(key, next)}
           />
         ))}
       </Card>
 
-      {error ? (
-        <p role="alert" className="text-sm text-critical">
-          {error}
-        </p>
-      ) : null}
+      <FormError error={error} />
 
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>
         {pending ? "Saving…" : "Save targets"}

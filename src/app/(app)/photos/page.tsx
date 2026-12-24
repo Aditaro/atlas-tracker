@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
 import { PhotoTile, Timelapse, UploadPhoto } from "@/components/media-files/photo-forms";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { dailyPhotos } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { dayStreak } from "@/lib/day-streak";
+import { getDailyPhotos } from "@/lib/queries/media-files";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Daily photo" };
@@ -15,7 +13,7 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
   const user = await requireUser();
   const today = userToday(user.timezone);
   const { series } = await searchParams;
-  const all = await db.select({ id: dailyPhotos.id, fileId: dailyPhotos.fileId, date: dailyPhotos.date, series: dailyPhotos.series, caption: dailyPhotos.caption }).from(dailyPhotos).where(eq(dailyPhotos.userId, user.id)).orderBy(desc(dailyPhotos.date));
+  const all = await getDailyPhotos(user.id);
   const names = [...new Set(all.map((p) => p.series).filter((s): s is string => !!s))].sort();
   const shown = series ? all.filter((p) => p.series === series) : all;
   const run = dayStreak(all.map((p) => p.date), today);

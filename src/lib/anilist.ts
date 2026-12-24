@@ -6,10 +6,13 @@ import type { AnilistEntry, AnilistHit } from "@/lib/media-shared";
 
 /**
  * The only outside service Atlas talks to, and only when you search or import. It is sent the
- * words you type, the username you give, or title ids; never anything else from Atlas.
+ * words you type or the username you give, and its picture host is asked for the covers shown; never anything else from Atlas.
  */
-const API = process.env.ANILIST_URL ?? "https://graphql.anilist.co";
-const COVER_HOSTS = new Set(["s4.anilist.co", ...(process.env.ANILIST_URL ? [new URL(process.env.ANILIST_URL).host] : [])]);
+const API = process.env.ANILIST_URL;
+const COVER_HOSTS = new Set(["s4.anilist.co", ...(API ? [new URL(API).host] : [])]);
+
+/** Off unless ANILIST_URL is set: AniList's terms limit use in anime list apps, so whoever runs a copy decides. */
+export const anilistOn = () => Boolean(API);
 
 export class AnilistError extends Error {}
 
@@ -22,6 +25,7 @@ const media = z.object({
 const MEDIA = "id type format title{romaji english} episodes chapters startDate{year} coverImage{medium}";
 
 async function ask<T>(query: string, variables: object, shape: z.ZodType<T>): Promise<T> {
+  if (!API) throw new AnilistError("AniList is switched off in this copy of Atlas.");
   let res: Response;
   try {
     res = await fetch(API, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(12_000), cache: "no-store" });
@@ -82,11 +86,4 @@ export async function readAnilistUser(user: string): Promise<AnilistEntry[]> {
     });
   }
   return [...out.values()];
-}
-
-/** Cover pictures for up to 25 titles, by id. */
-export async function anilistCovers(ids: number[]): Promise<Map<number, Buffer>> {
-  const data = await ask(`query($i:[Int]){Page(perPage:25){media(id_in:$i){${MEDIA}}}}`, { i: ids.slice(0, 25) }, z.object({ Page: z.object({ media: z.array(media) }) }));
-  const pairs = await Promise.all(data.Page.media.map(async (m) => [m.id, await coverBytes(m.coverImage?.medium)] as const));
-  return new Map(pairs.filter((p): p is [number, Buffer] => p[1] !== null));
 }

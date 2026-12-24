@@ -39,6 +39,7 @@ export async function PATCH(request: Request) {
         userId: user.id,
         theme: input.theme,
         weekStartsOn: input.weekStartsOn,
+        storageDays: input.storageDays ?? 30,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -46,6 +47,7 @@ export async function PATCH(request: Request) {
         set: {
           theme: input.theme,
           weekStartsOn: input.weekStartsOn,
+          ...(input.storageDays === undefined ? {} : { storageDays: input.storageDays }),
           updatedAt: new Date(),
         },
       });

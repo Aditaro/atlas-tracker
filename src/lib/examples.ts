@@ -1,4 +1,4 @@
-import type { HabitFormValues } from "@/components/habits/habit-form";
+import type { HabitFormValues } from "@/lib/habits-shared";
 import type { ChallengeInput } from "@/lib/challenges-shared";
 
 /** Ready-filled starting points for the habit and challenge forms, opened with `?example=`. */
@@ -66,8 +66,8 @@ export const CHALLENGE_EXAMPLES: Record<
     rules: [{ label: "What I worked on", kind: "note", targetValue: null, unit: null }],
   },
   "75-hard": {
-    label: "75 Hard",
-    name: "75 Hard",
+    label: "75 days, strict",
+    name: "75 days, strict",
     description: "A strict 75 day challenge. One missed day starts it again.",
     durationDays: 75,
     strictMode: true,
@@ -80,8 +80,8 @@ export const CHALLENGE_EXAMPLES: Record<
     ],
   },
   "75-soft": {
-    label: "75 Soft",
-    name: "75 Soft",
+    label: "75 days, flexible",
+    name: "75 days, flexible",
     description: "A flexible 75 day challenge. Miss a day and keep going.",
     durationDays: 75,
     strictMode: false,

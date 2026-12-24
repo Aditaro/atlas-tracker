@@ -29,10 +29,11 @@ export async function listSeries(userId: string, todayDate: string): Promise<Ser
   }));
 }
 
-export async function getSeries(userId: string, id: string, limit = 90) {
+export async function getSeries(userId: string, id: string, limit: number | null = 90) {
   if (!isUuid(id)) return null;
   const [s] = await db.select().from(metricSeries).where(and(eq(metricSeries.id, id), eq(metricSeries.userId, userId))).limit(1);
   if (!s) return null;
-  const points = await db.select({ date: metricPoints.date, value: metricPoints.value, note: metricPoints.note }).from(metricPoints).where(eq(metricPoints.seriesId, id)).orderBy(desc(metricPoints.date)).limit(limit);
+  const query = db.select({ date: metricPoints.date, value: metricPoints.value, note: metricPoints.note }).from(metricPoints).where(eq(metricPoints.seriesId, id)).orderBy(desc(metricPoints.date));
+  const points = limit === null ? await query : await query.limit(limit);
   return { series: s, points };
 }

@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     await tx.delete(xpEvents).where(and(eq(xpEvents.sourceType, "habit_log"), eq(xpEvents.sourceId, log.id)));
     const amount = habitXp(habit.difficulty, value, target, comeback);
     if (amount > 0) {
-      await tx.insert(xpEvents).values({ id: newId(), userId: user.id, sourceType: "habit_log", sourceId: log.id, amount, reason: "habit_completed" }).onConflictDoNothing();
+      await tx.insert(xpEvents).values({ id: newId(), userId: user.id, sourceType: "habit_log", sourceId: log.id, amount, area: habit.area, reason: "habit_completed" }).onConflictDoNothing();
     }
     await settlePerfectDay(tx, user.id, date);
   });

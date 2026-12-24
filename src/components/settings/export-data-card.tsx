@@ -30,7 +30,7 @@ export function ExportDataCard() {
           type="checkbox"
           checked={includeJournals}
           onChange={(event) => setIncludeJournals(event.target.checked)}
-          className="mt-0.5 size-4 accent-accent"
+          className="mt-0.5 size-4"
         />
         <span>
           Include journals. Leave this off before sharing with a model unless

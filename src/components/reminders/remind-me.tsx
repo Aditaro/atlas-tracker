@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Bell, BellRing } from "lucide-react";
+import { useRemindMe } from "@/components/reminders/use-remind-me";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
-import { newId } from "@/lib/ids";
-import { daysText, REMINDER_TARGETS, type TargetKind } from "@/lib/reminders";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { useAct } from "@/components/ui/use-act";
+import { daysText, type TargetKind } from "@/lib/reminders";
 import type { ReminderRow } from "@/lib/queries/reminders";
 
 const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]] as const;
-const EVERY_DAY = DAYS.map(([d]) => d as number);
 const QUIET: Partial<Record<ReminderRow["kind"], string>> = {
   habit: "Quiet once you've done it", task: "On the day it's planned", goal: "Quiet once you've written a note", challenge: "Quiet once the day is done", hobby: "Quiet once you've logged it", measure: "Quiet once you've logged it",
 };
@@ -74,11 +74,8 @@ export function OwnReminder({ row }: { row: ReminderRow }) {
 
 /** An optional nudge, right where the thing itself lives. Pass every reminder; it finds its own. */
 export function RemindMe({ kind, targetId, name, reminders }: { kind: TargetKind; targetId: string; name: string; reminders: ReminderRow[] }) {
-  const { act, error, pending } = useAct();
-  const [time, setTime] = useState("18:00"), [days, setDays] = useState(EVERY_DAY), [id, setId] = useState(newId);
+  const { time, setTime, days, setDays, pickDays, error, pending, submit } = useRemindMe(kind, targetId);
   const mine = reminders.filter((r) => r.kind === kind && r.targetId === targetId);
-  // A habit has its own days, and a task its own date.
-  const pickDays = kind !== "habit" && kind !== "task";
   return (
     <details>
       <summary aria-label={`Remind me about ${name}`} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-secondary">
@@ -88,7 +85,7 @@ export function RemindMe({ kind, targetId, name, reminders }: { kind: TargetKind
       <div className="space-y-3 pt-1 pb-2">
         <AllowNotifications />
         {mine.length ? <ul className="-mx-4 divide-y divide-border">{mine.map((r) => <OwnReminder key={r.id} row={r} />)}</ul> : null}
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void act("/api/reminders", "POST", { id, kind, [REMINDER_TARGETS[kind]]: targetId, timeOfDay: time, ...(pickDays ? { weekdays: days } : {}) }, () => setId(newId())); }}>
+        <form className="space-y-3" onSubmit={submit}>
           {pickDays ? <DayPicker value={days} onChange={setDays} /> : null}
           <div className="flex items-end gap-2">
             <label className="flex-1 text-xs text-text-secondary">At<input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={INPUT_CLASS} /></label>

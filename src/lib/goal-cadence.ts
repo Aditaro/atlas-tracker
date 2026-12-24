@@ -58,7 +58,7 @@ export function cadenceProgress(
   );
   const current =
     input.aggregation === "count"
-      ? inPeriod.length
+      ? inPeriod.filter((p) => p.done !== false).length
       : inPeriod.reduce((sum, p) => sum + (typeof p.value === "number" ? p.value : 1), 0);
   const target = input.target;
   return {

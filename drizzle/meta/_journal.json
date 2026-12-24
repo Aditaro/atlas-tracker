@@ -253,6 +253,20 @@
       "when": 1790488000000,
       "tag": "0035_spending_tags_wishes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1790489000000,
+      "tag": "0036_storage_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790490000000,
+      "tag": "0037_carry_over",
+      "breakpoints": true
     }
   ]
 }

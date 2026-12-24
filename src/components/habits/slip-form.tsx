@@ -1,43 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useSlipForm } from "@/components/habits/use-slip-form";
 import { Button } from "@/components/ui/button";
-import { newId } from "@/lib/ids";
+import { FormError } from "@/components/ui/form";
 
 export function SlipForm({ habitId, today }: { habitId: string; today: string }) {
-  const router = useRouter();
-  const [id, setId] = useState(() => newId());
-  const [date, setDate] = useState(today);
-  const [note, setNote] = useState("");
-  const [trigger, setTrigger] = useState("");
-  const [mood, setMood] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-    const response = await fetch("/api/habits/slip", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, habitId, date, note, trigger, mood }),
-    }).catch(() => null);
-    setPending(false);
-
-    if (!response?.ok) {
-      const body = await response?.json().catch(() => null);
-      setError(body?.error ?? "That slip did not save. Check your connection and try again.");
-      return;
-    }
-
-    setId(newId());
-    setNote("");
-    setTrigger("");
-    setMood("");
-    router.refresh();
-  }
+  const { date, setDate, note, setNote, trigger, setTrigger, mood, setMood, pending, error, submit } = useSlipForm({ habitId, today });
 
   return (
     <form onSubmit={submit} className="mt-4 space-y-3 rounded-card border border-border bg-surface p-4">
@@ -85,7 +53,7 @@ export function SlipForm({ habitId, today }: { habitId: string; today: string })
           />
         </label>
       </div>
-      {error ? <p role="alert" className="text-sm text-critical">{error}</p> : null}
+      <FormError error={error} />
       <Button type="submit" variant="primary" disabled={pending}>
         {pending ? "Saving…" : "Log slip"}
       </Button>

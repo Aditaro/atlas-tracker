@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { DeleteTransaction } from "@/components/finance/delete-transaction";
+import { ActButton } from "@/components/ui/act-button";
 import { TransactionForm } from "@/components/finance/transaction-form";
 import { Money } from "@/components/finance/money-figure";
 import { ModuleHeader } from "@/components/module-scaffold";
@@ -115,7 +115,7 @@ export default async function TransactionPage({
         }}
       />
 
-      <DeleteTransaction id={transaction.id} isTransfer={isTransfer} />
+      <div className="mt-6"><ActButton url={`/api/finance/transactions/${transaction.id}`} method="DELETE" goTo="/finance" ask={isTransfer ? "Delete both sides of this transfer? Both balances go back to where they were." : "Delete this? The balance goes back to where it was."}>Delete</ActButton></div>
     </div>
   );
 }

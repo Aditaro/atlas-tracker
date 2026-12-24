@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Atlas makes its own verified backups; private data must not leave the phone on its own. -->
+<!-- Atlas makes its own verified backups; private data must not leave the phone on its own. Each kind of storage is named: "root" covers none of the others. -->
 <data-extraction-rules>
-    <cloud-backup><exclude domain="root" path="." /></cloud-backup>
-    <device-transfer><exclude domain="root" path="." /></device-transfer>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
 </data-extraction-rules>

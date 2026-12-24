@@ -1,14 +1,9 @@
 "use client";
 
 import { Cloud, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useOfflineSync } from "@/components/settings/use-offline-sync";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import {
-  flushQueuedHabitLogs,
-  getQueuedHabitLogCount,
-  onOfflineOutboxChange,
-} from "@/lib/offline-outbox-client";
 
 /**
  * The visible control for the intentionally narrow offline-write slice. Keep
@@ -16,40 +11,7 @@ import {
  * recovery, not a dashboard metric the user needs to think about every day.
  */
 export function OfflineSyncCard({ userId }: { userId: string }) {
-  const [queued, setQueued] = useState<number | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const refresh = () => {
-      void getQueuedHabitLogCount(userId).then(setQueued);
-    };
-    refresh();
-    return onOfflineOutboxChange(refresh);
-  }, [userId]);
-
-  async function retry() {
-    setSyncing(true);
-    setMessage(null);
-    try {
-      const result = await flushQueuedHabitLogs(userId);
-      setQueued(result.remaining);
-      setMessage(
-        result.requiresSignIn
-          ? "Sign in again before retrying sync. An invalid pending change was removed."
-          : result.discarded > 0
-            ? `${result.discarded} invalid habit ${result.discarded === 1 ? "change was" : "changes were"} removed.`
-          : result.delivered > 0
-            ? `${result.delivered} habit ${result.delivered === 1 ? "change" : "changes"} synced.`
-          : result.remaining > 0
-            ? "Still waiting for a connection."
-            : "Everything is synced.",
-      );
-    } finally {
-      setSyncing(false);
-    }
-  }
-
+  const { queued, syncing, message, retry } = useOfflineSync(userId);
   const hasQueued = (queued ?? 0) > 0;
   return (
     <Card className="mt-4 space-y-3">

@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { and, eq, isNotNull } from "drizzle-orm";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { noteLinks, notes } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { getNoteGraph } from "@/lib/queries/notes";
 
 export const metadata = { title: "Link graph" };
 const MAX_NODES = 60;
@@ -12,12 +10,10 @@ const MAX_NODES = 60;
 /** Notes that link to or are linked from another note, on a circle. Plain SVG: no layout library for a few dozen nodes. */
 export default async function GraphPage() {
   const user = await requireUser();
-  const edges = await db.select({ from: noteLinks.sourceNoteId, to: noteLinks.targetNoteId }).from(noteLinks)
-    .innerJoin(notes, eq(notes.id, noteLinks.sourceNoteId)).where(and(eq(notes.userId, user.id), eq(notes.archived, false), isNotNull(noteLinks.targetNoteId)));
+  const { edges, titles } = await getNoteGraph(user.id);
   const degree = new Map<string, number>();
   for (const e of edges) { degree.set(e.from, (degree.get(e.from) ?? 0) + 1); degree.set(e.to!, (degree.get(e.to!) ?? 0) + 1); }
   const ids = [...degree.entries()].sort((a, b) => b[1] - a[1]).slice(0, MAX_NODES).map(([id]) => id);
-  const titles = new Map((await db.select({ id: notes.id, title: notes.title }).from(notes).where(and(eq(notes.userId, user.id), eq(notes.archived, false)))).map((n) => [n.id, n.title]));
   const nodes = ids.filter((id) => titles.has(id));
   const pos = new Map(nodes.map((id, i) => [id, { x: 50 + 40 * Math.cos((2 * Math.PI * i) / nodes.length - Math.PI / 2), y: 50 + 40 * Math.sin((2 * Math.PI * i) / nodes.length - Math.PI / 2) }]));
   const lines = edges.filter((e) => pos.has(e.from) && pos.has(e.to!));

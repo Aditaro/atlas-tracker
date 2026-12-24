@@ -1,18 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useTaskForm, type TaskFormInitial, type TaskFormValues } from "@/components/tasks/use-task-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { newId } from "@/lib/ids";
 import type { ProjectRow } from "@/lib/queries/tasks";
-import { PRIORITIES, type Priority } from "@/lib/tasks/grouping";
-import {
-  PRIORITY_LABELS,
-  REPEAT_PRESETS,
-  repeatKeyFor,
-  type RepeatKey,
-} from "@/lib/tasks/shared";
+import { PRIORITIES } from "@/lib/tasks/grouping";
+import { PRIORITY_LABELS, REPEAT_PRESETS } from "@/lib/tasks/shared";
+import { FormError } from "@/components/ui/form";
+
+export type { TaskFormValues };
 
 /**
  * One form for adding and editing a task.
@@ -21,17 +17,6 @@ import {
  * every task is a list where both fields end up wrong; "when will I do this"
  * is the question that makes a task list work.
  */
-
-export type TaskFormValues = {
-  id?: string;
-  title: string;
-  notes: string;
-  scheduledFor: string;
-  priority: Priority;
-  projectId: string | null;
-  repeat: RepeatKey;
-};
-
 export function TaskForm({
   projects,
   today,
@@ -39,68 +24,9 @@ export function TaskForm({
 }: {
   projects: ProjectRow[];
   today: string;
-  initial?: Partial<TaskFormValues> & { recurrenceRule?: string | null };
+  initial?: TaskFormInitial;
 }) {
-  const router = useRouter();
-  const editing = Boolean(initial?.id);
-
-  const [values, setValues] = useState<TaskFormValues>({
-    title: initial?.title ?? "",
-    notes: initial?.notes ?? "",
-    scheduledFor: initial?.scheduledFor ?? "",
-    priority: initial?.priority ?? "none",
-    projectId: initial?.projectId ?? null,
-    repeat: initial?.repeat ?? repeatKeyFor(initial?.recurrenceRule),
-  });
-  const [id] = useState(() => initial?.id ?? newId());
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  const set = <K extends keyof TaskFormValues>(
-    key: K,
-    value: TaskFormValues[K],
-  ) => setValues((current) => ({ ...current, [key]: value }));
-
-  const rule =
-    REPEAT_PRESETS.find((preset) => preset.key === values.repeat)?.rule ?? null;
-  // A repeat has nothing to repeat from without a day, so the form says so
-  // here rather than letting the server refuse it after you press save.
-  const repeatNeedsDate = Boolean(rule) && values.scheduledFor === "";
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (repeatNeedsDate) {
-      setError("Pick a day for it to repeat from");
-      return;
-    }
-
-    setPending(true);
-    setError(null);
-
-    const response = await fetch(editing ? `/api/tasks/${id}` : "/api/tasks", {
-      method: editing ? "PATCH" : "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        id,
-        title: values.title,
-        notes: values.notes.trim() || null,
-        scheduledFor: values.scheduledFor || null,
-        priority: values.priority,
-        projectId: values.projectId,
-        recurrenceRule: rule,
-      }),
-    }).catch(() => null);
-
-    if (response?.ok) {
-      router.push("/tasks");
-      router.refresh();
-      return;
-    }
-
-    const body = await response?.json().catch(() => null);
-    setError(body?.error ?? "That didn't save. Check your connection.");
-    setPending(false);
-  }
+  const { editing, values, set, repeats, repeatNeedsDate, error, pending, onSubmit, cancel } = useTaskForm(initial);
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
@@ -158,7 +84,7 @@ export function TaskForm({
             <p className="mt-2 text-xs text-warn">
               Pick a day for it to repeat from.
             </p>
-          ) : rule ? (
+          ) : repeats ? (
             <p className="mt-2 text-xs text-text-muted">
               The next one appears when you tick this off — the list never fills
               with a year of future copies.
@@ -213,11 +139,7 @@ export function TaskForm({
         </label>
       </Card>
 
-      {error ? (
-        <p role="alert" className="text-sm text-critical">
-          {error}
-        </p>
-      ) : null}
+      <FormError error={error} />
 
       <div className="flex gap-2">
         <Button
@@ -229,7 +151,7 @@ export function TaskForm({
         >
           {pending ? "Saving…" : editing ? "Save changes" : "Add it"}
         </Button>
-        <Button type="button" size="lg" onClick={() => router.back()}>
+        <Button type="button" size="lg" onClick={cancel}>
           Cancel
         </Button>
       </div>

@@ -16,6 +16,6 @@ trap 'rm -rf "$files"' EXIT
 (cd .. && node mobile/build.mjs "$files")
 rm -f app/src/main/assets/atlas.zip
 (cd "$files" && zip -qr9 "$OLDPWD/app/src/main/assets/atlas.zip" .)
-rm -rf app/src/main/assets/opening # your own pictures for the opening screen; PLAIN=1 leaves them out of a copy to share
-[ -n "${PLAIN:-}" ] || ! ls opening/*.jpg >/dev/null 2>&1 || { mkdir app/src/main/assets/opening && cp opening/*.jpg app/src/main/assets/opening/; }
+rm -rf app/src/main/assets/opening # PERSONAL=1 adds your own pictures to the opening screen. Never share that copy.
+[ -z "${PERSONAL:-}" ] || ! ls opening/*.jpg >/dev/null 2>&1 || { mkdir app/src/main/assets/opening && cp opening/*.jpg app/src/main/assets/opening/; }
 "$tools"/gradle/gradle-*/bin/gradle --console=plain "${1:-assembleDebug}"

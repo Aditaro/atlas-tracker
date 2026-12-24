@@ -1,29 +1,16 @@
-import { desc, eq, isNull, or } from "drizzle-orm";
 import { ArrowLeft, Bug } from "lucide-react";
 import Link from "next/link";
 
 import { ClearLogButton } from "@/components/settings/clear-log-button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { db } from "@/db";
-import { appLog } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { getRecentErrors } from "@/lib/queries/settings";
 
 export const metadata = { title: "Diagnostics" };
 
 export default async function DiagnosticsPage() {
   const user = await requireUser();
-  const rows = await db
-    .select({
-      id: appLog.id,
-      area: appLog.area,
-      message: appLog.message,
-      digest: appLog.digest,
-      createdAt: appLog.createdAt,
-    })
-    .from(appLog)
-    .where(or(eq(appLog.userId, user.id), isNull(appLog.userId)))
-    .orderBy(desc(appLog.createdAt))
-    .limit(50);
+  const rows = await getRecentErrors(user.id);
   const formatter = new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",

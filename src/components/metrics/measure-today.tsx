@@ -1,23 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMeasureToday } from "@/components/metrics/use-measure-today";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
 
 /** One number box for a measure's reading today. Saving again the same day replaces it. */
 export function MeasureToday({ id, name, unit, today, value }: { id: string; name: string; unit: string | null; today: string; value: number | null }) {
-  const { act, error, pending } = useAct();
-  const [text, setText] = useState(value === null ? "" : String(value));
-  const n = Number(text);
-  const valid = text.trim() !== "" && Number.isFinite(n);
+  const { text, setText, valid, error, pending, submit } = useMeasureToday({ id, today, value });
   return (
-    <form
-      className="flex items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (valid) void act(`/api/metrics/${id}/points`, "POST", { points: [{ date: today, value: n }] });
-      }}
-    >
+    <form className="flex items-center gap-2" onSubmit={submit}>
       <span className="w-28 shrink-0"><input
         inputMode="decimal"
         aria-label={`${name} today${unit ? ` (${unit})` : ""}`}

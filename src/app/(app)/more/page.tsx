@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Flag, Flame, LayoutDashboard, LogOut, NotebookPen, Plus, Repeat, Settings, Shield } from "lucide-react";
+import { Archive, BarChart3, Flag, Flame, LayoutDashboard, LogOut, NotebookPen, Plus, Repeat, Settings, Shield } from "lucide-react";
 import { ExportDataCard } from "@/components/settings/export-data-card";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
@@ -60,6 +60,7 @@ export default async function MorePage() {
         <p className="mt-3 text-sm font-medium">{user.name || user.email}</p>
         <p className="mt-0.5 text-xs text-text-muted">{user.timezone} · {user.currency}</p>
         <Link href="/settings" className="mt-2 flex min-h-11 items-center gap-2 text-sm text-text-secondary hover:text-text"><Settings className="size-4" />Settings</Link>
+        <Link href="/storage" className="flex min-h-11 items-center gap-2 text-sm text-text-secondary hover:text-text"><Archive className="size-4" />Storage</Link>
         <ExportDataCard />
         {process.env.ATLAS_DEVICE === "phone" ? null : <form action="/api/auth/logout" method="post" className="mt-2">
           <button type="submit" className="flex min-h-11 items-center gap-2 text-sm text-text-secondary hover:text-text"><LogOut className="size-4" />Sign out</button>

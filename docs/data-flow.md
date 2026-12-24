@@ -1,6 +1,7 @@
 # How data flows through Atlas
 
-Verified against the code on 2026-12-18. Update this when you add a module: the
+Verified against the code on 2026-12-18; money, food, habits, levels, media and
+storage checked again on 2026-12-24. Update this when you add a module: the
 "New module checklist" at the bottom is the point of the document.
 
 ## The rule
@@ -23,19 +24,20 @@ correct everywhere on the next page load, with nothing to resync.
 
 | You do this | Writes to | Also shows up in | Does *not* touch |
 |---|---|---|---|
-| Check off a build habit | `habit_logs`, `xp_events` | Today, Habits, Stats, calendar, spine, goals sourced from that habit | — |
+| Check off a build habit | `habit_logs`, `xp_events` (with the habit's area; one more for a day with every due habit done) | Today and its opponent, captured pieces on Levels, Habits, Stats, calendar, spine, goals sourced from that habit | — |
 | Log a slip on a break habit | `habit_slips` | Habit page, Today (not as a build habit), export with journals | XP, calendar, Stats completion rate, goals |
-| Complete a task | `tasks`, `xp_events`; may create the next recurring instance | Today, Tasks, calendar | — |
+| Complete a task | `tasks`, `xp_events`; may create the next recurring instance | Today and its opponent, Tasks, calendar | — |
 | Log a workout set | `workouts`, `workout_sets`, `personal_records`, `xp_events` | Fitness, Today (last workout), calendar | — |
-| Log a meal | `food_entries` | Food, Today, calendar | — |
+| Log a meal | `food_entries` | Track food, Today, calendar, Body XP | — |
 | Add a transaction | `transactions` | Finance, Today money strip, Stats, calendar, goals sourced from that account | Transfers are two legs that net to zero and never count as income or spend |
+| Put money into an investment | `transactions` (marked invested) and `investment_entries`, with one shared id, in one transaction | Money, Investments; correcting or deleting the transaction does the same to the entry | Spending and budgets: it is not counted as spent |
+| Save the monthly plan | `recurring_bills` for salary, investing, subscriptions and bills; `user_preferences.wish_monthly_minor` for the wish list | Money, Bills, Wish list. What is free to spend is worked out from these and your budgets | `transactions`: nothing is posted until you mark it |
 | Record a metric point | `metric_points` | Stats, calendar, goals sourced from that series | — |
 | Write a note or journal | `notes`, `note_links`, `taggings` | Notes, backlinks, calendar | Journals and slip notes are left out of the default export |
 | Run a focus session | `study_sessions` | Today focus card, Study history, calendar, spine | — |
 | Check in to a challenge (tick, amount or note) | `challenge_days`, `challenge_rule_logs`, `xp_events` | Challenges, Home, the plus, calendar | — |
-| Record a decision review | `decision_reviews` (append-only) | Decisions | — |
 | Import a bank/UPI CSV | `transactions` (source `csv`, per-row hash), `csv_imports` | Finance, calendar, Stats, Overview | Re-importing adds nothing already there |
-| Mark a bill paid | `transactions` (source `recurring`) + `bill_payments`, in one transaction | Finance, Bills (due state derived) | — |
+| Mark a bill paid | `transactions` (source `recurring`) + `bill_payments`, and `investment_entries` for a SIP tied to an investment, in one transaction | Finance, Bills (due state derived) | — |
 | Log a practice problem | `practice_problems`, and the "Problems solved" `metric_points` for that day (same transaction) | Practice, Measures, goals/Stats on that measure, calendar (via the metric point) | — |
 | Add a measure reading or import a CSV | `metric_points` (one per day; re-writing a date replaces it) | Measures, Overview, calendar, goals | — |
 | Set a reminder (habit, task, goal, challenge, hobby, measure or free text) | `reminders` | The page of the thing itself, Settings → Reminders, and the phone's plan (`/api/reminders/plan`). Whatever is already done that day stays quiet | — |
@@ -60,7 +62,8 @@ has one `UNION ALL` branch.
 ## Derived, never stored
 
 Streaks, break-habit clean runs, XP-to-level, personal records, goal progress,
-account balances and net worth are computed from rows each time. There is no
+account balances, net worth, the day's opponent, captured pieces and what is in
+Storage are computed from rows each time. There is no
 counter to drift out of date after a backfill.
 
 ## What runs in the background
@@ -94,16 +97,18 @@ Very little, on purpose:
 
 ## Known gaps in the flow
 
-1. **Decisions and goals are not on the date axis** either. Goals are a lens,
-   so that may be fine; decisions have a `decided_on` date.
+1. **Goals are not on the date axis** either. They are a lens, so that may be
+   fine. Decisions became ordinary notes (migration `0037`), dated the day they
+   were decided. The old `decisions` tables are kept for the JSON export; no screen reads them.
 2. **Task and workout goals** count finished work only (`tasks.status = done`,
    `workouts.ended_at` set). The link holds a project or routine id, or the
    user's own id for "all of them". `lib/queries/goal-activity.ts` is the one
    loader for the goals page and the monthly look-back.
-3. **Orphan risk:** goal and decision links point at a polymorphic
+3. **Orphan risk:** goal links point at a polymorphic
    `source_type` + `source_id`, so the database cannot enforce them with
-   foreign keys. Ownership is checked in the write route, and deleting the
-   source leaves a dangling link that the readers must tolerate.
+   foreign keys. Ownership is checked in the write route, and a route that
+   deletes a source has to clear its links itself
+   (`lib/queries/forget-source.ts`).
 4. **Rate limiting is in memory** and resets on restart. Deliberate for one user
    (see `lib/rate-limit.ts`).
 5. **Newer modules aren't on `calendar_items`** (meditation, hobbies, media,

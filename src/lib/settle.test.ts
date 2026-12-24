@@ -19,7 +19,7 @@ describe("settle", () => {
   it("returns null and logs the labelled error when the load rejects", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await settle("money", Promise.reject(new Error("boom")))).toBeNull();
-    expect(log).toHaveBeenCalledWith("[section:money] failed to load", expect.any(Error));
+    expect(log).toHaveBeenCalledWith("[section:money] failed to load", "Error: boom");
   });
 
   it("returns null when diagnostic logging also fails", async () => {

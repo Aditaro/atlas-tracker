@@ -9,7 +9,7 @@
 import { z } from "zod";
 
 import { isValidDateString } from "@/lib/dates";
-import { parseTags } from "@/lib/voice-shared";
+import { tagsField } from "@/lib/voice-shared";
 
 export const ACCOUNT_TYPES = [
   "checking",
@@ -63,9 +63,6 @@ const dateField = z
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().nullable();
-
-/** "food, office" as typed. Leave out to keep what is there. */
-export const tagsField = z.string().max(400).transform(parseTags);
 
 /* ---------------------------------------------------------------- accounts */
 
@@ -197,3 +194,6 @@ export function describeAccount(account: {
 }): string {
   return `${account.name} · ${ACCOUNT_TYPE_LABELS[account.type]}`;
 }
+
+/** One account's minimum balance for the month: your tick, beside what the records say. */
+export type MinimumCheckData = { id: string; name: string; minimumMinor: number; balanceMinor: number; lowestMinor: number; kept: boolean };

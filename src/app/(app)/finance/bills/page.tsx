@@ -1,14 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
 import { AddBill, BillActions } from "@/components/finance/bills-ui";
 import { RegularRow } from "@/components/finance/regular-row";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { categories, investments } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { monthlyCost, REGULAR, type RegularKind } from "@/lib/finance/bills";
 import { formatMoney } from "@/lib/money";
-import { getAccounts } from "@/lib/queries/finance";
+import { getAccounts, getCategoryChoices } from "@/lib/queries/finance";
+import { getInvestmentChoices } from "@/lib/queries/investments";
 import { getRegularMoney } from "@/lib/queries/regular-money";
 import { userToday } from "@/lib/queries/today";
 
@@ -21,8 +19,8 @@ export default async function RegularMoneyPage() {
   const [items, accounts, cats, funds] = await Promise.all([
     getRegularMoney(user.id, today),
     getAccounts(user.id),
-    db.select({ id: categories.id, name: categories.name, kind: categories.kind }).from(categories).where(and(eq(categories.userId, user.id), eq(categories.archived, false))).orderBy(asc(categories.name)),
-    db.select({ id: investments.id, name: investments.name }).from(investments).where(and(eq(investments.userId, user.id), eq(investments.archived, false))).orderBy(asc(investments.name)),
+    getCategoryChoices(user.id),
+    getInvestmentChoices(user.id),
   ]);
   const active = items.filter((i) => i.active);
   const inward = monthlyCost(active.filter((i) => i.kind === "salary")), outward = monthlyCost(active.filter((i) => i.kind !== "salary"));

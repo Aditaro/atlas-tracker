@@ -59,7 +59,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        Server.start(applicationContext) // first, so it gets going while the picture is read
         saving = saved?.getString("saving")
+        File(cacheDir, "camera").deleteRecursively() // the last shot is saved by now, or was abandoned
         setRecentsScreenshotEnabled(false) // Money and journals don't belong in the app switcher.
         status = TextView(this).apply { gravity = Gravity.CENTER; textSize = 18f; setText(R.string.app_name) }
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -76,7 +78,6 @@ class MainActivity : Activity() {
             WindowInsets.CONSUMED
         }
         setContentView(window)
-        Server.start(applicationContext)
         waitForServer()
     }
 
@@ -251,6 +252,7 @@ class MainActivity : Activity() {
     /** After "Reset Atlas": forget what the window itself kept (drafts, choices) and the old reminders too. */
     private fun reset() {
         Reminders.clear(this)
+        File(cacheDir, "camera").deleteRecursively()
         val storage = WebStorage.getInstance()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) WebStorageCompat.deleteBrowsingData(storage, ::restart)
         else { storage.deleteAllData(); root.postDelayed(::restart, 500) }

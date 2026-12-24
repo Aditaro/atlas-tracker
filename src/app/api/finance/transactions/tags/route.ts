@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { tagsField } from "@/lib/finance/shared";
+import { MAX_TAGS, tagsField } from "@/lib/voice-shared";
 
 const schema = z.object({ ids: z.array(z.string().uuid()).min(1).max(50_000), tags: tagsField.refine((t) => t.length > 0) });
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   try {
     const tagged = await db.transaction(async (tx) => {
       const rows = await tx.update(transactions)
-        .set({ tags: sql`(select array_agg(t order by first) from (select t, min(n) as first from unnest(${transactions.tags} || array[${added}]::text[]) with ordinality as u(t, n) group by t order by first limit 10) as kept)`, updatedAt: new Date() })
+        .set({ tags: sql`(select array_agg(t order by first) from (select t, min(n) as first from unnest(${transactions.tags} || array[${added}]::text[]) with ordinality as u(t, n) group by t order by first limit ${sql.raw(String(MAX_TAGS))}) as kept)`, updatedAt: new Date() })
         .where(and(eq(transactions.userId, user.id), inArray(transactions.id, parsed.data.ids)))
         .returning({ tags: transactions.tags });
       if (rows.some((r) => !parsed.data.tags.every((t) => r.tags.includes(t)))) throw new Full();
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ tagged });
   } catch (error) {
-    if (error instanceof Full) return NextResponse.json({ error: "One of these already has 10 tags, so nothing was added. Take a tag off it first." }, { status: 409 });
+    if (error instanceof Full) return NextResponse.json({ error: `One of these already has ${MAX_TAGS} tags, so nothing was added. Take a tag off it first.` }, { status: 409 });
     throw error;
   }
 }

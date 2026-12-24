@@ -18,15 +18,44 @@ Next.js 16 server ── route handlers ── Drizzle ── Postgres 17
 
 Every module writes owned, dated records. `calendar_items` is a Postgres view
 that folds those records into the shared calendar/Today/Stats date axis.
-Decisions are intentionally outside that view: they interpret the activity
-record rather than becoming a second kind of daily activity. Their reviews are
-append-only, preserving both the initial rationale and later observations.
+Goals are outside that view: they are worked out from the records. Decisions are
+ordinary notes now, so they appear on it like any other note.
 Authentication is an HTTP-only signed session cookie; all server pages and
 route handlers perform an authoritative user lookup before reading or writing.
 When enabled, TOTP adds a separate ten-minute pending-login cookie after the
 password check; it becomes a normal session only after a TOTP or unused
 recovery code succeeds. TOTP seeds are AES-256-GCM encrypted with a
 deployment-owned key; recovery codes are one-way bcrypt hashes.
+
+## How the code is layered
+
+| Layer | Where | What it does |
+|---|---|---|
+| Screens | `src/app` pages, `src/components` | Show things. A page finds out who is signed in, asks the queries for what it needs and renders it. |
+| State | `use-*.ts` hooks, React Query | Hold what changes on screen: what is typed, saving, failed or just saved. |
+| Browser client | `src/lib/api-client.ts` | The one way a hook sends a request to the server. |
+| Route handlers | `src/app/api` | Validate the input, check the owner, write. |
+| Queries | `src/lib/queries` | Every read a page makes, each limited to one user. |
+| Database | `src/db` | The tables and the connection. |
+
+Data flows one way. A page reads through the queries and hands the result down
+to its components. A tap goes up through a hook, the browser client and a route
+handler to the database, and the screen then shows what was saved.
+
+`npm run architecture:check` (part of `npm run check`) fails if a screen imports
+the database, sends a request or holds a query itself, or if anything else in
+the browser calls `fetch`. Two small files are allowed their own `fetch`: the
+offline habit queue, which has to tell "no connection" from "the server said
+no", and the error reporter. `npm run api-auth:check` covers the sign-in check
+in route handlers.
+
+This follows the same ideas as Android's recommended app architecture: a UI
+layer, state holders (hooks here, ViewModels there), one data layer that the
+whole app uses, and data flowing one way. It is not an Android app built that
+way, though. The Android app is a small Kotlin shell that starts the same web
+app on the phone and shows it in a WebView, so there is no Compose, ViewModel or
+Room in it, and the layers above are in the TypeScript code
+(see [`android-design.md`](android-design.md)).
 
 ## Deployment boundary
 

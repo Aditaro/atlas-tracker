@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DaySpine } from "@/components/day-spine";
+import { DuelCard } from "@/components/today/duel-card";
 import { HabitsCard } from "@/components/today/habits-card";
 import { MoneyStrip } from "@/components/today/money-strip";
 import { TodayChallenges, TodayGoals } from "@/components/today/plan-card";
@@ -8,6 +9,7 @@ import { TodayTasksCard } from "@/components/today/tasks-card";
 import { ScheduleCard } from "@/components/today/schedule-card";
 import { HomeHeader } from "@/components/today/home-header";
 import { SetupCard } from "@/components/today/setup-card";
+import { getRecentlyDone } from "@/lib/queries/tasks";
 import { getSetupSteps } from "@/lib/queries/setup";
 import { QuickLog } from "@/components/today/quick-log";
 import { SectionBoundary, SectionUnavailable } from "@/components/ui/section-boundary";
@@ -37,7 +39,7 @@ import { getFoodDay } from "@/lib/queries/nutrition";
 import { getTodayScheduleEvents } from "@/lib/queries/calendar";
 
 /**
- * Home answers, in order: where am I, what can I log, what is still open today,
+ * Home answers, in order: where am I, what is still open today, what can I log,
  * then where everything else stands. Sections with nothing in them stay out of the way.
  */
 export default async function TodayPage() {
@@ -47,7 +49,7 @@ export default async function TodayPage() {
 
   // Each section loads on its own. One failing query shows a placeholder for
   // that section only; it must never take the others down with it.
-  const [streak, days, progression, habits, challenges, goals, money, tasks, study, workouts, food, schedule, glances, regular, steps] =
+  const [streak, days, progression, habits, challenges, goals, money, tasks, study, workouts, food, schedule, glances, regular, steps, doneTasks] =
     await Promise.all([
       settle("streak", getLoggingStreak(user.id, today)),
       settle("spine", getSpineDays(user.id, today, 30)),
@@ -66,7 +68,14 @@ export default async function TodayPage() {
       settle("glances", getModuleGlances(user.id, today)),
       settle("regular", getRegularMoney(user.id, today)),
       settle("guide", getSetupSteps(user.id)),
+      settle("done", getRecentlyDone(user.id, user.timezone, today)),
     ]);
+
+  const strikes = [
+    ...(tasks ?? []).map(() => 0), ...(doneTasks ?? []).map(() => 1),
+    ...(challenges ?? []).filter((c) => c.attempt?.outcome === "in_progress" && c.progress?.currentDayIndex && !c.progress.mustRestart)
+      .flatMap((c) => c.rules.map((r) => (c.todayLogs.some((l) => l.ruleId === r.id && l.done) ? 1 : 0))),
+  ];
 
   return (
     <div className="space-y-5">
@@ -81,9 +90,7 @@ export default async function TodayPage() {
         />
       </SectionBoundary>
 
-      {steps ? <SetupCard done={steps.filter((s) => s.done).length} total={steps.length} next={steps.find((s) => !s.done)?.title ?? null} /> : null}
-
-      <QuickLog today={today} />
+      {habits && progression ? <SectionBoundary name="Opponent"><DuelCard initial={{ habits, progression }} others={strikes} today={today} userId={user.id} /></SectionBoundary> : null}
 
       {habits && progression ? <SectionBoundary name="Habits"><HabitsCard initial={{ habits, progression }} today={today} userId={user.id} /></SectionBoundary> : <SectionUnavailable name="Habits" />}
       {challenges ? <SectionBoundary name="Challenges"><TodayChallenges challenges={challenges} today={today} /></SectionBoundary> : <SectionUnavailable name="Challenges" />}
@@ -91,13 +98,15 @@ export default async function TodayPage() {
       {tasks ? (tasks.length ? <SectionBoundary name="Tasks"><TodayTasksCard tasks={tasks} today={today} /></SectionBoundary> : null) : <SectionUnavailable name="Tasks" />}
       {schedule ? (schedule.length ? <SectionBoundary name="Schedule"><ScheduleCard events={schedule} /></SectionBoundary> : null) : <SectionUnavailable name="Schedule" />}
       {study ? (study.value ? <SectionBoundary name="Focus"><FocusCard session={study.value} /></SectionBoundary> : null) : <SectionUnavailable name="Focus" />}
+      {steps ? <SetupCard done={steps.filter((s) => s.done).length} total={steps.length} next={steps.find((s) => !s.done)?.title ?? null} /> : null}
+      <QuickLog today={today} />
       {money ? <SectionBoundary name="Money"><MoneyStrip snapshot={money} today={today} regular={regular} /></SectionBoundary> : <SectionUnavailable name="Money" />}
       {goals ? <SectionBoundary name="Goals"><TodayGoals goals={goals} today={today} /></SectionBoundary> : <SectionUnavailable name="Goals" />}
 
       <section aria-labelledby="glance">
         <h2 id="glance" className="mb-2 text-sm font-semibold text-text-secondary">At a glance</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Glance href="/food" icon={MODULES.food} value={food ? (food.totals.totals.kcal ? `${Math.round(food.totals.totals.kcal)} kcal` : "Nothing yet") : null} detail="Eaten today" />
+          <Glance href="/food/log" icon={MODULES.food} value={food ? (food.totals.totals.kcal ? `${Math.round(food.totals.totals.kcal)} kcal` : "Nothing yet") : null} detail="Eaten today" />
           <Glance href={workouts?.[0] ? `/fitness/${workouts[0].id}` : "/fitness"} icon={MODULES.fitness} value={workouts ? workouts[0]?.name ?? "No workouts" : null} detail={glances?.fitness ?? "Write one down"} />
           {/* Only what you actually use; the rest is a tap away on Track. */}
           {(["study", "tasks", "media", "hobbies", "photos", "meditation", "practice", "ideas"] as const).filter((key) => !glances || glances[key]).slice(0, 6).map((key) => <Glance key={key} href={MODULES[key].href} icon={MODULES[key]} value={glances ? glances[key] : null} detail={MODULES[key].label} />)}

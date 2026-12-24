@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addMonths, daysInMonth, diffDays, parseDateString, startOfMonth, type DateString } from "@/lib/dates";
+import { addMonths, daysInMonth, diffDays, isValidDateString, parseDateString, startOfMonth, type DateString } from "@/lib/dates";
 
 /** How early something can be marked as done. Payday does move forward for weekends and holidays. */
 export const EARLY_DAYS = 10;
@@ -82,10 +82,41 @@ export const entrySchema = z.object({
   note: z.string().trim().max(200).nullable().default(null),
 }).refine((v) => (v.kind === "contribution" ? v.amountMinor !== 0 : v.amountMinor >= 0), { message: "A contribution can't be zero; a value can't be negative", path: ["amountMinor"] });
 
-/** Invested = sum of contributions; value = latest valuation (or null); gain only when both exist. */
+type Going = { amountMinor: number; cadence: string; kind: string; categoryId: string | null };
+/** Where paying it will count: its own category, or "Subscriptions" for a subscription without one. */
+const countsIn = (g: Going, budget: { id: string; name: string }) => (g.categoryId ? g.categoryId === budget.id : g.kind === "subscription" && budget.name.toLowerCase() === "subscriptions");
+
+/** A month as planned. A budget and the payments that count towards it are the same money, so only the rest of the budget is added. */
+export function monthlyPlan(p: { salary: number; sips: number; wish: number; going: readonly Going[]; budgets: readonly { id: string; name: string; amountMinor: number }[] }) {
+  const setAside = p.budgets.reduce((s, b) => s + Math.max(0, b.amountMinor - monthlyCost(p.going.filter((g) => countsIn(g, b)))), 0);
+  return { salary: p.salary, setAside, free: p.salary - p.sips - monthlyCost(p.going) - p.wish - setAside };
+}
+
+/** "I put money in": out of the account and into the investment, as one thing. A name starts a new investment, or finds the one you have. */
+export const investSchema = z.object({
+  id: z.string().uuid(),
+  date: z.string().refine(isValidDateString, "Use a real date"),
+  amountMinor: z.number().int().positive().max(1_000_000_000),
+  accountId: z.string().uuid(),
+  investmentId: z.string().uuid().optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+}).refine((v) => Boolean(v.investmentId) !== Boolean(v.name), { message: "Say which investment", path: ["name"] });
+
+/** All your investments as one. One with no value recorded counts as worth what you put in. */
+export function portfolio(list: readonly { invested: number; value: number | null }[]) {
+  const invested = list.reduce((s, i) => s + i.invested, 0);
+  if (!list.some((i) => i.value !== null)) return { invested, value: null, gain: null, gainPct: null };
+  const value = list.reduce((s, i) => s + (i.value ?? i.invested), 0);
+  return { invested, value, gain: value - invested, gainPct: invested > 0 ? Math.round(((value - invested) / invested) * 1000) / 10 : null };
+}
+
+/**
+ * Invested = sum of contributions; value = the last one you recorded plus what went in after it, because money
+ * added since is neither a gain nor a loss. Gain only when both exist.
+ */
 export function investmentSummary(entries: readonly { date: DateString; kind: string; amountMinor: number }[]) {
   const invested = entries.filter((e) => e.kind === "contribution").reduce((s, e) => s + e.amountMinor, 0);
   const latest = [...entries].filter((e) => e.kind === "valuation").sort((a, b) => b.date.localeCompare(a.date))[0];
-  const value = latest?.amountMinor ?? null;
+  const value = latest ? entries.filter((e) => e.kind === "contribution" && e.date > latest.date).reduce((s, e) => s + e.amountMinor, latest.amountMinor) : null;
   return { invested, value, valueDate: latest?.date ?? null, gain: value === null ? null : value - invested, gainPct: value !== null && invested > 0 ? Math.round(((value - invested) / invested) * 1000) / 10 : null };
 }

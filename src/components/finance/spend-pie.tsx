@@ -44,7 +44,7 @@ export function SpendPie({ groups, totalMinor, currency, picked, hrefFor }: { gr
             <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: REST }} />
             <span className="flex-1 text-text-secondary">{rest.length} smaller {rest.length === 1 ? "one" : "ones"}</span>
             <Money minor={restMinor} currency={currency} tone="plain" />
-            <span className="w-9" />
+            <span className="w-1" />
           </summary>
           <ul>{rest.map((g) => row(g, REST))}</ul>
         </details>

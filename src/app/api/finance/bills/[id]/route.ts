@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { recurringBills } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { billSchema } from "@/lib/finance/bills";
 import { isUuid } from "@/lib/ids";
 
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -11,9 +12,9 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { id } = await ctx.params;
   if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const parsed = z.object({ active: z.boolean() }).safeParse(await request.json().catch(() => null));
+  const parsed = z.object({ active: z.boolean().optional(), amountMinor: billSchema.shape.amountMinor.optional() }).refine((v) => v.active !== undefined || v.amountMinor !== undefined).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the request" }, { status: 400 });
-  const rows = await db.update(recurringBills).set({ active: parsed.data.active }).where(and(eq(recurringBills.id, id), eq(recurringBills.userId, user.id))).returning({ id: recurringBills.id });
+  const rows = await db.update(recurringBills).set(parsed.data).where(and(eq(recurringBills.id, id), eq(recurringBills.userId, user.id))).returning({ id: recurringBills.id });
   return rows.length ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Not found" }, { status: 404 });
 }
 

@@ -7,7 +7,7 @@ export function QuickLog({ today }: { today: string }) {
     { href: "/finance/new", label: "Money", icon: Wallet, tone: "money" },
     { href: `/notes/new?kind=journal&date=${today}`, label: "Journal", icon: NotebookPen, tone: "mind" },
     { href: "/fitness/new", label: "Workout", icon: Dumbbell, tone: "body" },
-    { href: "/food/new", label: "Food", icon: Apple, tone: "body" },
+    { href: "/food/log", label: "Food", icon: Apple, tone: "body" },
     { href: "/tasks/new", label: "Task", icon: CheckSquare, tone: "tasks" },
     { href: "/photos", label: "Photo", icon: Camera, tone: "life" },
     { href: "/voice", label: "Voice", icon: Mic, tone: "mind" },

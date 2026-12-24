@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useNoteForm } from "@/components/notes/use-note-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DraftNotice } from "@/components/ui/draft-notice";
-import { useDraft } from "@/components/ui/use-draft";
-import { jsonRequest } from "@/lib/api-client";
-import { dailyReflectionPrompts, promptTemplate } from "@/lib/reflection";
+import { promptTemplate } from "@/lib/reflection";
+import { FormError } from "@/components/ui/form";
 
 export type NoteFormValues = {
   id?: string;
@@ -21,39 +19,8 @@ export type NoteFormValues = {
   tags?: string;
 };
 
-const BLANK: NoteFormValues = { title: "", bodyMd: "", kind: "note", date: null, pinned: false, mood: null, energy: null, tags: "" };
-
 export function NoteForm({ initial }: { initial?: NoteFormValues }) {
-  const router = useRouter();
-  const editing = Boolean(initial?.id);
-  const { id, values, setValues, restored, clear, discard } = useDraft(
-    initial?.id ?? `new:${initial?.kind ?? "note"}:${initial?.date ?? initial?.title ?? ""}`, initial ?? BLANK, initial?.id);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const prompts = dailyReflectionPrompts(values.date ?? values.title ?? "today");
-
-  function set<K extends keyof NoteFormValues>(key: K, value: NoteFormValues[K]) {
-    setValues((current) => ({ ...current, [key]: value }));
-  }
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-    const send = (update: boolean) => jsonRequest(update ? `/api/notes/${id}` : "/api/notes", update ? "PATCH" : "POST", { ...values, id });
-    let response = await send(editing);
-    // It was already created and only the reply was lost: save what was typed since.
-    if (response.ok && response.body?.replayed) response = await send(true);
-    if (response.ok) {
-      clear();
-      router.push(`/notes/${id}`);
-      router.refresh();
-      return;
-    }
-    setError(response.body?.error ?? "That didn't save. Check your connection.");
-    setPending(false);
-  }
-
+  const { editing, values, set, restored, discard, prompts, pending, error, submit, cancel } = useNoteForm(initial);
   const journal = values.kind === "journal";
   const title = (
     <label key="title" className="block text-sm text-text-secondary">
@@ -92,10 +59,10 @@ export function NoteForm({ initial }: { initial?: NoteFormValues }) {
           ))}
         </div>
       ) : null}
-      {error ? <p role="alert" className="text-sm text-critical">{error}</p> : null}
+      <FormError error={error} />
       <div className="flex gap-2">
         <Button type="submit" variant="primary" size="lg" className="flex-1 sm:flex-none" disabled={pending}>{pending ? "Saving…" : editing ? "Save changes" : journal ? "Save entry" : "Create note"}</Button>
-        <Button type="button" size="lg" onClick={() => { clear(); router.back(); }}>Cancel</Button>
+        <Button type="button" size="lg" onClick={cancel}>Cancel</Button>
       </div>
       {values.kind === "journal" ? <details className="mb-4 rounded-lg border border-border bg-surface-2 p-3"><summary className="cursor-pointer text-sm text-text-secondary">A two-minute reflection — optional</summary><p className="mt-2 text-sm font-medium">{prompts.title}</p><ul className="mt-1 list-inside list-disc text-xs text-text-muted">{prompts.questions.map((question) => <li key={question}>{question}</li>)}</ul>{!values.bodyMd.trim() ? <Button type="button" size="sm" className="mt-3" onClick={() => set("bodyMd", promptTemplate(prompts))}>Start with these prompts</Button> : null}</details> : null}
       <Card className="space-y-4">
@@ -117,7 +84,7 @@ export function NoteForm({ initial }: { initial?: NoteFormValues }) {
             </button>
           ))}
           <label className="ml-auto flex h-10 items-center gap-2 text-sm text-text-secondary">
-            <input type="checkbox" checked={values.pinned} onChange={(e) => set("pinned", e.target.checked)} className="size-5 accent-accent" />
+            <input type="checkbox" checked={values.pinned} onChange={(e) => set("pinned", e.target.checked)} className="size-5" />
             Pin
           </label>
         </div>

@@ -38,7 +38,7 @@ export async function getMoney(userId: string, from: DateString, to: DateString)
 export async function getHabitsAndBreaks(userId: string, from: DateString, to: DateString) {
   const [build, slips] = await Promise.all([
     db.select({ date: habitLogs.date }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId))
-      .where(and(eq(habits.userId, userId), eq(habits.kind, "build"), gte(habitLogs.date, from), lte(habitLogs.date, to))),
+      .where(and(eq(habits.userId, userId), eq(habits.kind, "build"), gte(habitLogs.date, from), lte(habitLogs.date, to), sql`${habitLogs.value} >= coalesce(${habits.targetValue}, 1)`)),
     db.select({ date: habitSlips.date, habit: habits.name, trigger: habitSlips.trigger, mood: habitSlips.mood }).from(habitSlips)
       .innerJoin(habits, eq(habits.id, habitSlips.habitId)).where(and(eq(habits.userId, userId), gte(habitSlips.date, from), lte(habitSlips.date, to))),
   ]);

@@ -17,6 +17,9 @@
         android:dataExtractionRules="@xml/no_backup"
         android:networkSecurityConfig="@xml/network"
         android:extractNativeLibs="false">
+        <!-- The page only ever comes from this phone, so Google's checks and usage figures for it are off. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
         <!-- configChanges: rotating must not reload the page and lose what you're doing. -->
         <activity
             android:name=".MainActivity"

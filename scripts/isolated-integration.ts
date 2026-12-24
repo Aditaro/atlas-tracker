@@ -708,6 +708,10 @@ async function main() {
       assert.equal(billTx, 1, "exactly one transaction recorded");
       const [theirBill] = await sql`insert into recurring_bills (user_id, account_id, name, amount_minor, cadence, day_of_month) values (${other.id}, ${foreign.id}, 'Theirs', 5, 'monthly', 1) returning id`;
       assert.equal((await pay(theirBill.id, payDue)).response.status, 404);
+      for (const [body, status] of [[{ amountMinor: 1600000 }, 200], [{ amountMinor: -1 }, 400], [{}, 400]] as const) assert.equal((await request(`/api/finance/bills/${b1.body?.id}`, { method: "PATCH", body: JSON.stringify(body) })).response.status, status);
+      const [{ changed }] = await sql`select amount_minor as changed from recurring_bills where id = ${b1.body?.id as string}`;
+      assert.equal(changed, 1600000, "changing the amount keeps the rest");
+      await request(`/api/finance/bills/${b1.body?.id}`, { method: "PATCH", body: JSON.stringify({ amountMinor: 1500000 }) });
       assert.equal((await request(`/api/finance/bills/${b1.body?.id}`, { method: "PATCH", body: JSON.stringify({ active: false }) })).response.status, 200);
       const inv = await request("/api/finance/investments", { method: "POST", body: JSON.stringify({ name: "Index SIP", kind: "sip" }) });
       assert.equal(inv.response.status, 201);
@@ -984,14 +988,14 @@ async function main() {
       const todayOk = await fetch(`${baseUrl}/`, { headers: { cookie } });
       assert.equal(todayOk.status, 200);
       assert.doesNotMatch(await todayOk.text(), /couldn(&#x27;|&apos;|')t load/);
-      await sql`alter table food_entries rename to food_entries_broken`;
+      await sql`alter table nutrition_targets rename to nutrition_targets_broken`;
       const todayBroken = await fetch(`${baseUrl}/`, { headers: { cookie } });
       assert.equal(todayBroken.status, 200, "Today must survive one failing section");
       const brokenHtml = await todayBroken.text();
       assert.match(brokenHtml, /Couldn(&#x27;|&apos;|')t load(<!-- -->)?<\/span><span[^>]*>Eaten today/);
       assert.doesNotMatch(brokenHtml, /Habits(<!-- -->)? couldn(&#x27;|&apos;|')t load/);
       assert.match(brokenHtml, /Today/);
-      await sql`alter table food_entries_broken rename to food_entries`;
+      await sql`alter table nutrition_targets_broken rename to nutrition_targets`;
 
       for (const q of ["", "?month=2026-11", "?month=garbage"]) {
         const review = await fetch(`${baseUrl}/goals/review${q}`, { headers: { cookie } });
@@ -1083,16 +1087,46 @@ async function main() {
         const routineId = routine.body?.id as string;
         assertUuid(routineId);
         assert.equal((await post("/api/fitness/routines", { name: "" })).response.status, 400);
+        const moves = "Bench press 3x8 60kg\nPlank 3x45s";
+        assert.equal((await post(`/api/fitness/routines/${routineId}`, { name: "Audit push", notes: moves }, "PATCH")).response.status, 200);
+        const [{ notes: keptMoves }] = await sql`select notes from routines where id = ${routineId}`;
+        assert.equal(keptMoves, moves, "a routine keeps its sets and reps");
+        const [theirRoutine] = await sql`insert into routines (user_id, name, notes) values (${stranger}, 'Theirs', 'Squat 5x5') returning id`;
+        assert.equal((await request(`/fitness/routines/${theirRoutine.id}/edit`)).response.status, 404);
         assert.equal((await post("/api/fitness/plan", { weekday: 1, routineId }, "PUT")).response.status, 200);
         assert.equal((await post("/api/fitness/plan", { weekday: 9, routineId }, "PUT")).response.status, 400);
         assert.equal((await post("/api/fitness/plan", { weekday: 1, routineId: randomUUID() }, "PUT")).response.status, 404);
         assert.equal((await post("/api/fitness/plan", { date: "2026-12-07", routineId: null }, "PUT")).response.status, 200);
         const [{ n: restDay }] = await sql`select count(*)::int as n from plan_overrides where user_id = ${userId} and routine_id is null`;
         assert.equal(restDay, 1, "an explicit rest day is a row");
-        for (const page of ["/fitness", "/fitness/plan", "/fitness/routines", "/fitness/exercises", "/fitness/body", "/fitness/new", `/fitness/${wid}`]) {
+        for (const page of ["/fitness", "/fitness/plan", "/fitness/routines/new", `/fitness/routines/${routineId}/edit`, `/fitness/new?routine=${routineId}`, "/fitness/exercises", "/fitness/body", "/fitness/new", `/fitness/${wid}`]) {
           assert.equal((await request(page)).response.status, 200, page);
         }
         assert.equal((await request("/api/fitness/exercises?search=squat")).response.status, 200);
+        // Exercises an older version kept in rows still show, with everything set on them, until the text that includes them is saved.
+        {
+          const old = randomUUID(), [bench] = await sql`insert into exercises (user_id, name) values (${userId}, 'Audit bench') returning id`;
+          await sql`insert into routines (id, user_id, name, notes) values (${old}, ${userId}, 'Audit old', 'Warm up first')`;
+          await sql`insert into routine_exercises (routine_id, exercise_id, sort, target_sets, target_reps, target_weight_kg, rest_seconds, superset_group) values (${old}, ${bench.id}, 0, 3, 8, 60, 90, 0)`;
+          const page = await (await fetch(`${baseUrl}/fitness/routines/${old}/edit`, { headers: { cookie } })).text();
+          for (const words of ["Warm up first", "Audit bench (superset 1, rest 90 s)"]) assert.ok(page.includes(words), `the old routine still shows ${words}`);
+          assert.equal((await post(`/api/fitness/routines/${old}`, { notes: "Warm up first" }, "PATCH")).response.status, 200);
+          assert.ok(!(await (await fetch(`${baseUrl}/fitness/routines/${old}/edit`, { headers: { cookie } })).text()).includes("Audit bench"), "a line you removed stays removed");
+          await sql`delete from routines where id = ${old}`;
+          await sql`delete from exercises where id = ${bench.id}`;
+        }
+        // A second try after a lost reply keeps the newer wording; removing a routine takes it out of the week.
+        const retried = randomUUID();
+        assert.equal((await post("/api/fitness/routines", { id: retried, name: "Audit legs", notes: "Squat 3x5" })).response.status, 201);
+        assert.equal((await post("/api/fitness/routines", { id: retried, name: "Audit legs", notes: "Squat 5x5" })).response.status, 200);
+        assert.equal((await post("/api/fitness/routines", { id: theirRoutine.id, name: "Mine now", notes: "x" })).response.status, 409);
+        assert.equal((await post("/api/fitness/plan", { weekday: 2, routineId: retried }, "PUT")).response.status, 200);
+        const kept = async () => (await sql`select r.notes, r.archived, (select count(*)::int from routine_schedule s where s.routine_id = r.id) as days from routines r where r.id = ${retried}`)[0];
+        assert.deepEqual({ ...(await kept()) }, { notes: "Squat 5x5", archived: false, days: 1 });
+        assert.equal((await request(`/api/fitness/routines/${retried}`, { method: "DELETE" })).response.status, 200);
+        assert.deepEqual({ ...(await kept()) }, { notes: "Squat 5x5", archived: true, days: 0 });
+        assert.equal((await sql`select name from routines where id = ${theirRoutine.id}`)[0].name, "Theirs");
+        for (const [from, to] of [["/fitness/routines", "/fitness"], ["/food/recipes", "/food"]]) assert.equal(new URL((await fetch(`${baseUrl}${from}`, { headers: { cookie } })).url).pathname, to);
       }
 
       // Food: foods, entries, targets, daily totals.
@@ -1119,26 +1153,13 @@ async function main() {
         assert.equal(gone, 0);
         const [theirFood] = await sql`insert into foods (user_id, name, kcal, serving_size, serving_unit) values (${stranger}, 'Theirs', 1, 100, 'g') returning id`;
         assert.equal((await post("/api/food/entries", { foodId: theirFood.id, date: "2026-12-01", amount: 1 })).response.status, 404);
-        for (const page of ["/food", "/food/foods", "/food/targets", "/food/new", `/food/foods/${foodId}`]) assert.equal((await request(page)).response.status, 200, page);
+        for (const page of ["/food", "/food/log", "/food/recipes/new", "/food/foods", "/food/targets", "/food/new", `/food/foods/${foodId}`]) assert.equal((await request(page)).response.status, 200, page);
       }
 
-      // Decisions: links verified, replay-safe, review rules.
+      // Decisions became notes: an old address still opens the note.
       {
         const did = randomUUID();
-        const body = {
-          id: did, question: "Audit?", choice: "Yes", decidedOn: "2026-12-01", reviewDueOn: "2026-12-10",
-          links: [{ sourceType: "note", sourceId: noteId, role: "context" }],
-        };
-        assert.equal((await post("/api/decisions", body)).response.status, 201);
-        assert.equal((await post("/api/decisions", body)).body?.replayed, true);
-        assert.equal((await post("/api/decisions", { ...body, id: randomUUID(), reviewDueOn: "2026-11-01" })).response.status, 400);
-        assert.equal((await post("/api/decisions", { ...body, id: randomUUID(), links: [{ sourceType: "note", sourceId: randomUUID(), role: "context" }] })).response.status, 404);
-        assert.equal((await post("/api/decisions", { ...body, id: randomUUID(), links: [body.links[0], body.links[0]] })).response.status, 400);
-        const review = { reviewedOn: "2026-12-11", outcome: "helpful", whatHappened: "It worked" };
-        assert.ok([200, 201].includes((await post(`/api/decisions/${did}/reviews`, review)).response.status));
-        assert.equal((await post(`/api/decisions/${did}/reviews`, { ...review, outcome: "great" })).response.status, 400);
-        assert.equal((await post(`/api/decisions/${randomUUID()}/reviews`, review)).response.status, 404);
-        assert.equal(new URL((await fetch(`${baseUrl}/decisions/${did}`, { headers: { cookie } })).url).pathname, "/notes", "decisions now live in notes");
+        assert.equal(new URL((await fetch(`${baseUrl}/decisions/${did}`, { headers: { cookie } })).url).pathname, `/notes/${did}`, "an old decision opens the note it became");
       }
 
       // Study presets, settings, today's habits.
@@ -1240,8 +1261,9 @@ async function main() {
         const [theirR] = await sql`insert into routines (user_id, name) values (${stranger}, 'X') returning id`;
         assert.equal((await put({ routineId: theirR.id })).response.status, 404);
         const page = async (path: string) => { const r = await fetch(`${baseUrl}${path}`, { headers: { cookie } }); assert.equal(r.status, 200, path); return r.text(); };
-        assert.match(await page("/fitness?tag=push"), /Text push/);
-        assert.doesNotMatch(await page("/fitness?tag=nothing"), /Text push/);
+        assert.ok((await page("/fitness?tag=push")).includes(`/fitness/${wid}`));
+        assert.match(await page("/fitness"), /Your routines[^]*Text push/);
+        assert.ok(!(await page("/fitness?tag=nothing")).includes(`/fitness/${wid}`));
         assert.match(await page(`/fitness/${wid}`), /Bench 3x9 60kg/);
         await page(`/fitness/${wid}/edit`);
         assert.match(await page("/fitness/new"), /Text push/, "the routine is offered next time");
@@ -1275,7 +1297,7 @@ async function main() {
         await sql`insert into hobby_sessions (hobby_id, date) values (${sh.id}, ${iso(0)})`;
         assert.match(await home(), /\b4 days in a row.*Your best run yet/);
         assert.match(await (await fetch(`${baseUrl}/track`, { headers: { cookie: streakCookie } })).text(), /Not started/);
-        assert.match(todayHtml, /What for\?/, "money can be logged from Today");
+        assert.match(todayHtml, /What did you spend on\?/, "money can be logged from Today");
         // The figure itself, not just that a card rendered: opening balance plus every transaction.
         const [first2] = await sql`select a.name, a.opening_balance_minor + coalesce((select sum(t.amount_minor) from transactions t where t.account_id = a.id), 0)::int as minor from accounts a where a.user_id = ${userId} and not a.archived and exists (select 1 from transactions t where t.account_id = a.id) order by a.sort limit 1`;
         const card = todayHtml.replaceAll("\\\"", '"').match(new RegExp(`"name":"${first2.name}"[^{}]*?"balanceMinor":(-?\\d+)`));
@@ -1335,7 +1357,8 @@ async function main() {
           assert.deepEqual([(await note({})).status, (await note({})).status], [201, 200], "a double tap is one note");
           assert.equal((await about("dunk"))?.skip, day, "written today: quiet until next time");
           assert.equal((await call("/api/quick")).json.goals[0].today, "Touched the rim");
-          assert.equal((await call("/api/export?format=json")).json.data.goalNotes.length, 1);
+          assert.equal((await call("/api/export?format=json")).json.data.goalNotes.length, 0, "private writing needs asking for");
+          assert.equal((await call("/api/export?format=json&includeJournals=true")).json.data.goalNotes.length, 1);
           assert.equal((await call(`/api/goals/${goalId}/notes/${noteId}`, "DELETE", undefined, theirs)).status, 404);
           assert.equal((await call(`/api/goals/${goalId}/notes/${noteId}`, "DELETE")).status, 200);
           assert.equal((await about("dunk"))?.skip, undefined);
@@ -1416,6 +1439,20 @@ async function main() {
         assert.equal((await call("/api/metrics", "POST", { id: series, name: "Steps", unit: "steps" })).status, 201);
         assert.equal((await call(`/api/metrics/${series}/points`, "POST", { points: [{ date: day, value: 5 }] })).status, 200);
         assert.equal((await call(`/api/metrics/${series}`, "PATCH", { name: "Paces" })).status, 200);
+        assert.equal((await sql`select key from metric_series where id = ${series}`)[0].key, "steps", "a new name leaves what feeds it alone");
+        const second = randomUUID();
+        assert.equal((await call("/api/metrics", "POST", { id: second, name: "Weight" })).status, 201);
+        assert.equal((await call(`/api/metrics/${second}`, "PATCH", { name: "Steps" })).status, 409);
+
+        // Part of the way there isn't the habit done, for a goal; and its XP stays put once the habit is gone.
+        await log(steps, day, 8_000);
+        const [doneHere] = await sql`select count(*)::int as n from habit_logs where habit_id = ${steps} and value >= 10000`;
+        await call("/api/goals", "POST", { title: "Whole days", targetValue: 50, startsOn: ago(30), direction: "increase", sourceType: "habit", sourceId: steps, aggregation: "count" });
+        assert.match((await (await fetch(`${baseUrl}/goals`, { headers: { cookie: mine } })).text()).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), new RegExp(`Whole days.{0,200}?\\b${doneHere.n}\\b[^0-9]{1,20}50\\b`), "8,000 of 10,000 steps doesn't count");
+        const areaXp = async () => (await sql`select coalesce(area::text, '') as area, sum(amount)::int as xp from xp_events where user_id = ${me} and source_type = 'habit_log' group by 1 order by 1`).map((r) => ({ ...r }));
+        await log(steps, day, 10_000);
+        const [{ area: stepArea }] = await sql`select area from habits where id = ${steps}`, before = await areaXp();
+        assert.ok(before.length, "ticking earned something");
         await goalOn("metric_series", series); await goalOn("habit", steps);
         const challenge = (await call("/api/challenges", "POST", { name: "C", durationDays: 3, strictMode: false, rules: [{ label: "R", kind: "bool", targetValue: null, unit: null }] })).json.id;
         const hobby = randomUUID(), food = randomUUID(), fund = randomUUID(), empty = randomUUID(), used = randomUUID();
@@ -1435,13 +1472,14 @@ async function main() {
         }
         const [left] = await sql`select (select count(*)::int from goal_links l join goals g on g.id = l.goal_id where g.user_id = ${me}) as links, (select count(*)::int from metric_points where series_id = ${series}) as points, (select count(*)::int from habit_logs where habit_id = ${steps}) as logs`;
         assert.deepEqual({ ...left }, { links: 0, points: 0, logs: 0 });
+        assert.deepEqual(await areaXp(), [{ area: stepArea, xp: before.reduce((s, r) => s + Number(r.xp), 0) }], "deleting the habit moves no XP");
         assert.equal((await fetch(`${baseUrl}/goals`, { headers: { cookie: mine } })).status, 200, "goals that lost their source still open");
 
         // Recipes.
         const recipe = randomUUID(), dal = { id: recipe, name: "Dal 100%", ingredients: "1 cup dal\nSalt", method: "Boil\nTemper", tags: ["Dinner", "dinner "], link: "https://example.test/dal" };
         assert.deepEqual([(await call("/api/food/recipes", "POST", dal)).status, (await call("/api/food/recipes", "POST", dal)).status, (await call("/api/food/recipes", "POST", dal, theirs)).status], [201, 200, 409]);
         assert.equal((await call("/api/food/recipes", "POST", { name: "Bad", link: "javascript:alert(1)" })).status, 400);
-        const list = async (q: string) => (await (await fetch(`${baseUrl}/food/recipes?${q}`, { headers: { cookie: mine } })).text()).includes(`/food/recipes/${recipe}`);
+        const list = async (q: string) => (await (await fetch(`${baseUrl}/food?${q}`, { headers: { cookie: mine } })).text()).includes(`/food/recipes/${recipe}`);
         assert.deepEqual([await list("q=100%25"), await list("q=SALT"), await list("tag=dinner"), await list("q=1_0"), await list("tag=lunch")], [true, true, true, false, false]);
         assert.equal((await fetch(`${baseUrl}/food/recipes/${recipe}`, { headers: { cookie: theirs } })).status, 404);
         assert.equal((await call(`/api/food/recipes/${recipe}`, "PATCH", { ...dal, id: undefined, name: "Dal" }, theirs)).status, 404);
@@ -1495,8 +1533,44 @@ async function main() {
         assert.equal(await balance(hdfc), 6_200_000, "salary comes in, at the amount it really was");
         assert.equal((await call(`/api/finance/bills/${sip}/pay`, "POST", { dueOn: day })).status, 201);
         assert.deepEqual([await balance(hdfc), await invested()], [5_900_000, 300_000], "a SIP leaves the bank and lands in the investment");
-        const spent = async () => (await call("/finance")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/Spent so far\s+(\S+)/)?.[1];
+        const spent = async () => (await call("/finance")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/Spent (?:Where it went|\S+ of it on your card) (\S+)/)?.[1];
         assert.match(await spent() ?? "", /^₹0(\.00)?$/, "a SIP is invested, not spent");
+
+        // Investing, in one step: it leaves the bank and lands in the investment, once, and moves together after that.
+        {
+          const start = [await balance(icici), await invested()], id = crypto.randomUUID();
+          const put = (b: object) => call("/api/finance/invest", "POST", { id, date: day, amountMinor: 40_000, accountId: icici, investmentId: fund, ...b });
+          const moved = async () => [await balance(icici) - start[0], await invested() - start[1]];
+          assert.deepEqual((await Promise.all([put({}), put({})])).map((r) => r.status).sort(), [200, 201], "a double tap is one investment");
+          assert.deepEqual(await moved(), [-40_000, 40_000]);
+          assert.match(await spent() ?? "", /^₹0(\.00)?$/, "invested, not spent");
+          assert.equal((await call(`/api/finance/transactions/${id}`, "PATCH", { amountMinor: 50_000 })).status, 200);
+          assert.deepEqual(await moved(), [-50_000, 50_000], "correcting one corrects both");
+          const page = (await call("/finance/investments")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+          assert.match(page, /₹3,500(\.00)? in the last twelve months/, "the SIP and this, each counted once");
+          assert.equal((await call(`/api/finance/transactions/${id}`, "DELETE")).status, 200);
+          assert.deepEqual(await moved(), [0, 0], "deleting takes both back");
+          const [notMine] = await sql`insert into accounts (user_id, name, type) values (${stranger}, 'Theirs 3', 'cash') returning id`;
+          const fresh = () => ({ id: crypto.randomUUID() });
+          assert.equal((await put({ ...fresh(), accountId: notMine.id })).status, 404);
+          assert.equal((await put({ ...fresh(), investmentId: theirs.id })).status, 404);
+          assert.equal((await put({ ...fresh(), name: "Both" })).status, 400);
+          const gold = [fresh(), fresh()];
+          for (const [i, name] of ["Gold", " gold "].entries()) assert.equal((await put({ ...gold[i], investmentId: undefined, name })).status, 201);
+          assert.equal((await sql`select count(*)::int as n from investments where user_id = ${u.id} and lower(name) = 'gold'`)[0].n, 1, "the same name is the same investment");
+          for (const g of gold) assert.equal((await call(`/api/finance/transactions/${g.id}`, "DELETE")).status, 200);
+
+          // Setting money aside by name, and subscriptions finding their budget by themselves.
+          for (const [name, amountMinor] of [["Protein", 300_000], ["protein", 350_000], ["Subscriptions", 100_000]] as const) assert.equal((await call("/api/finance/budgets", "PUT", { name, amountMinor })).status, 200, name);
+          assert.deepEqual((await sql`select c.name, b.amount_minor as minor from budgets b join categories c on c.id = b.category_id where b.user_id = ${u.id} order by c.name`).map((r) => ({ ...r })), [{ name: "Protein", minor: 350_000 }, { name: "Subscriptions", minor: 100_000 }]);
+          assert.equal((await call("/api/finance/budgets", "PUT", { name: "  ", amountMinor: 5 })).status, 400);
+          const tv = (await add({ kind: "subscription", name: "TV", amountMinor: 20_000 })).json().id;
+          assert.equal((await call(`/api/finance/bills/${tv}/pay`, "POST", { dueOn: day })).status, 201);
+          const money = (await call("/finance")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+          assert.match(money, /Subscriptions ₹800(\.00)? left of ₹1,000/, "paying it uses its budget up");
+          assert.equal((await call(`/api/finance/bills/${tv}/pay`, "DELETE", { dueOn: day })).status, 200);
+          assert.equal((await call(`/api/finance/bills/${tv}`, "DELETE")).status, 200);
+        }
 
         // Tags on spending, and the wish list.
         {
@@ -1546,6 +1620,45 @@ async function main() {
           assert.equal((JSON.parse((await call("/api/export")).text).data?.wishes ?? JSON.parse((await call("/api/export")).text).wishes)?.length, 2, "the export has them");
           for (const id of [lunch, snack]) assert.equal((await call(`/api/finance/transactions/${id}`, "DELETE")).status, 200);
           for (const id of [wishId, later]) assert.equal((await call(`/api/finance/wishes/${id}`, "DELETE")).status, 200);
+        }
+
+        // Storage is derived on each read, in the owner's time zone, and never leaks another person's rows.
+        {
+          await sql`insert into user_preferences (user_id, storage_days) values (${u.id}, 30)
+            on conflict (user_id) do update set storage_days = 30`;
+          await sql`insert into tasks (user_id, title, status, completed_at, created_at) values
+            (${u.id}, 'Storage forty days', 'done', ${day}::date - 40 + interval '12 hours', now()),
+            (${u.id}, 'Storage finished today', 'done', ${day}::date + interval '12 hours', now()),
+            (${u.id}, 'Storage still open', 'todo', null, ${day}::date - 100 + interval '12 hours'),
+            (${stranger}, 'Storage another user', 'done', ${day}::date - 40 + interval '12 hours', now())`;
+          const page = async (path: string) => {
+            const result = await call(path);
+            assert.equal(result.status, 200, path);
+            return result.text;
+          };
+          const everyday = await page("/tasks"), stored = await page("/storage?kind=tasks");
+          assert.doesNotMatch(everyday, /Storage forty days/);
+          assert.match(stored, /Storage forty days/);
+          assert.match(everyday, /Storage finished today/);
+          assert.doesNotMatch(stored, /Storage finished today/);
+          assert.match(everyday, /Storage still open/);
+          assert.doesNotMatch(stored, /Storage still open/);
+          assert.doesNotMatch(everyday, /Storage another user/);
+          assert.doesNotMatch(stored, /Storage another user/);
+          assert.doesNotMatch(await page("/storage?kind=tasks&q=%25"), /Storage forty days/, "% is text, not a wildcard");
+          for (const path of [
+            "/storage?kind=nope&kind=tasks&q=x&q=y&show=50.5",
+            "/storage?kind=__proto__&show=Infinity",
+            "/storage?kind=constructor&show=-1",
+            "/goals?stored=nope&stored=1",
+            "/challenges?stored=1&stored=0",
+            "/ideas?stored=__proto__",
+          ]) assert.equal((await call(path)).status, 200, path);
+
+          await sql`update user_preferences set storage_days = 0 where user_id = ${u.id}`;
+          assert.match(await page("/tasks"), /Storage forty days/);
+          assert.doesNotMatch(await page("/storage?kind=tasks"), /Storage forty days/);
+          await sql`update user_preferences set storage_days = 30 where user_id = ${u.id}`;
         }
 
         // The plan the phone keeps for when Atlas is closed.
@@ -1602,6 +1715,7 @@ async function main() {
         if (day !== monthStart) assert.match(seen, /dipped to ₹3,000\.00, and is back at ₹12,000\.00/);
         for (const kept of [true, true, false, true]) assert.equal((await call(`/api/finance/accounts/${hdfc}/minimum`, "PUT", { kept })).status, 200);
         assert.equal((await sql`select count(*)::int as n from minimum_checks where account_id = ${hdfc}`)[0].n, 1);
+        assert.equal(JSON.parse((await call("/api/export?format=json")).text).data.minimumChecks.length, 1, "and the export has it");
         for (const id of [icici, foreign.id as string]) assert.equal((await call(`/api/finance/accounts/${id}/minimum`, "PUT", { kept: true })).status, 404, "no minimum set, or not yours");
         assert.equal((await call(`/api/finance/accounts/${hdfc}`, "PATCH", { name: "HDFC", type: "checking", openingBalanceMinor: 1_000_000 })).status, 200);
         assert.equal((await sql`select keep_minimum_minor as m from accounts where id = ${hdfc}`)[0].m, 500_000, "an edit that doesn't mention the minimum keeps it");
@@ -1625,10 +1739,12 @@ async function main() {
         assert.equal((await sql`select done from media_items where user_id = ${userId} and anilist_id = 1`)[0].done, 9);
         assert.deepEqual((await post("/api/media/anilist", { entries, update: true })).body, { added: 0, updated: 2, skipped: 0 });
         assert.deepEqual({ ...(await sql`select done, comment from media_items where user_id = ${userId} and anilist_id = 1`)[0] }, { done: 5, comment: "mine" }, "progress follows, your words stay");
+        await sql`update media_items set started_on = '2026-01-05', finished_on = '2026-02-01' where user_id = ${userId} and anilist_id = 3`;
+        await post("/api/media/anilist", { entries: entries.map((e) => ({ ...e, startedOn: null, finishedOn: null })), update: true });
+        assert.deepEqual({ ...(await sql`select started_on::text as a, finished_on::text as b from media_items where user_id = ${userId} and anilist_id = 3`)[0] }, { a: "2026-01-05", b: "2026-02-01" }, "a list with no dates doesn't erase yours");
         assert.equal((await post("/api/media/anilist", { entries: [{ ...entries[0], done: -1 }] })).response.status, 400);
-        assert.deepEqual((await post("/api/media/covers", {})).body, { saved: 1 }, "a cover from any other address is refused");
-        const [item] = await sql`select id, cover_file_id from media_items where user_id = ${userId} and anilist_id = 1`;
-        assert.equal((await fetch(`${baseUrl}/api/files/${item.cover_file_id}`, { headers: { cookie } })).status, 200);
+        const [cover] = await sql`insert into files (user_id, kind, mime, size_bytes) values (${userId}, 'photo', 'image/jpeg', 1) returning id`;
+        const [item] = await sql`update media_items set cover_file_id = ${cover.id} where user_id = ${userId} and anilist_id = 1 returning id, cover_file_id`;
         assert.equal((await post(`/api/media/${item.id}`, { done: 12, status: "completed" }, "PATCH")).response.status, 200);
         assert.match(await (await fetch(`${baseUrl}/media?status=completed`, { headers: { cookie } })).text(), /Title 1/);
         assert.equal((await request(`/media/${item.id}`)).response.status, 200);
@@ -1684,6 +1800,10 @@ async function main() {
         // Deleting the entry frees the day, for the voice note and for writing by hand, and old text stays deleted.
         const oldEntry = made.body?.noteId as string;
         assert.equal((await request(`/api/notes/${oldEntry}`, { method: "DELETE" })).response.status, 200);
+        assert.equal((await sql`select 1 from notes where id = ${oldEntry}`).length, 0, "deleted means gone");
+        const [notMine] = await sql`insert into notes (user_id, title, body_md, kind) values (${stranger}, 'Theirs', 'x', 'note') returning id`;
+        await request(`/api/notes/${notMine.id}`, { method: "DELETE" });
+        assert.equal((await sql`select 1 from notes where id = ${notMine.id}`).length, 1, "only its owner can delete it");
         const anew = await toJournal(v1);
         assert.equal(anew.response.status, 201);
         assert.notEqual(anew.body?.noteId, oldEntry);
@@ -1846,7 +1966,9 @@ async function main() {
         // A backup from an older Atlas is loaded in its own shape, then upgraded.
         const old = await liteDb();
         await migrateTo(old.query, "drizzle", 26);
-        await old.query("insert into users (email, password_hash) values ('old@example.test', 'x')");
+        const [oldUser] = await old.query("insert into users (email, password_hash) values ('old@example.test', 'x') returning id") as { id: string }[];
+        await old.query("with d as (insert into decisions (user_id, question, choice, context, assumptions, decided_on) values ($1, 'Which bank?', 'HDFC', 'Two offers', 'Fees stay low', '2026-01-02') returning id) insert into decision_reviews (decision_id, reviewed_on, outcome, what_happened) select id, '2026-02-02', (enum_range(null::decision_review_outcome))[1], 'It went fine' from d", [oldUser.id]);
+        for (const [title, progress] of [["Counted", "ep 12/24"], ["Worded", "halfway"]]) await old.query("insert into media_items (user_id, title, kind, status, progress) values ($1, $2, 'anime', 'in_progress', $3)", [oldUser.id, title, progress]);
         const oldFile = join(dir, "old.atlas");
         await writeBackup(old.query, oldFile);
         await old.close();
@@ -1854,6 +1976,10 @@ async function main() {
         await restoreBackup(upgraded.query, oldFile, "drizzle");
         assert.equal((await upgraded.query("select count(*)::int as n from users"))[0].n, 1);
         assert.equal((await upgraded.query("select count(*)::int as n from information_schema.columns where column_name = 'promoted_note_id'"))[0].n, 1, "then upgraded");
+        const [carried] = await upgraded.query("select n.title, n.body_md, n.date::text as date, n.id = d.id as same from notes n join decisions d on d.id = n.id") as { title: string; body_md: string; date: string; same: boolean }[];
+        assert.deepEqual([carried.title, carried.date, carried.same], ["Which bank?", "2026-01-02", true]);
+        for (const part of ["HDFC", "Two offers", "Fees stay low", "It went fine"]) assert.ok(carried.body_md.includes(part), `the note keeps: ${part}`);
+        assert.deepEqual((await upgraded.query("select title, done, total, progress from media_items order by title")).map((r: object) => ({ ...r })), [{ title: "Counted", done: 12, total: 24, progress: "ep 12/24" }, { title: "Worded", done: 0, total: null, progress: "halfway" }]);
         await upgraded.close();
 
         // A backup that fails part-way must not replace or damage the last good one.

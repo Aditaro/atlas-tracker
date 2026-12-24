@@ -3,6 +3,8 @@ import { BREAK_MODES } from "@/lib/break-habits";
 import { isValidDateString, LOCALE } from "@/lib/dates";
 import { AREA_KEYS } from "@/lib/progress";
 import type { HabitSchedule } from "@/lib/streaks";
+import type { BreakHabitMode } from "@/lib/break-habits";
+import type { Area } from "@/lib/progress";
 
 /**
  * The habit form's shape, shared by the client form and the API handlers so
@@ -124,3 +126,47 @@ export function describeSchedule(schedule: HabitSchedule): string {
   if (days.length === 2 && days.includes(0) && days.includes(6)) return "Weekends";
   return days.map((d) => names[d]).join(", ");
 }
+
+/** What the habit form holds. */
+export type HabitFormValues = {
+  id?: string;
+  name: string;
+  description?: string | null;
+  kind: "build" | "break";
+  breakMode: BreakHabitMode | null;
+  dailyCap: number | null;
+  schedule: HabitSchedule;
+  unit?: string | null;
+  targetValue: number;
+  difficulty: (typeof DIFFICULTIES)[number];
+  /** Left out, it is guessed from the name. */
+  area?: Area;
+};
+
+/** One habit on today's list. */
+export type HabitRowData = {
+  id: string;
+  name: string;
+  /** When it happens: "After I brush my teeth". */
+  cue?: string | null;
+  /** 0..1. Binary habits are 0 or 1; measured ones fill proportionally. */
+  progress: number;
+  /** What today's value must reach to count. 1 for a plain check-off. */
+  targetValue: number;
+  currentStreak: number;
+  longestStreak: number;
+  /** "day" for daily habits, "week" for N-times-per-week ones. */
+  streakUnit: "day" | "week";
+  /** "steps", "pages". Null for a plain yes or no. */
+  unit: string | null;
+  /** Today's amount so far. */
+  value: number;
+  /** Let off today: not done, and not missed either. */
+  resting: boolean;
+  /**
+   * For N-times-per-week habits: how the current week is going. A weekly
+   * quota habit can be logged today and still have a zero streak — no week has
+   * been completed yet — so the quota is the number worth showing.
+   */
+  weekProgress?: { done: number; target: number };
+};

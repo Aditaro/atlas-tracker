@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useWeekPlan, type PlanChange } from "@/components/fitness/use-week-plan";
 import { cn } from "@/lib/cn";
 import type { PlannedDay, RoutineSummary } from "@/lib/queries/fitness";
 import { LOCALE } from "@/lib/dates";
@@ -30,10 +29,6 @@ const DAY_INITIAL = ["S", "M", "T", "W", "T", "F", "S"];
 /** Monday-first, matching how the strip and the rest of the app read a week. */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-type PlanChange =
-  | { weekday: number; routineId: string | null }
-  | { date: string; routineId: string | null; clear?: boolean };
-
 export function WeekPlan({
   initial,
   routines,
@@ -41,33 +36,7 @@ export function WeekPlan({
   initial: PlannedDay[];
   routines: RoutineSummary[];
 }) {
-  const router = useRouter();
-  const [days, setDays] = useState(initial);
-  /** Which day is open, and which question the section that opened it asks. */
-  const [editing, setEditing] = useState<
-    { day: PlannedDay; scope: "once" | "always" } | null
-  >(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const change = useMutation({
-    mutationFn: async (payload: PlanChange) => {
-      const response = await fetch("/api/fitness/plan", {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Couldn't change the plan");
-      return body as PlannedDay[];
-    },
-    onSuccess: (next) => {
-      setDays(next);
-      setEditing(null);
-      setError(null);
-      router.refresh();
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
+  const { days, editing, error, pending, change, edit, close } = useWeekPlan(initial);
 
   const planned = days.filter((day) => day.routineId).length;
   const done = days.filter((day) => day.logged).length;
@@ -90,8 +59,7 @@ export function WeekPlan({
               type="button"
               onClick={() => {
                 // The strip is about THIS week, so it moves one day.
-                setEditing({ day, scope: "once" });
-                setError(null);
+                edit(day, "once");
               }}
               aria-label={`${dayLabel(day.date)} — ${describe(day)}. Change.`}
               className="group flex w-full flex-col items-center gap-1"
@@ -165,10 +133,7 @@ export function WeekPlan({
                   // changing every Monday — which is what the heading above
                   // it says. Defaulting to "just this day" here made the list
                   // quietly do the opposite of what it promised.
-                  if (day) {
-                    setEditing({ day, scope: "always" });
-                    setError(null);
-                  }
+                  if (day) edit(day, "always");
                 }}
                 className="flex w-full items-center gap-3 rounded-card border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
               >
@@ -205,10 +170,10 @@ export function WeekPlan({
           day={editing.day}
           initialScope={editing.scope}
           routines={routines}
-          pending={change.isPending}
+          pending={pending}
           error={error}
-          onClose={() => setEditing(null)}
-          onChange={change.mutate}
+          onClose={close}
+          onChange={change}
         />
       ) : null}
     </div>

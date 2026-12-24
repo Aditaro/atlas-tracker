@@ -45,11 +45,12 @@ export async function POST(request: Request) {
     .returning({ id: routines.id });
 
   if (!row) {
+    // A retry after a lost reply may carry newer wording: keep the latest.
     const [existing] = await db
-      .select({ id: routines.id })
-      .from(routines)
+      .update(routines)
+      .set({ name: input.name, notes: input.notes || null, updatedAt: new Date() })
       .where(and(eq(routines.id, id), eq(routines.userId, user.id)))
-      .limit(1);
+      .returning({ id: routines.id });
     if (existing) return NextResponse.json({ id: existing.id, replayed: true });
     return NextResponse.json({ error: "Could not create" }, { status: 409 });
   }

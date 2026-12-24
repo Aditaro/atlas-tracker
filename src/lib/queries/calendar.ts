@@ -2,13 +2,14 @@ import "server-only";
 
 import { and, asc, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { calendarItems, events } from "@/db/schema";
+import { calendarItems, eventPhotos, events, specialDays } from "@/db/schema";
 import { CALENDAR_SOURCE_TO_FAMILY, type FamilyKey } from "@/config/modules";
 import type { DateString } from "@/lib/dates";
 import { instantIn } from "@/lib/calendar/instant";
 import { gridRange } from "@/lib/calendar/month";
 import { addDays } from "@/lib/dates";
 import type { CalendarSource } from "@/lib/calendar/links";
+import { upcoming } from "@/lib/special-days";
 
 /** Everything the calendar reads. One query for a whole month grid. */
 
@@ -189,4 +190,17 @@ export async function getEvent(
     .where(and(eq(events.id, id), eq(events.userId, userId)))
     .limit(1);
   return row ?? null;
+}
+
+/** An event's photos, in the order they were added. */
+export async function getEventPhotos(userId: string, eventId: string) {
+  return db.select({ id: eventPhotos.id, fileId: eventPhotos.fileId }).from(eventPhotos)
+    .innerJoin(events, eq(events.id, eventPhotos.eventId))
+    .where(and(eq(eventPhotos.eventId, eventId), eq(events.userId, userId))).orderBy(asc(eventPhotos.createdAt));
+}
+
+/** Birthdays and anniversaries with their next date, soonest first. */
+export async function getSpecialDays(userId: string, today: DateString) {
+  const rows = await db.select().from(specialDays).where(eq(specialDays.userId, userId));
+  return rows.map((r) => ({ ...r, ...upcoming(r, today) })).sort((a, b) => a.inDays - b.inDays);
 }

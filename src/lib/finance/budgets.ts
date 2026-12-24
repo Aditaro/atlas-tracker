@@ -25,6 +25,9 @@ export function budgetStatus(input: { budgetMinor: Minor; spentMinor: Minor; mon
   return { ratio: budgetMinor > 0 ? spentMinor / budgetMinor : 0, remainingMinor: budgetMinor - spentMinor, projectedMinor, state };
 }
 
+/** The bar's colour. Always said in words beside it too. */
+export const budgetTone = (state: BudgetStatus["state"]) => ({ ok: "bg-accent", watch: "bg-warn", over: "bg-critical" })[state];
+
 /** Whole months to close the gap at a steady monthly saving; null if it never will, 0 if already there. */
 export function monthsToTarget(input: { currentMinor: Minor; targetMinor: Minor; monthlyMinor: Minor }): number | null {
   const gap = input.targetMinor - input.currentMinor;

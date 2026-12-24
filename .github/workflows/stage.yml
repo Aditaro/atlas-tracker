@@ -1,0 +1,27 @@
+name: Stage
+
+# Each milestone is one stage, named after the version it leads to. When its last ticket closes, ask for the release.
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  complete:
+    if: github.event.issue.milestone
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: stage-${{ github.event.issue.milestone.number }}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.milestone.number }}
+          STAGE: ${{ github.event.issue.milestone.title }}
+        run: |
+          left=$(gh api "repos/$GH_REPO/milestones/$NUMBER" --jq 'select(.state == "open") | .open_issues')
+          if [ "$left" != 0 ]; then echo "${left:-No} tickets left, or already done"; exit 0; fi
+          gh api -X PATCH "repos/$GH_REPO/milestones/$NUMBER" -f state=closed --silent
+          gh issue create --title "Release $STAGE" --body "Every ticket in $STAGE is closed. Follow the release steps in CONTRIBUTING.md."

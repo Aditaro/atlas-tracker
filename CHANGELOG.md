@@ -1,0 +1,51 @@
+# Changelog
+
+What changed in each version, newest first. Versions follow [Semantic Versioning](https://semver.org).
+
+## Unreleased
+
+## 0.5.0 (2026-12-24)
+
+### New
+
+- **Money is one screen.** Type what happened in one line, like "groceries 975 from salary #home", and it reads the amount, where it came from and the tags.
+- **A monthly plan.** Save your salary, investing, subscriptions and bills, and what you keep for the wish list. Atlas says what is free to spend.
+- **Budgets by name.** Set aside an amount each month for anything, like protein, and watch what is left.
+- **Investments.** Log what you put in, see it month by month, and type in what it is worth now to see if you are up or down.
+- **A daily opponent on Home.** Its health falls as you do your habits, tasks and challenge rules. Do every habit due that day and its piece is kept on Levels.
+- **Food opens on your recipes.** Tap "Track food" to log what you ate.
+- **Fitness opens on your routines.** Each exercise has sets, reps or seconds, and kg. Tap "Do it" to start from one, or "Track workout" for anything else.
+- **Habits can say when they happen,** like "After I brush my teeth".
+- **Storage.** Finished tasks, goals, challenges and ideas move there after 30 days. Change the number of days in Settings, or turn it off. Nothing is deleted.
+- **Media is plain title boxes,** grouped by type. Cover pictures are no longer saved to your phone.
+
+### Privacy
+
+- **A privacy page and short terms of use,** in Settings and on GitHub: what Atlas keeps, where, and the risks to know about.
+- Deleting a note or journal entry now really deletes it. Before, it was only hidden, and entries deleted in older versions are still kept hidden.
+- Reset no longer leaves the old database behind, and used camera shots are cleared away.
+- Atlas is now left out of phone-to-phone transfer as well as cloud backup. Move your data with a backup file.
+- Error reports in the log no longer contain what you typed.
+- AniList search is off in this download until AniList agrees to it. Titles you already have stay, and you can add more by name.
+
+### Fixed
+
+- A part-done habit no longer counts as a full day towards a goal, and no longer silences its reminder.
+- Money added after an investment's last value no longer shows as a loss.
+- With two payments overdue, you can mark the second one straight after the first.
+- A changed amount on a bill is used even if you close the row before marking it.
+- Decisions saved in earlier versions are now in Notes, with their reviews.
+- Old media progress, like "ep 12/24", is carried into the counter.
+- Importing from AniList again no longer clears dates you typed, and editing a finished title no longer fills in today's date.
+- Tapping twice when adding a title by name no longer adds it twice.
+- Renaming a measure no longer splits its history.
+- Deleting a habit for good keeps its XP in the right area, and days with logged food now earn Body XP.
+- Goals that count hobby sessions now say sessions, not hours.
+- Changing a bill's amount in the plan now changes the payment waiting to be marked.
+- Notes show their headings, lists and tables.
+- An unsaved new workout no longer comes back with a wrong warning.
+- The data export leaves out goal notes unless you include journals, and now has your minimum balance ticks.
+
+## 0.4.0 (2026-12-24)
+
+The first public version. It was tagged `v0.4`.

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { transactions, wishes } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { signedAmount } from "@/lib/finance/shared";
 import { wishBuySchema } from "@/lib/finance/wishes";
 import { isUuid } from "@/lib/ids";
 import { ownedAccountIds } from "@/lib/queries/finance";
@@ -24,7 +25,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     const [wish] = await tx.select().from(wishes).where(and(eq(wishes.id, id), eq(wishes.userId, user.id))).for("update");
     if (!wish) return 404;
     if (wish.transactionId) return wish.transactionId === purchaseId ? 200 : 409;
-    const [bought] = await tx.insert(transactions).values({ id: purchaseId, userId: user.id, accountId, date: userToday(user.timezone), amountMinor: -amountMinor, payee: wish.name, categoryId: wish.categoryId, tags: ["wish list"] }).onConflictDoNothing().returning({ id: transactions.id });
+    const [bought] = await tx.insert(transactions).values({ id: purchaseId, userId: user.id, accountId, date: userToday(user.timezone), amountMinor: signedAmount("expense", amountMinor), payee: wish.name, categoryId: wish.categoryId, tags: ["wish list"] }).onConflictDoNothing().returning({ id: transactions.id });
     if (!bought) return 409;
     await tx.update(wishes).set({ transactionId: purchaseId }).where(eq(wishes.id, id));
     return 201;

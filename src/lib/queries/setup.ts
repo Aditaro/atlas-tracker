@@ -19,10 +19,10 @@ export async function getSetupSteps(userId: string): Promise<SetupStep[]> {
   return [
     { key: "habits", title: "Add your first habit", why: "One tap a day on Home. Start with one or two.", href: "/habits/new" },
     { key: "accounts", title: "Add your bank and card", why: "Banks and cash show as one total; a card stays separate.", href: "/finance/accounts/new" },
-    { key: "regular", title: "Add salary, subscriptions and SIPs", why: "Then mark each one with a tap when it happens.", href: "/finance/bills" },
+    { key: "regular", title: "Add salary, subscriptions and SIPs", why: "Then mark each one with a tap when it happens.", href: "/finance#plan" },
     { key: "workouts", title: "Log a workout, or bring in Hevy", why: "Write it as a note, or import your history from a file.", href: "/fitness" },
     { key: "aims", title: "Set a goal or start a challenge", why: "Both show up on Home and in the calendar.", href: "/goals" },
-    { key: "media", title: "Add what you're watching or reading", why: "Search for a title, or choose from your AniList.", href: "/media" },
+    { key: "media", title: "Add what you're watching or reading", why: "Keep your place, your score and what to watch next.", href: "/media" },
     { key: "special", title: "Add birthdays", why: "So none of them surprise you.", href: "/calendar/special" },
     { key: "reminders", title: "Turn on reminders", why: "They arrive even when Atlas is closed.", href: "/settings/reminders" },
   ].map((s) => ({ ...s, done: Boolean(r[s.key]) }));

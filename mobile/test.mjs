@@ -37,6 +37,8 @@ try {
   // Nobody gets in without this launch's key.
   for (const cookie of ["", "atlas_key=x", `atlas_key=${randomBytes(32).toString("hex")}`, a.session]) for (const path of ["/", "/api/health", "/__start", "/__device/backup", "/icon-192.png"]) assert.equal((await a.call(path, {}, cookie)).status, 403, `${path} with "${cookie.slice(0, 12)}"`);
   assert.equal((await a.call("/__device/restore", { method: "POST", headers: { origin: "https://evil.test" }, body: "x" })).status, 403, "another site can't trigger a restore");
+  for (const [path, words] of [["/privacy", "What leaves your device"], ["/terms", "It is not professional advice"]]) assert.match(await (await a.me(path)).text(), new RegExp(words), `${path} opens`);
+  assert.match((await a.me("/api/media/anilist?q=x")).status + (await (await a.me("/api/media/anilist?q=x")).text()), /502.*switched off/, "AniList is off in the shared app");
   const first = await a.me("/");
   assert.deepEqual([first.status, first.headers.get("location")], [307, "/welcome"], "first launch says hello");
   assert.equal((await a.me("/welcome")).status, 200);
@@ -93,6 +95,7 @@ try {
   assert.ok(readdirSync(join(data, "backups")).length > before || before >= 3, "a last backup is kept");
   await kill(); a = await start(data);
   assert.deepEqual(await titles(a), [], "all clear");
+  assert.ok(!existsSync(join(data, "db-before-restore")), "only the backup is kept, not the old database");
   assert.equal((await a.me("/")).headers.get("location"), "/welcome", "and it says hello again");
   await note(a, "Note two");
   await kill(); a = await start(data);

@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { FormError, useAct } from "@/components/ui/form";
+import { FormError } from "@/components/ui/form";
+import { useAct } from "@/components/ui/use-act";
 
 /** One tap, one request: optionally asks first, can't be sent twice, and says so if it fails. `goTo` is for when the page you are on goes with it. */
 export function ActButton({ url, method, body, ask, goTo, children, ...props }: { url: string; method: string; body?: unknown; ask?: string; goTo?: string } & Pick<ButtonProps, "aria-label" | "children" | "variant">) {

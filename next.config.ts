@@ -82,9 +82,14 @@ const nextConfig: NextConfig = {
   // explicit root Turbopack walks up and picks the wrong one.
   turbopack: { root: import.meta.dirname },
 
-  /** Decisions became ordinary notes. */
+  /** Decisions became ordinary notes; the routine and recipe lists are the first thing on their own sections. */
   async redirects() {
-    return [{ source: "/decisions/:path*", destination: "/notes", permanent: false }];
+    return [
+      { source: "/decisions/:id", destination: "/notes/:id", permanent: false },
+      { source: "/decisions/:path*", destination: "/notes", permanent: false },
+      { source: "/fitness/routines", destination: "/fitness", permanent: false },
+      { source: "/food/recipes", destination: "/food", permanent: false },
+    ];
   },
 
   async headers() {

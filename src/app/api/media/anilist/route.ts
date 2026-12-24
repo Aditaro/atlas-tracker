@@ -38,7 +38,9 @@ export async function POST(request: Request) {
       const rows = await (update
         ? q.onConflictDoUpdate({ target: target.target, targetWhere: target.where, set: {
             status: sql`excluded.status`, done: sql`excluded.done`, total: sql`excluded.total`, rating: sql`coalesce(excluded.rating, ${mediaItems.rating})`,
-            startedOn: sql`excluded.started_on`, finishedOn: sql`excluded.finished_on`, comment: sql`coalesce(${mediaItems.comment}, excluded.comment)`, updatedAt: new Date(),
+            startedOn: sql`coalesce(excluded.started_on, ${mediaItems.startedOn})`,
+            finishedOn: sql`case when coalesce(excluded.finished_on, ${mediaItems.finishedOn}) < coalesce(excluded.started_on, ${mediaItems.startedOn}) then coalesce(excluded.started_on, ${mediaItems.startedOn}) else coalesce(excluded.finished_on, ${mediaItems.finishedOn}) end`,
+            comment: sql`coalesce(${mediaItems.comment}, excluded.comment)`, updatedAt: new Date(),
           } })
         : q.onConflictDoNothing(target)
       ).returning({ fresh: sql<boolean>`xmax = 0` });

@@ -34,21 +34,28 @@ function secrets() {
 }
 const { session, totp } = secrets();
 
+// The phone keeps its own log of what a program prints. Errors go there without the values someone typed.
+const print = console.error;
+const plain = (x) => (x instanceof Error ? [`${x.name}: ${x.message}`.replace(/\s*params:[^]*$/, ""), ...(x.stack ?? "").split("\n").filter((l) => /^\s+at /.test(l))].join("\n") : x);
+console.error = (...args) => print(...args.map(plain));
+
 const live = join(data, "db"), restored = join(data, "db-restored"), backups = join(data, "backups"), migrations = join(here, "drizzle");
 const runner = (pg) => async (text, params) => (params ? (await pg.query(text, params)).rows : ((await pg.exec(text)).at(-1)?.rows ?? []));
 
-// A verified restore is waiting: swap it in. The old database is set aside, never deleted.
+// A verified restore is waiting: swap it in. The old database is set aside for a week; a reset has just made a backup instead.
 // The marker says which: empty is a restore, "reset" starts afresh, "wipe" starts afresh and keeps no copy.
-const marker = join(restored, "VERIFIED"), swap = existsSync(marker) ? readFileSync(marker, "utf8") : null;
-if (swap === "wipe") for (const gone of [live, backups, join(data, "db-before-restore"), join(data, "export.atlas")]) rmSync(gone, { recursive: true, force: true });
+const aside = join(data, "db-before-restore"), marker = join(restored, "VERIFIED"), swap = existsSync(marker) ? readFileSync(marker, "utf8") : null;
+if (swap === "reset" || swap === "wipe") for (const gone of [live, aside, ...(swap === "wipe" ? [backups] : [])]) rmSync(gone, { recursive: true, force: true });
 if (swap !== null) {
   // Stopping at any point here is safe: the marker stays until the last step, so the next start carries on.
   if (existsSync(live)) {
-    rmSync(join(data, "db-before-restore"), { recursive: true, force: true });
-    renameSync(live, join(data, "db-before-restore"));
+    rmSync(aside, { recursive: true, force: true });
+    renameSync(live, aside);
   }
   if (swap === "") renameSync(restored, live);
 }
+if (existsSync(aside) && Date.now() - statSync(aside).ctimeMs > 7 * 86_400_000) rmSync(aside, { recursive: true, force: true });
+rmSync(join(data, "export.atlas"), { force: true }); // already saved where you chose
 rmSync(join(live, "VERIFIED"), { force: true });
 rmSync(restored, { recursive: true, force: true }); // an attempt that never finished
 
@@ -150,6 +157,7 @@ async function device(req, res) {
     await alone(async () => {
       if (!existsSync(file) || Date.now() - statSync(file).mtimeMs > 120_000) await writeBackup(query, file, { device: "phone" });
     });
+    setTimeout(() => { if (existsSync(file) && Date.now() - statSync(file).mtimeMs > 120_000) rmSync(file, { force: true }); }, 600_000).unref();
     res.writeHead(200, { "content-type": "application/octet-stream", "content-length": statSync(file).size, "content-disposition": `attachment; filename="atlas-${new Date().toISOString().slice(0, 10)}.atlas"` });
     return pipeline(createReadStream(file), res);
   }
@@ -240,6 +248,7 @@ Object.assign(process.env, {
   DATABASE_URL: "postgres://postgres:postgres@localhost/postgres", DATABASE_SOCKET: socket, DATABASE_POOL_MAX: "1",
   ATLAS_DEVICE: "phone", SESSION_SECRET: session, TOTP_ENCRYPTION_KEY: totp,
 });
+if (existsSync(join(here, "personal"))) process.env.ANILIST_URL ??= "https://graphql.anilist.co";
 process.chdir(join(here, "bundle"));
 createRequire(import.meta.url)(join(here, "bundle/server.js"));
 

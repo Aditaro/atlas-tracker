@@ -155,38 +155,15 @@ export function targetMode(
 export const createRoutineSchema = z.object({
   id: uuid.optional(),
   name: z.string().trim().min(1, "Give it a name").max(120),
-  notes: z.string().trim().max(1000).optional().nullable(),
+  notes: z.string().trim().max(4000).optional().nullable(),
   progressionPolicy: progressionPolicySchema.default("linear"),
 });
 export type CreateRoutineInput = z.infer<typeof createRoutineSchema>;
 
-/** One exercise in a routine, as the editor holds it. */
-export const routineEntrySchema = z.object({
-  exerciseId: uuid,
-  mode: setModeSchema.nullish(),
-  targetSets: z.number().int().min(1).max(20).nullish(),
-  targetReps: reps.nullish(),
-  targetWeightKg: weightKg.nullish(),
-  targetDurationS: durationS.nullish(),
-  targetDistanceM: distanceM.nullish(),
-  perSide: z.boolean().optional(),
-  /** Entries sharing a value are worked back-to-back as one unit. */
-  supersetGroup: z.number().int().min(0).max(50).nullish(),
-  progressionPolicy: progressionPolicySchema.nullish(),
-  incrementKg: weightKg.nullish(),
-  repsMin: reps.nullish(),
-  repsMax: reps.nullish(),
-  restSeconds: z.number().int().min(0).max(3600).nullish(),
-  notes: z.string().trim().max(300).nullish(),
-});
-export type RoutineEntryInput = z.infer<typeof routineEntrySchema>;
-
 export const patchRoutineSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
-  notes: z.string().trim().max(1000).nullish(),
+  notes: z.string().trim().max(4000).nullish(),
   progressionPolicy: progressionPolicySchema.optional(),
-  /** Replaces the whole list — see the route's comment for why. */
-  entries: z.array(routineEntrySchema).max(60).optional(),
 });
 export type PatchRoutineInput = z.infer<typeof patchRoutineSchema>;
 

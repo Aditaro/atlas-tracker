@@ -234,6 +234,96 @@
     caret-color: var(--accent);
   }
 
+  /* One tick box, one switch and one folding arrow everywhere. The tick is a single cut of the blade. */
+  input[type="checkbox"] {
+    appearance: none;
+    display: inline-grid;
+    flex-shrink: 0;
+    place-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 5px;
+    transition: background-color 150ms, border-color 150ms;
+  }
+
+  input[type="checkbox"]::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    background: var(--accent-ink);
+    clip-path: polygon(0 52%, 14% 42%, 38% 66%, 100% 0, 42% 100%);
+    transform: scale(0);
+    transform-origin: 30% 80%;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  input[type="checkbox"]:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  input[type="checkbox"]:checked::before {
+    transform: none;
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: 0.6;
+  }
+
+  input[type="checkbox"][role="switch"] {
+    place-content: center start;
+    width: 2.75rem;
+    height: 1.625rem;
+    padding: 0 0.2rem;
+    border-radius: 999px;
+  }
+
+  input[type="checkbox"][role="switch"]::before {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--text-muted);
+    clip-path: none;
+    transform: none;
+  }
+
+  input[type="checkbox"][role="switch"]:checked::before {
+    background: var(--accent-ink);
+    transform: translateX(1.15rem);
+  }
+
+  @media (forced-colors: active) {
+    input[type="checkbox"] {
+      appearance: auto;
+    }
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:not(.list-none)::after {
+    content: "";
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin: 0 0.3rem 0.15rem 0.6rem;
+    border: solid var(--text-muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  details[open] > summary:not(.list-none)::after {
+    transform: translateY(0.15rem) rotate(225deg);
+  }
+
   ::placeholder {
     color: var(--text-muted);
     opacity: 1;
@@ -287,6 +377,11 @@
     animation: grow-in 700ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  .rise-in {
+    transform-origin: bottom;
+    animation: rise-in 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   /* A pie turning into place. */
   .spin-in {
     animation: spin-in 700ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -303,6 +398,34 @@
 
   .sheet-in {
     animation: sheet-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Finished: a line drawn through it in one stroke. */
+  .cut {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0 1.5px;
+    transition: background-size 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cut[data-done="true"] {
+    background-size: 100% 1.5px;
+  }
+
+  /* The duel: a blade crosses the piece, the piece gives, and the last one tips it over. */
+  .slash {
+    animation: slash 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .recoil {
+    animation: recoil 300ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+  }
+
+  .fallen {
+    transform-origin: 80% 90%;
+    transform: rotate(84deg);
+  }
+
+  .topple {
+    animation: topple 620ms cubic-bezier(0.5, 0, 0.75, 0) 160ms backwards;
   }
 }
 
@@ -323,6 +446,10 @@
   from { transform: scaleX(0); }
 }
 
+@keyframes rise-in {
+  from { transform: scaleY(0); }
+}
+
 @keyframes spin-in {
   from { opacity: 0; rotate: -90deg; }
 }
@@ -335,6 +462,40 @@
   from { opacity: 0; transform: translateY(8px); }
 }
 
+@keyframes slash {
+  0% { clip-path: inset(0 0 100% 100%); opacity: 1; }
+  45% { clip-path: inset(0); opacity: 1; }
+  100% { clip-path: inset(0); opacity: 0; }
+}
+
+@keyframes recoil {
+  30% { transform: translate(-3px, 3px) rotate(-5deg); }
+}
+
+@keyframes topple {
+  from { transform: rotate(0); }
+}
+
 @keyframes sheet-in {
   from { transform: translateY(100%); }
 }
+
+/* Written text: notes, the privacy page and the terms. */
+.prose { font-size: 0.9375rem; line-height: 1.6; color: var(--text-secondary); overflow-wrap: break-word; }
+.prose > * + * { margin-top: 0.75rem; }
+.prose :is(h1, h2, h3, h4) { color: var(--text); font-weight: 700; line-height: 1.25; }
+.prose h1 { font-size: 1.75rem; }
+.prose h2 { margin-top: 1.75rem; font-size: 1.2rem; }
+.prose :is(h3, h4) { margin-top: 1.25rem; font-size: 1rem; }
+.prose :is(strong, th, code) { color: var(--text); }
+.prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.prose :is(ul, ol) { padding-left: 1.25rem; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose .contains-task-list { padding-left: 0; list-style: none; }
+.prose li + li { margin-top: 0.4rem; }
+.prose blockquote { border-left: 2px solid var(--border-strong); padding-left: 0.875rem; }
+.prose code { font-size: 0.875em; }
+.prose pre { overflow-x: auto; border-radius: 0.5rem; background: var(--surface-2); padding: 0.75rem; }
+.prose table { width: 100%; font-size: 0.8125rem; }
+.prose :is(th, td) { border-bottom: 1px solid var(--border); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; vertical-align: top; }

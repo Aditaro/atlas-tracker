@@ -1,54 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
+import { useSettingsForm, type SettingsValues } from "@/components/settings/use-settings-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { APP_THEMES, type AppTheme } from "@/lib/settings-shared";
+import { STORAGE_DAYS } from "@/lib/storage";
 
-type SettingsFormProps = {
-  initial: {
-    name: string | null;
-    timezone: string;
-    currency: string;
-    theme: AppTheme;
-    weekStartsOn: number;
-  };
-};
-
-export function SettingsForm({ initial }: SettingsFormProps) {
-  const router = useRouter();
-  const [name, setName] = useState(initial.name ?? "");
-  const [timezone, setTimezone] = useState(initial.timezone);
-  const [currency, setCurrency] = useState(initial.currency);
-  const [theme, setTheme] = useState<AppTheme>(initial.theme);
-  const [weekStartsOn, setWeekStartsOn] = useState(initial.weekStartsOn);
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setMessage(null);
-
-    const response = await fetch("/api/settings", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, timezone, currency, theme, weekStartsOn }),
-    }).catch(() => null);
-    const body = await response?.json().catch(() => null);
-
-    if (!response?.ok) {
-      setMessage(body?.error ?? "Settings could not be saved.");
-      setPending(false);
-      return;
-    }
-
-    setMessage("Saved.");
-    setPending(false);
-    router.refresh();
-  }
+export function SettingsForm({ initial }: { initial: SettingsValues }) {
+  const {
+    name, setName, timezone, setTimezone, currency, setCurrency, theme, setTheme,
+    weekStartsOn, setWeekStartsOn, storageDays, setStorageDays, pending, message, save,
+  } = useSettingsForm(initial);
 
   return (
     <form onSubmit={save} className="mt-4 space-y-4">
@@ -78,6 +40,18 @@ export function SettingsForm({ initial }: SettingsFormProps) {
             <option value={1}>Monday</option>
             <option value={0}>Sunday</option>
             <option value={6}>Saturday</option>
+          </select>
+        </label>
+        <label className="block text-sm text-text-secondary">
+          Move finished things to storage after
+          <select
+            value={storageDays}
+            onChange={(event) => setStorageDays(Number(event.target.value))}
+            className={INPUT}
+          >
+            {STORAGE_DAYS.map((days) => (
+              <option key={days} value={days}>{days === 0 ? "Never" : `${days} days`}</option>
+            ))}
           </select>
         </label>
       </Card>

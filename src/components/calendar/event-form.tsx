@@ -1,16 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEventForm } from "@/components/calendar/use-event-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form";
 import {
   EVENT_KINDS,
   EVENT_KIND_HINTS,
   EVENT_KIND_LABELS,
   type EventKind,
 } from "@/lib/calendar/shared";
-import { newId } from "@/lib/ids";
 
 /**
  * One form for adding and editing an event.
@@ -40,81 +39,10 @@ export function EventForm({
   today: string;
   initial?: Partial<EventFormValues>;
 }) {
-  const router = useRouter();
-  const editing = Boolean(initial?.id);
-
-  const [values, setValues] = useState<EventFormValues>({
-    title: initial?.title ?? "",
-    description: initial?.description ?? "",
-    date: initial?.date ?? today,
-    startTime: initial?.startTime ?? "",
-    endTime: initial?.endTime ?? "",
-    kind: initial?.kind ?? "event",
-    location: initial?.location ?? "",
-    withWhom: initial?.withWhom ?? "",
-    rating: initial?.rating ?? null,
-  });
-  const [timed, setTimed] = useState(Boolean(initial?.startTime));
-  const [id] = useState(() => initial?.id ?? newId());
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  const set = <K extends keyof EventFormValues>(
-    key: K,
-    value: EventFormValues[K],
-  ) => setValues((current) => ({ ...current, [key]: value }));
-
-  const endsBeforeStart =
-    timed &&
-    values.startTime !== "" &&
-    values.endTime !== "" &&
-    values.endTime <= values.startTime;
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (endsBeforeStart) {
-      setError("That ends before it starts");
-      return;
-    }
-
-    setPending(true);
-    setError(null);
-
-    const response = await fetch(
-      editing ? `/api/events/${id}` : "/api/events",
-      {
-        method: editing ? "PATCH" : "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          id,
-          title: values.title,
-          description: values.description.trim() || null,
-          date: values.date,
-          // Turning the toggle off must clear the times, not leave the last
-          // ones you typed sitting in the body.
-          startTime: timed && values.startTime ? values.startTime : null,
-          endTime: timed && values.endTime ? values.endTime : null,
-          kind: values.kind,
-          location: values.location.trim() || null,
-          withWhom: values.withWhom.trim() || null,
-          rating: values.rating,
-        }),
-      },
-    ).catch(() => null);
-
-    if (response?.ok) {
-      router.push(`/calendar?month=${values.date.slice(0, 7)}`);
-      router.refresh();
-      return;
-    }
-
-    const body = await response?.json().catch(() => null);
-    setError(body?.error ?? "That didn't save. Check your connection.");
-    setPending(false);
-  }
+  const { editing, values, set, timed, setTimed, endsBeforeStart, error, pending, submit, cancel } = useEventForm(today, initial);
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-4">
+    <form onSubmit={submit} className="mt-4 space-y-4">
       <Card className="space-y-4">
         <label className="block">
           <span className="mb-1 block text-sm text-text-secondary">What</span>
@@ -145,7 +73,7 @@ export function EventForm({
             type="checkbox"
             checked={timed}
             onChange={(event) => setTimed(event.target.checked)}
-            className="size-4 accent-[var(--f-life)]"
+            className="size-4"
           />
           It happens at a particular time
         </label>
@@ -259,11 +187,7 @@ export function EventForm({
         </label>
       </Card>
 
-      {error ? (
-        <p role="alert" className="text-sm text-critical">
-          {error}
-        </p>
-      ) : null}
+      <FormError error={error} />
 
       <div className="flex gap-2">
         <Button
@@ -275,7 +199,7 @@ export function EventForm({
         >
           {pending ? "Saving…" : editing ? "Save changes" : "Add to the calendar"}
         </Button>
-        <Button type="button" size="lg" onClick={() => router.back()}>
+        <Button type="button" size="lg" onClick={cancel}>
           Cancel
         </Button>
       </div>

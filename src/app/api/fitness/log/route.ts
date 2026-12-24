@@ -7,6 +7,7 @@ import { workoutNoteSchema } from "@/lib/fitness/shared";
 import { newId } from "@/lib/ids";
 import { userToday } from "@/lib/queries/today";
 import { xpForAction } from "@/lib/xp";
+import { textReplacesRows } from "@/lib/queries/workout-notes";
 
 /**
  * Log a finished workout as text, or change one already logged. The client names it, so sending
@@ -31,6 +32,7 @@ export async function PUT(request: Request) {
         .where(and(eq(routines.userId, user.id), eq(routines.archived, false), sql`lower(${routines.name}) = lower(${input.name})`)).limit(1);
       if (same) {
         await tx.update(routines).set({ notes: input.notes, updatedAt: new Date() }).where(eq(routines.id, same.id));
+        await textReplacesRows(tx, same.id);
         routineId = same.id;
       } else {
         const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${routines.sort}), -1)::int + 1` }).from(routines).where(eq(routines.userId, user.id));

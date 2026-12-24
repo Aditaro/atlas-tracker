@@ -67,9 +67,6 @@ Settings Sync card: explicit Retry sync
 - A calendar day is a `YYYY-MM-DD` civil date, never parsed as UTC midnight.
 - Derived state (streaks, XP, balances, goal progress) is recalculated from
   events rather than stored as a mutable counter.
-- A decision's original question, choice and reasoning are never changed by a
-  review; reviews append dated observations. A too-early review keeps the
-  decision active, while an evaluative review marks it reviewed.
 - Replay-safe writes use a client-generated UUIDv7 record ID or a route-specific
   natural key. The habit queue relies on `(habit_id, date)`; this is not a
   universal idempotency promise for every route.

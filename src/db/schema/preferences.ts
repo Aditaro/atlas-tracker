@@ -17,5 +17,7 @@ export const userPreferences = pgTable("user_preferences", {
   quickHidden: text().array().notNull().default([]),
   /** What you put towards the wish list each month, or null if you haven't said. */
   wishMonthlyMinor: integer(),
+  /** Days finished things stay on everyday screens. 0 means forever. */
+  storageDays: integer().notNull().default(30),
   updatedAt: updatedAt(),
 });

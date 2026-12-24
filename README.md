@@ -16,6 +16,9 @@ about 140 MB because Atlas carries its own server and database, so it works with
 **Please know before you rely on it:**
 
 - This is an early version made by one person. Save a backup now and then: Settings, Save a backup file.
+- Read the [privacy page](PRIVACY.md), which covers what Atlas keeps, where, and the risks, and the short
+  [terms of use](TERMS.md). Both are in Settings too.
+- Atlas is for your own records. It is not medical, nutrition, financial or investment advice.
 - Your data lives only on your phone. Uninstalling Atlas deletes it, so save a backup first.
 - Backup files are not locked with a password. Keep them somewhere private.
 - Updates are not automatic. Download a newer `atlas.apk` and install it over the old one; your data stays.
@@ -23,15 +26,22 @@ about 140 MB because Atlas carries its own server and database, so it works with
 
 ## What it does
 
-- **Money:** accounts, salary, bills, subscriptions and SIPs with one tap, budgets, a spending pie by
-  category, tag or shop, and a wish list that says when you can afford each thing. Imports bank CSV files.
+- **Money:** one screen. Log in one line, like "groceries 975 from salary #home". Save your salary, investing,
+  subscriptions, bills and wish list as a monthly plan, and it says what is free to spend. Set a budget for each
+  thing you care about, see how your investments are doing, and mark regular payments with one tap. There is a
+  spending pie by category, tag or shop, and a wish list that says when you can afford each thing. Imports bank CSV files.
 - **Habits, goals and challenges:** counted for you from what you log, or followed with plain notes when
-  there is no number, with optional reminders.
-- **Fitness and food:** workouts as notes or sets, routines, recipes and daily totals. Imports from Hevy, Strong and FitNotes.
-- **Everything else:** tasks, calendar, journal, notes, daily photos, hobbies, a study timer, a media list
-  that can import from AniList, and levels and rewards to keep it fun.
+  there is no number, with optional reminders. A habit can say when it happens, like "After I brush my teeth".
+- **Fitness and food:** each opens on what you saved. Pick a routine and tap "Do it", or tap "Track workout" for
+  anything else. Keep recipes, and tap "Track food" for meals and daily totals. Imports from Hevy, Strong and FitNotes.
+- **Levels and rewards:** a new opponent on Home each day, whose health falls as you do your habits, tasks and
+  challenge rules. Do every habit due that day and you keep its piece.
+- **Everything else:** tasks, calendar, journal, notes, daily photos, hobbies, a study timer, and a list of
+  what you watch and read. Finished things move to Storage after a while, and nothing in it is deleted.
 
-The only outside service it ever contacts is AniList, and only when you search or import there.
+The app you download contacts no outside service. If you run your own copy, you can switch on AniList search with
+`ANILIST_URL` in `.env`: read [their terms](https://docs.anilist.co/guide/terms-of-use) first, since they limit use in
+anime list apps.
 
 ## Run it on a computer
 
@@ -93,4 +103,6 @@ Next.js, TypeScript, Drizzle and Postgres (PGlite on the phone). Start with
 [the Android design](docs/android-design.md). Totals, streaks and progress are always worked out from what
 you logged, never stored, and money is whole paise or cents, never decimals.
 
-Atlas is under the [MIT licence](LICENSE). Third-party material and its licences are in [NOTICE.md](NOTICE.md) and [public/licenses.txt](public/licenses.txt).
+Atlas's code is under the [MIT licence](LICENSE), and anything you contribute comes in under it too. Quotes, names and
+third-party parts keep their own terms. Atlas is not affiliated with or endorsed by AniList, Hevy, Strong, FitNotes,
+HealthifyMe or any bank. Third-party material and its licences are in [NOTICE.md](NOTICE.md) and [public/licenses.txt](public/licenses.txt).

@@ -1,14 +1,12 @@
-import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { AddHobby, ArchiveHobby, DeleteHobby, LogHobbySession } from "@/components/mind/mind-forms";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { hobbies, hobbySessions } from "@/db/schema";
 import { RemindMe } from "@/components/reminders/remind-me";
 import { listReminders } from "@/lib/queries/reminders";
 import { requireUser } from "@/lib/auth";
 import { addDays, startOfWeek } from "@/lib/dates";
 import { weeklyCounts } from "@/lib/day-streak";
+import { getHobbies } from "@/lib/queries/mind";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Hobbies" };
@@ -18,9 +16,8 @@ export default async function HobbiesPage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
   const weekStarts = Array.from({ length: WEEKS }, (_, i) => addDays(startOfWeek(today, 1), (i - (WEEKS - 1)) * 7));
-  const list = await db.select().from(hobbies).where(eq(hobbies.userId, user.id)).orderBy(desc(hobbies.createdAt));
+  const list = await getHobbies(user.id, weekStarts[0]);
   const reminders = await listReminders(user.id);
-  const sessions = list.length ? await db.select().from(hobbySessions).where(and(inArray(hobbySessions.hobbyId, list.map((h) => h.id)), gte(hobbySessions.date, weekStarts[0]))) : [];
   return (
     <div>
       <ModuleHeader module="hobbies" />
@@ -28,8 +25,7 @@ export default async function HobbiesPage() {
       <Card className="mt-4"><AddHobby /></Card>
       <div className="mt-4 space-y-3">
         {list.sort((a, b) => Number(a.archived) - Number(b.archived)).map((h) => {
-          const dates = sessions.filter((s) => s.hobbyId === h.id).map((s) => s.date);
-          const counts = weeklyCounts(dates, weekStarts);
+          const counts = weeklyCounts(h.dates, weekStarts);
           const max = Math.max(1, ...counts);
           // This week can still be empty without ending the run.
           const past = counts.slice(0, -1).reverse(), gap = past.indexOf(0);

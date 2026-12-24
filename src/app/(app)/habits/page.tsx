@@ -8,6 +8,7 @@ import { Card, EmptyState } from "@/components/ui/card";
 import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import { getHabits } from "@/lib/queries/habits";
+import { getStored } from "@/lib/queries/storage";
 import { userToday } from "@/lib/queries/today";
 import { habitVitality } from "@/lib/vitality";
 import type { HabitSummary } from "@/lib/queries/habits";
@@ -17,15 +18,16 @@ export const metadata = { title: "Habits" };
 export default async function HabitsPage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const habits = await getHabits(user.id, today, {
-    includeArchived: true,
-    // Vitality is intentionally a past-seven-day context signal, not a
-    // hidden four-month score. The wider habit history remains on detail pages.
-    historyDays: 8,
-  });
+  const [habits, archived] = await Promise.all([
+    getHabits(user.id, today, {
+      // Vitality is intentionally a past-seven-day context signal, not a
+      // hidden four-month score. The wider habit history remains on detail pages.
+      historyDays: 8,
+    }),
+    getStored(user.id, user.timezone, today, "habits"),
+  ]);
 
   const active = habits.filter((h) => !h.archived);
-  const archived = habits.filter((h) => h.archived);
   const vitality = habitVitality(active.map((habit) => habit.recent), today);
 
   return (
@@ -64,16 +66,9 @@ export default async function HabitsPage() {
       )}
 
       {archived.length > 0 ? (
-        <details className="mt-6">
-          <summary className="cursor-pointer text-sm text-text-muted">
-            Archived ({archived.length})
-          </summary>
-          <ul className="mt-3 space-y-3">
-            {archived.map((habit) => (
-              <HabitCard key={habit.id} habit={habit} />
-            ))}
-          </ul>
-        </details>
+        <Link href="/storage?kind=habits" className="mt-4 inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text">
+          {archived.length} archived in storage
+        </Link>
       ) : null}
     </div>
   );

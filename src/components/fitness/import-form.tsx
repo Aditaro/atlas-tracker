@@ -1,16 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { AlertTriangle, Upload } from "lucide-react";
+import { useImportForm } from "@/components/fitness/use-import-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  groupWorkouts,
-  parseWorkoutCSV,
-  type ImportedWorkout,
-  type Source,
-} from "@/lib/fitness/import-csv";
+import type { Source } from "@/lib/fitness/import-csv";
 
 /**
  * Bring a history in from Hevy, Strong or FitNotes.
@@ -29,101 +23,8 @@ const SOURCE_LABEL: Record<Source, string> = {
   unknown: "an unrecognised app",
 };
 
-type Preview = {
-  source: Source;
-  workouts: ImportedWorkout[];
-  sets: number;
-  exerciseNames: string[];
-  skipped: { line: number; reason: string }[];
-  fileName: string;
-};
-
-type Result = {
-  workouts: number;
-  sets: number;
-  exercisesCreated: number;
-  exercisesMatched: number;
-  skipped: number;
-};
-
 export function ImportForm() {
-  const router = useRouter();
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const input = event.target;
-    const file = input.files?.[0];
-    // Clearing the value is what lets you pick the SAME file again — otherwise
-    // going away to check the CSV and coming back fires no change event at
-    // all, and the page just looks broken.
-    input.value = "";
-    if (!file) return;
-
-    setError(null);
-    setResult(null);
-
-    try {
-      const parsed = parseWorkoutCSV(await file.text());
-      setPreview({
-        source: parsed.source,
-        workouts: groupWorkouts(parsed.sets),
-        sets: parsed.sets.length,
-        exerciseNames: parsed.exerciseNames,
-        skipped: parsed.skipped,
-        fileName: file.name,
-      });
-    } catch {
-      // A binary file, a bad encoding, something too big to hold. Say so,
-      // rather than leaving an unhandled rejection and a blank screen.
-      setPreview(null);
-      setError(`Couldn't read ${file.name}. Is it a CSV?`);
-    }
-  }
-
-  async function confirm() {
-    if (!preview) return;
-    setPending(true);
-    setError(null);
-
-    const response = await fetch("/api/fitness/import", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        source: preview.source,
-        workouts: preview.workouts.map((workout) => ({
-          date: workout.date,
-          name: workout.name,
-          exercises: workout.exercises.map((entry) => ({
-            exerciseName: entry.exerciseName,
-            sets: entry.sets.map((set) => ({
-              setIndex: set.setIndex,
-              kind: set.kind,
-              reps: set.reps,
-              weightKg: set.weightKg,
-              distanceM: set.distanceM,
-              durationS: set.durationS,
-              rpe: set.rpe,
-            })),
-          })),
-        })),
-      }),
-    }).catch(() => null);
-
-    const body = await response?.json().catch(() => null);
-    if (!response?.ok) {
-      setError(body?.error ?? "That didn't import. Check your connection.");
-      setPending(false);
-      return;
-    }
-
-    setResult(body as Result);
-    setPreview(null);
-    setPending(false);
-    router.refresh();
-  }
+  const { preview, result, pending, error, onFile, confirm, cancel, importAnother, seeHistory } = useImportForm();
 
   if (result) {
     return (
@@ -145,10 +46,10 @@ export function ImportForm() {
           </p>
         ) : null}
         <div className="mt-4 flex gap-2">
-          <Button variant="primary" size="sm" onClick={() => router.push("/fitness")}>
+          <Button variant="primary" size="sm" onClick={seeHistory}>
             See your history
           </Button>
-          <Button size="sm" onClick={() => setResult(null)}>
+          <Button size="sm" onClick={importAnother}>
             Import another
           </Button>
         </div>
@@ -248,7 +149,7 @@ export function ImportForm() {
             >
               {pending ? "Importing…" : "Import it"}
             </Button>
-            <Button variant="ghost" onClick={() => setPreview(null)}>
+            <Button variant="ghost" onClick={cancel}>
               Cancel
             </Button>
           </div>

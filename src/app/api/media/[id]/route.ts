@@ -14,7 +14,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const parsed = mediaPatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the form", detail: parsed.error.flatten().fieldErrors }, { status: 400 });
-  const [existing] = await db.select({ startedOn: mediaItems.startedOn, finishedOn: mediaItems.finishedOn }).from(mediaItems)
+  const [existing] = await db.select({ status: mediaItems.status, startedOn: mediaItems.startedOn, finishedOn: mediaItems.finishedOn }).from(mediaItems)
     .where(and(eq(mediaItems.id, id), eq(mediaItems.userId, user.id))).limit(1);
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const patch = withStatusDates(parsed.data, existing, userToday(user.timezone));

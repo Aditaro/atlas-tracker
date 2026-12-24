@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { FAMILIES, MODULES, type FamilyKey, type ModuleKey } from "@/config/modules";
+import { FAMILIES, MODULES, type FamilyKey, type LensDef, type ModuleKey } from "@/config/modules";
 
 /**
  * Header + preview body for module routes that exist but have no feature yet.
@@ -15,11 +15,12 @@ export function ModuleHeader({
   title,
   back,
 }: {
-  module: ModuleKey;
+  module: ModuleKey | LensDef;
   title?: string;
   back?: { href: string; label: string };
 }) {
-  const def = MODULES[module];
+  const def = typeof module === "string" ? MODULES[module] : module;
+  const family = "family" in def ? def.family : null;
   const Icon = def.icon;
 
   return (
@@ -35,8 +36,8 @@ export function ModuleHeader({
       ) : null}
       <div className="flex items-center gap-2">
         <Icon
-          className="size-5 shrink-0"
-          style={{ color: `var(--f-${MODULES[module].family})` }}
+          className={`size-5 shrink-0 ${family ? "" : "text-accent"}`}
+          style={family ? { color: `var(--f-${family})` } : undefined}
           aria-hidden
         />
         <h1 className="font-display text-3xl font-bold">{title ?? def.label}</h1>

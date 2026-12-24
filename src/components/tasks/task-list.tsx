@@ -1,23 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 import { Check, Repeat } from "lucide-react";
+import { useTaskList } from "@/components/tasks/use-task-list";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { shortDate } from "@/lib/dates";
-import { bucketTasks, lateness } from "@/lib/tasks/grouping";
+import { lateness } from "@/lib/tasks/grouping";
 import type { TaskRow } from "@/lib/queries/tasks";
 
-/**
- * The list, grouped into what's late, what's today, and what's coming.
- *
- * Ticking is optimistic: the row strikes through the instant you tap, before
- * the request lands. A checkbox that waits on a round trip is a checkbox you
- * tap twice — and on a repeating task, tapping twice used to be how you got
- * two copies of next week.
- */
+/** The list, grouped into what's late, what's today, and what's coming. */
 export function TaskList({
   tasks,
   today,
@@ -25,37 +17,7 @@ export function TaskList({
   tasks: TaskRow[];
   today: string;
 }) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
-  /** Ids the server hasn't confirmed yet, so the row can lead the response. */
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [failed, setFailed] = useState<string | null>(null);
-
-  async function complete(id: string) {
-    setTicked((current) => new Set(current).add(id));
-    setFailed(null);
-
-    const response = await fetch(`/api/tasks/${id}/complete`, {
-      method: "POST",
-    }).catch(() => null);
-
-    if (!response?.ok) {
-      // Put it back. A task that looks done and isn't is the worst outcome
-      // here — you stop thinking about it.
-      setTicked((current) => {
-        const next = new Set(current);
-        next.delete(id);
-        return next;
-      });
-      setFailed("That didn't save. Check your connection.");
-      return;
-    }
-
-    startTransition(() => router.refresh());
-  }
-
-  const open = tasks.filter((task) => !ticked.has(task.id));
-  const buckets = bucketTasks(open, today);
+  const { buckets, failed, complete } = useTaskList(tasks, today);
 
   if (tasks.length === 0) {
     return (

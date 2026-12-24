@@ -1,3 +1,4 @@
+import { normalisePayee } from "@/lib/finance/import-categories";
 import { addMonths, endOfMonth, isValidDateString, minDate, startOfMonth, type DateString } from "@/lib/dates";
 import { sumMinor, type Minor } from "@/lib/money";
 
@@ -20,7 +21,7 @@ export function spendRange(when: string | undefined, today: DateString): { when:
 /** What a purchase counts under. "" is the pile with no category, tag or shop. */
 export function spendKeys(s: Spend, by: SpendBy): string[] {
   if (by === "category") return [s.categoryId ?? ""];
-  if (by === "shop") return [s.payee?.trim().toLowerCase() ?? ""];
+  if (by === "shop") return [normalisePayee(s.payee ?? "")];
   return s.tags.length ? s.tags : [""];
 }
 
@@ -49,9 +50,16 @@ export function groupSpending(rows: readonly Spend[], by: SpendBy): { groups: Sp
   };
 }
 
+const CHART_MONTHS = [5, 4, 3, 2, 1, 0];
+
+/** The earliest day the page needs: its own range, and every month in the chart beside it. */
+export function spendSince({ from, to }: { from: DateString | null; to: DateString }): DateString | null {
+  return from && minDate(from, addMonths(startOfMonth(to), -CHART_MONTHS[0]));
+}
+
 /** Spending in each of the six months up to `last`, oldest first. */
 export function monthlySpending(rows: readonly Spend[], last: DateString): { month: DateString; amountMinor: Minor }[] {
-  return [5, 4, 3, 2, 1, 0].map((back) => {
+  return CHART_MONTHS.map((back) => {
     const month = addMonths(startOfMonth(last), -back);
     return { month, amountMinor: sumMinor(rows.filter((r) => r.date.slice(0, 7) === month.slice(0, 7)).map((r) => r.amountMinor)) };
   });

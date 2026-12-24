@@ -8,25 +8,51 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Compiling loads the database module, which wants these to exist. Nothing connects to this address.
+env:
+  DATABASE_URL: postgres://atlas:ci-only@127.0.0.1:5432/atlas
+  SESSION_SECRET: ci-build-only-secret-not-for-production
+
 jobs:
-  verify:
+  check:
+    name: Types, lint, layers and unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # v7 runs on the supported Node 24 action runtime; GitHub-hosted
-      # runners were warning that the v4 action runtime is deprecated.
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with:
-          node-version: 20.20.2
-          cache: npm
+        with: { node-version: 20.20.2, cache: npm }
       - run: npm ci
       - run: npm run check
-      # The app is dynamic: build-time page collection imports the DB module
-      # even though it makes no query without a session. A syntactically valid
-      # unused URL proves compilation without putting a real credential in CI.
+
+  app:
+    name: The built app (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [integration, phone, e2e]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 20.20.2, cache: npm }
+      - run: npm ci
       - run: npm run build
-        env:
-          DATABASE_URL: postgres://atlas:ci-only@127.0.0.1:5432/atlas
-          SESSION_SECRET: ci-build-only-secret-not-for-production
+      - run: npm run test:${{ matrix.suite }}
+        env: { ATLAS_INTEGRATION_DB: pglite }
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.suite == 'e2e'
+        with: { name: e2e-report, path: test-results, retention-days: 7 }
+
+  docker:
+    name: The computer version builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
       - run: docker build --tag atlas:ci .

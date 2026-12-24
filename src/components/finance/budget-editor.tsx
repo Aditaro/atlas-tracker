@@ -1,31 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useBudgetEditor } from "@/components/finance/use-budget-editor";
 import { Button } from "@/components/ui/button";
-import { decimalsForCurrency, formatMoney, parseMoneyOrNull, toDecimalString } from "@/lib/money";
+import { budgetTone } from "@/lib/finance/budgets";
+import { formatMoney, toDecimalString } from "@/lib/money";
 import type { BudgetLine } from "@/lib/queries/budgets";
 
-const TONE = { ok: "bg-accent", watch: "bg-amber-500", over: "bg-critical" } as const;
-
 export function BudgetEditor({ lines, currency }: { lines: BudgetLine[]; currency: string }) {
-  const router = useRouter();
-  const decimals = decimalsForCurrency(currency);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save(categoryId: string, text: string) {
-    const amountMinor = parseMoneyOrNull(text, { decimals });
-    if (!amountMinor || amountMinor <= 0) return setError("Enter an amount above zero.");
-    setError(null);
-    const res = await fetch("/api/finance/budgets", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ categoryId, amountMinor }) }).catch(() => null);
-    if (!res?.ok) return setError("Could not save that budget.");
-    router.refresh();
-  }
-  async function remove(id: string) {
-    const res = await fetch(`/api/finance/budgets/${id}`, { method: "DELETE" }).catch(() => null);
-    if (!res?.ok) return setError("Could not remove that budget.");
-    router.refresh();
-  }
+  const { decimals, error, save, remove } = useBudgetEditor(currency);
 
   if (lines.length === 0) return <p className="py-6 text-center text-sm text-text-muted">Add some expense categories first.</p>;
   return (
@@ -43,7 +25,7 @@ export function BudgetEditor({ lines, currency }: { lines: BudgetLine[]; currenc
             {l.status && l.budgetMinor ? (
               <>
                 <div className="h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.min(100, Math.max(0, Math.round(l.status.ratio * 100)))} aria-valuemin={0} aria-valuemax={100} aria-label={`${l.name} budget used`}>
-                  <div className={`h-full ${TONE[l.status.state]}`} style={{ width: `${Math.min(100, l.status.ratio * 100)}%` }} />
+                  <div className={`h-full ${budgetTone(l.status.state)}`} style={{ width: `${Math.min(100, l.status.ratio * 100)}%` }} />
                 </div>
                 <p className="text-xs text-text-muted">
                   {l.status.state === "over" ? `Over by ${formatMoney(-l.status.remainingMinor, { currency })}`

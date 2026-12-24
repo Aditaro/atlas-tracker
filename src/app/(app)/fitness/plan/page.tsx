@@ -32,7 +32,7 @@ export default async function PlanPage() {
             message="A plan needs routines to point at. Build one first — then give it a day."
             action={
               <Link
-                href="/fitness/routines"
+                href="/fitness/routines/new"
                 className={buttonVariants({ variant: "primary", size: "sm" })}
               >
                 Build a routine

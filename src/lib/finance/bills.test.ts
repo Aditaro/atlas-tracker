@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billSchema, billStatus, dueDates, investmentSummary, monthlyCost } from "./bills";
+import { billSchema, billStatus, dueDates, investmentSummary, investSchema, monthlyCost, monthlyPlan, portfolio } from "./bills";
 
 const monthly = { cadence: "monthly" as const, dayOfMonth: 31, monthOfYear: null };
 describe("bills", () => {
@@ -37,5 +37,29 @@ describe("investmentSummary", () => {
     ]);
     expect(r).toEqual({ invested: 200000, value: 230000, valueDate: "2026-03-15", gain: 30000, gainPct: 15 });
     expect(investmentSummary([{ date: "2026-01-01", kind: "contribution", amountMinor: 5 }]).gain).toBeNull();
+  });
+  it("money added after the last value is not a loss", () => {
+    const worth = { date: "2026-12-01", kind: "valuation", amountMinor: 110000 };
+    const before = { date: "2026-11-01", kind: "contribution", amountMinor: 100000 }, after = { date: "2026-12-05", kind: "contribution", amountMinor: 10000 };
+    expect(investmentSummary([before, worth])).toMatchObject({ value: 110000, gain: 10000 });
+    expect(investmentSummary([before, worth, after])).toMatchObject({ invested: 110000, value: 120000, gain: 10000 });
+  });
+  it("adds investments up, counting an unvalued one at what went in", () => {
+    expect(portfolio([{ invested: 1000, value: 1200 }, { invested: 500, value: null }])).toEqual({ invested: 1500, value: 1700, gain: 200, gainPct: 13.3 });
+    expect(portfolio([{ invested: 500, value: null }])).toEqual({ invested: 500, value: null, gain: null, gainPct: null });
+  });
+  it("plans a month without counting anything twice", () => {
+    const pay = (kind: string, amountMinor: number, categoryId: string | null = null, cadence = "monthly") => ({ kind, amountMinor, categoryId, cadence });
+    const base = { salary: 1000, sips: 100, wish: 40 }, protein = { id: "p", name: "Protein", amountMinor: 200 }, subs = { id: "s", name: "subscriptions", amountMinor: 50 }, rent = { id: "r", name: "Rent", amountMinor: 300 };
+    expect(monthlyPlan({ ...base, going: [pay("subscription", 60)], budgets: [protein, subs] })).toEqual({ salary: 1000, setAside: 200, free: 600 });
+    expect(monthlyPlan({ ...base, going: [pay("bill", 300)], budgets: [subs] })).toEqual({ salary: 1000, setAside: 50, free: 510 });
+    expect(monthlyPlan({ ...base, going: [pay("bill", 300, "r"), pay("bill", 1200, null, "yearly")], budgets: [rent] })).toEqual({ salary: 1000, setAside: 0, free: 460 });
+  });
+  it("needs exactly one of an investment or a new name", () => {
+    const base = { id: "7b0c3d52-5a55-4c86-9d43-0e6a1c0a7c11", accountId: "7b0c3d52-5a55-4c86-9d43-0e6a1c0a7c12", date: "2026-12-24", amountMinor: 100 };
+    expect(investSchema.safeParse({ ...base, name: "Index fund" }).success).toBe(true);
+    expect(investSchema.safeParse(base).success).toBe(false);
+    expect(investSchema.safeParse({ ...base, name: "x", investmentId: base.id }).success).toBe(false);
+    expect(investSchema.safeParse({ ...base, name: "x", amountMinor: 0 }).success).toBe(false);
   });
 });

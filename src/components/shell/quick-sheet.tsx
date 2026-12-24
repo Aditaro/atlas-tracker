@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { MacroForm } from "@/components/food/daily-goals";
 import { RegularRow } from "@/components/finance/regular-row";
 import { GoalNoteBox } from "@/components/goals/goal-notes";
 import { MeasureToday } from "@/components/metrics/measure-today";
+import { CAPTURE_KINDS, useQuickCapture } from "@/components/shell/use-quick-capture";
+import { useQuickSheet } from "@/components/shell/use-quick-sheet";
 import { HabitsCard } from "@/components/today/habits-card";
 import { TodayChallenges } from "@/components/today/plan-card";
 import { QuickMoney } from "@/components/today/quick-money";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
-import { jsonRequest, SAVED_EVENT } from "@/lib/api-client";
-import { newId } from "@/lib/ids";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
 import type { Quick } from "@/lib/queries/quick";
 
 /**
@@ -23,31 +23,12 @@ import type { Quick } from "@/lib/queries/quick";
  */
 export default function QuickSheet({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [data, setData] = useState<Quick | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data, failed, load, setHidden } = useQuickSheet();
   const [choosing, setChoosing] = useState(false);
 
-  const load = useCallback(async () => {
-    const r = await jsonRequest("/api/quick", "GET");
-    // What you chose to hide is only ever changed here, so a slower reply can't undo a newer tick.
-    if (r.ok) setData((now) => ({ ...(r.body as Quick), ...(now ? { hidden: now.hidden } : {}) }));
-    setFailed(!r.ok);
-  }, []);
   // A native dialog brings the back gesture, Escape and focus handling with it.
-  useEffect(() => {
-    ref.current?.showModal();
-    const first = setTimeout(load); // after the sheet is up, so opening it never waits
-    window.addEventListener(SAVED_EVENT, load);
-    return () => { clearTimeout(first); window.removeEventListener(SAVED_EVENT, load); };
-  }, [load]);
+  useEffect(() => { ref.current?.showModal(); }, []);
   const close = () => ref.current?.close();
-
-  async function setHidden(hidden: string[]) {
-    if (!data) return;
-    const before = data.hidden;
-    setData({ ...data, hidden });
-    if (!(await jsonRequest("/api/quick", "PUT", { hidden })).ok) setData((now) => now && { ...now, hidden: before });
-  }
 
   return (
     <dialog
@@ -99,7 +80,7 @@ function Today({ data }: { data: Quick }) {
       {shown("money") ? (
         <Section title="Money">
           {data.regular.length ? <div className="space-y-2">{data.regular.map((r) => <RegularRow key={r.id} item={r} today={data.today} currency={data.currency} />)}</div> : null}
-          <QuickMoney accounts={data.accounts} today={data.today} currency={data.currency} />
+          <QuickMoney accounts={data.accounts} choices={data.choices} today={data.today} currency={data.currency} />
         </Section>
       ) : null}
       {shown("capture") ? <Capture today={data.today} /> : null}
@@ -112,24 +93,16 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   <section aria-label={title} className="rounded-card bg-surface p-4"><h3 className="mb-1 text-sm font-semibold text-text-secondary">{title}</h3>{children}</section>
 );
 
-const KINDS = [
-  { label: "Task", url: "/api/tasks", body: (text: string, today: string) => ({ title: text.slice(0, 200), scheduledFor: today }) },
-  { label: "Idea", url: "/api/ideas", body: (text: string) => ({ title: text.slice(0, 200), body: text.length > 200 ? text : null }) },
-  { label: "Note", url: "/api/notes", body: (text: string) => ({ title: text.split("\n")[0].slice(0, 160), bodyMd: text }) },
-];
-
 /** Get it out of your head first, then say what it is. */
 function Capture({ today }: { today: string }) {
-  const { act, error, pending } = useAct();
-  const [text, setText] = useState(""), [saved, setSaved] = useState("");
-  const [id, setId] = useState(newId); // kept until it saves, so a retry can't store it twice
+  const { text, saved, error, disabled, type, capture } = useQuickCapture(today);
   return (
     <section aria-label="Quick capture" className="rounded-card bg-surface p-4">
       <label className="block text-sm font-semibold text-text-secondary">On your mind
-        <textarea rows={2} maxLength={2000} value={text} onChange={(e) => { setText(e.target.value); setSaved(""); }} placeholder="Call the dentist, an idea, anything" className={`${INPUT_CLASS} h-auto py-2 font-normal`} />
+        <textarea rows={2} maxLength={2000} value={text} onChange={(e) => type(e.target.value)} placeholder="Call the dentist, an idea, anything" className={`${INPUT_CLASS} h-auto py-2 font-normal`} />
       </label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {KINDS.map((k) => <Button key={k.label} type="button" size="sm" className="h-11" disabled={pending || !text.trim()} onClick={() => void act(k.url, "POST", { id, ...k.body(text.trim(), today) }, () => { setText(""); setId(newId()); setSaved(`Saved as ${k.label === "Idea" ? "an" : "a"} ${k.label.toLowerCase()}`); })}>{k.label}</Button>)}
+        {CAPTURE_KINDS.map((k) => <Button key={k.label} type="button" size="sm" className="h-11" disabled={disabled} onClick={() => capture(k)}>{k.label}</Button>)}
         {saved ? <p role="status" className="text-sm text-good">{saved}</p> : null}
       </div>
       <FormError error={error} />
@@ -153,7 +126,7 @@ function Chooser({ data, onChange }: { data: Quick; onChange: (hidden: string[])
           <legend className="float-left mb-1 w-full text-sm font-semibold text-text-secondary">{g.title}</legend>
           {g.items.map((i) => (
             <label key={i.key} className="flex min-h-11 w-full items-center gap-3 text-sm">
-              <input type="checkbox" checked={!hidden.has(i.key)} onChange={(e) => onChange(e.target.checked ? data.hidden.filter((k) => k !== i.key) : [...data.hidden, i.key])} className="size-5 accent-accent" />
+              <input type="checkbox" checked={!hidden.has(i.key)} onChange={(e) => onChange(e.target.checked ? data.hidden.filter((k) => k !== i.key) : [...data.hidden, i.key])} className="size-5" />
               <span className="min-w-0 truncate">{i.label}</span>
             </label>
           ))}

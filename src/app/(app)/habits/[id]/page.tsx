@@ -12,21 +12,31 @@ import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { getHabit } from "@/lib/queries/habits";
 import { listReminders } from "@/lib/queries/reminders";
+import { getUserPreferences } from "@/lib/queries/settings";
 import { userToday } from "@/lib/queries/today";
 
 export default async function HabitDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ all?: string | string[] }>;
 }) {
   const { id } = await params;
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const [habit, reminders] = await Promise.all([getHabit(user.id, id, today), listReminders(user.id)]);
+  const showAll = (await searchParams).all === "1";
+  const [habit, reminders, preferences] = await Promise.all([
+    getHabit(user.id, id, today),
+    listReminders(user.id),
+    getUserPreferences(user.id),
+  ]);
 
   if (!habit) notFound();
 
   const unitLabel = habit.streakUnit === "week" ? "weeks" : "days";
+  const usualDays = preferences.storageDays === 0 ? 365 : Math.max(30, preferences.storageDays);
+  const shownDays = showAll ? 365 : usualDays;
 
   return (
     <div>
@@ -41,6 +51,7 @@ export default async function HabitDetailPage({
         {habit.unit ? ` · ${habit.targetValue} ${habit.unit} a day` : ""}
         {habit.archived ? " · archived" : ""}
       </p>
+      {habit.description ? <p className="mt-1 text-sm text-text-secondary">{habit.description}</p> : null}
 
       <div className="mt-4 grid grid-cols-3 gap-3">
         {habit.kind === "break" ? (
@@ -85,10 +96,15 @@ export default async function HabitDetailPage({
       {habit.kind === "build" ? (
         <Card className="mt-3">
           <h2 className="text-sm font-semibold text-text-secondary">
-            Last year
+            Last {shownDays} days
           </h2>
-          <Heatmap days={habit.recent} className="mt-3" />
+          <Heatmap days={habit.recent.slice(-shownDays)} className="mt-3" />
           <HeatmapLegend />
+          {showAll ? (
+            <Link href={`/habits/${habit.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Show last {usualDays} days</Link>
+          ) : usualDays < 365 ? (
+            <Link href={`/habits/${habit.id}?all=1`} className="mt-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Show the whole year</Link>
+          ) : null}
         </Card>
       ) : null}
 

@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { getGoalSummaries } from "@/lib/queries/goals";
 import { listReminders } from "@/lib/queries/reminders";
+import { getStored } from "@/lib/queries/storage";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Goals" };
@@ -14,10 +15,17 @@ export const metadata = { title: "Goals" };
  * progress from whatever it links to, which is why Goals takes the accent
  * rather than a family hue and never appears on the spine.
  */
-export default async function GoalsPage() {
+export default async function GoalsPage({ searchParams }: { searchParams: Promise<{ stored?: string | string[] }> }) {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const [goals, reminders] = await Promise.all([getGoalSummaries(user.id, today), listReminders(user.id)]);
+  const storedOnly = (await searchParams).stored === "1";
+  const [goals, reminders, stored] = await Promise.all([
+    getGoalSummaries(user.id, today),
+    listReminders(user.id),
+    getStored(user.id, user.timezone, today, "goals"),
+  ]);
+  const storedIds = new Set(stored.map((row) => row.id));
+  const visible = goals.filter((goal) => storedIds.has(goal.id) === storedOnly);
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -28,8 +36,10 @@ export default async function GoalsPage() {
         <Link href="/goals/new" className={`mt-3 ${buttonVariants({ variant: "primary", size: "sm" })}`}><Plus className="size-4" />New</Link>
       </div>
       <p className="mt-1 text-sm text-text-muted">Outcomes measured from the records you already keep, or followed with notes.</p>
-      <Link href="/goals/review" className="mt-1 inline-block text-sm text-accent hover:underline">Monthly look-back</Link>
-      <GoalList goals={goals} today={today} reminders={reminders} />
+      <Link href="/goals/review" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Monthly look-back</Link>
+      {storedOnly ? <Link href="/goals" className="mt-1 ml-3 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Back to goals</Link> : null}
+      <GoalList goals={visible} today={today} reminders={reminders} />
+      {!storedOnly && stored.length > 0 ? <Link href="/storage?kind=goals" className="mt-3 inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text">{stored.length} older {stored.length === 1 ? "one" : "ones"} in storage</Link> : null}
     </div>
   );
 }

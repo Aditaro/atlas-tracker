@@ -1,51 +1,14 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { safeLoginRedirect } from "@/lib/login-redirect";
+import { useLoginForm } from "./use-login-form";
+import { FormError } from "@/components/ui/form";
 
 export function LoginForm() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-
-    const form = new FormData(event.currentTarget);
-    const response = await fetch(needsTwoFactor ? "/api/auth/verify-2fa" : "/api/auth/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(needsTwoFactor ? { code: form.get("code") } : {
-        email: form.get("email"), password: form.get("password"),
-      }),
-    });
-
-    const body = await response.json().catch(() => null);
-    if (response.ok && body?.requiresTwoFactor) {
-      setNeedsTwoFactor(true);
-      setPending(false);
-      return;
-    }
-
-    if (response.ok) {
-      // A full refresh so the proxy re-runs and server components see the cookie.
-      router.replace(safeLoginRedirect(params.get("next")));
-      router.refresh();
-      return;
-    }
-
-    setError(body?.error ?? "Something went wrong. Try again.");
-    setPending(false);
-  }
+  const { needsTwoFactor, pending, error, submit } = useLoginForm();
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-3">
       {!needsTwoFactor ? <>
       <div>
         <label htmlFor="email" className="mb-1 block text-sm text-text-secondary">
@@ -92,11 +55,7 @@ export function LoginForm() {
         <p className="mt-1 text-xs text-text-muted">Enter the six-digit code from your authenticator, or one saved recovery code.</p>
       </div>}
 
-      {error ? (
-        <p role="alert" className="text-sm text-critical">
-          {error}
-        </p>
-      ) : null}
+      <FormError error={error} />
 
       <Button
         type="submit"

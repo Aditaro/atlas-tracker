@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { challenges, goalNotes, goals, habitLogs, habits, hobbies, hobbySessions, metricPoints, metricSeries, reminders, specialDays, tasks } from "@/db/schema";
 import { AUTOMATIC, hhmmNow, timeReached, type AutomaticKind, type TargetKind } from "@/lib/reminders";
@@ -45,6 +45,18 @@ export async function listReminders(userId: string): Promise<ReminderRow[]> {
   }));
 }
 
+/** The habits and coming tasks a new reminder can be about. */
+export async function getReminderTargets(userId: string, today: DateString) {
+  const [habitRows, taskRows] = await Promise.all([
+    db.select({ id: habits.id, name: habits.name }).from(habits)
+      .where(and(eq(habits.userId, userId), eq(habits.archived, false), eq(habits.kind, "build"))).orderBy(asc(habits.sort)),
+    db.select({ id: tasks.id, name: tasks.title }).from(tasks)
+      .where(and(eq(tasks.userId, userId), gte(tasks.scheduledFor, today), isNull(tasks.completedAt), notInArray(tasks.status, ["done", "cancelled"])))
+      .orderBy(asc(tasks.scheduledFor)).limit(100),
+  ]);
+  return { habits: habitRows, tasks: taskRows };
+}
+
 export type PlanItem = {
   id: string;
   /** "HH:MM" on the phone's own clock. */
@@ -74,7 +86,7 @@ export async function reminderPlan(userId: string, today: DateString): Promise<P
   const has = (kind: ReminderRow["kind"]) => all.some(({ r }) => r.kind === kind);
   const ids = (field: "goalId" | "hobbyId" | "seriesId") => all.flatMap(({ r }) => r[field] ?? []);
   const [logs, regular, days, streak, running, noted, practised, measured] = await Promise.all([
-    has("habit") ? db.select({ id: habitLogs.habitId }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId)).where(and(eq(habits.userId, userId), eq(habitLogs.date, today))) : [],
+    has("habit") ? db.select({ id: habitLogs.habitId, value: habitLogs.value, target: habits.targetValue }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId)).where(and(eq(habits.userId, userId), eq(habitLogs.date, today))) : [],
     has("money") ? getRegularMoney(userId, today) : [],
     has("birthday") ? db.select().from(specialDays).where(eq(specialDays.userId, userId)) : [],
     has("streak") ? getLoggingStreak(userId, today) : null,
@@ -83,7 +95,7 @@ export async function reminderPlan(userId: string, today: DateString): Promise<P
     has("hobby") ? db.select({ id: hobbySessions.hobbyId }).from(hobbySessions).where(and(inArray(hobbySessions.hobbyId, ids("hobbyId")), eq(hobbySessions.date, today))) : [],
     has("measure") ? db.select({ id: metricPoints.seriesId }).from(metricPoints).where(and(inArray(metricPoints.seriesId, ids("seriesId")), eq(metricPoints.date, today))) : [],
   ]);
-  const done = new Set([...logs, ...noted, ...practised, ...measured].map((l) => l.id));
+  const done = new Set([...logs.filter((l) => l.value >= (l.target ?? 1)), ...noted, ...practised, ...measured].map((l) => l.id));
   const off = await getDaysOff(userId);
   const until = addDays(today, HORIZON);
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFoodForm, type FoodFormValues } from "@/components/food/use-food-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { newId } from "@/lib/ids";
+import { FormError } from "@/components/ui/form";
 import {
   impliedKcal,
   kcalLooksWrong,
@@ -12,35 +12,16 @@ import {
   NUTRIENT_LABEL,
   type MacroKey,
 } from "@/lib/nutrition/macros";
-import type { FoodInput } from "@/lib/nutrition/shared";
 
 /**
  * One form for adding and editing a food.
- *
- * The id is generated here and sent with the request, so a retry — or a queued
- * write replayed later — lands on the same row instead of creating a second
- * copy. Same contract as HabitForm.
  *
  * Every macro can be left blank. Blank means UNKNOWN, and the day view says so
  * rather than pretending the food contains none of it; forcing a zero would be
  * a number you'd later mistake for a measurement.
  */
 
-export type FoodFormValues = FoodInput & { id?: string };
-
-const BLANK: FoodFormValues = {
-  name: "",
-  brand: null,
-  servingSize: 100,
-  servingUnit: "g",
-  kcal: 0,
-  proteinG: null,
-  carbsG: null,
-  fatG: null,
-  fibreG: null,
-  sugarG: null,
-  notes: null,
-};
+export type { FoodFormValues };
 
 /**
  * A numeric field that edits locally and commits on blur.
@@ -99,44 +80,10 @@ function NumberField({
 }
 
 export function FoodForm({ initial, returnTo = "/food/foods" }: { initial?: FoodFormValues; returnTo?: string }) {
-  const router = useRouter();
-  const editing = Boolean(initial?.id);
-
-  const [values, setValues] = useState<FoodFormValues>(initial ?? BLANK);
-  const [id] = useState(() => initial?.id ?? newId());
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  const set = <K extends keyof FoodFormValues>(key: K, value: FoodFormValues[K]) =>
-    setValues((current) => ({ ...current, [key]: value }));
+  const { editing, values, set, error, pending, onSubmit } = useFoodForm(initial, returnTo);
 
   const implied = impliedKcal(values);
   const suspicious = kcalLooksWrong(values.kcal, values);
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-
-    const response = await fetch(
-      editing ? `/api/food/foods/${id}` : "/api/food/foods",
-      {
-        method: editing ? "PATCH" : "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...values, id }),
-      },
-    ).catch(() => null);
-
-    if (response?.ok) {
-      router.push(returnTo);
-      router.refresh();
-      return;
-    }
-
-    const body = await response?.json().catch(() => null);
-    setError(body?.error ?? "That didn't save. Check your connection.");
-    setPending(false);
-  }
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
@@ -218,11 +165,7 @@ export function FoodForm({ initial, returnTo = "/food/foods" }: { initial?: Food
         ) : null}
       </Card>
 
-      {error ? (
-        <p role="alert" className="text-sm text-critical">
-          {error}
-        </p>
-      ) : null}
+      <FormError error={error} />
 
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>
         {pending ? "Saving…" : editing ? "Save changes" : "Add to my foods"}

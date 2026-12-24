@@ -18,6 +18,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     can: [
       "Tick a habit off, or measure it. Tap a measured habit and type how much you did, so 8,000 of 10,000 steps shows as part done.",
       "Pick every day, certain days or a few times a week. A day a habit isn't due never breaks its streak.",
+      "Say when you'll do it, like after I brush my teeth, and the habit reminds you of that until it is done.",
       "Taking a day off? Tap the dots beside a habit and choose Rest today. Your streak waits for you.",
     ],
     examples: [
@@ -35,8 +36,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       "Add a reminder if you want one. It stays quiet once the day is done.",
     ],
     examples: [
-      { label: "75 Hard, 75 days, strict", href: "/challenges/new?example=75-hard" },
-      { label: "75 Soft, 75 days, flexible", href: "/challenges/new?example=75-soft" },
+      { label: "75 days, strict", href: "/challenges/new?example=75-hard" },
+      { label: "75 days, flexible", href: "/challenges/new?example=75-soft" },
       { label: "30 days of LeetCode", href: "/challenges/new?example=leetcode-30" },
       { label: "30 days with no sugar", href: "/challenges/new?example=no-sugar-30" },
       { label: "30 days towards a dunk, kept in notes", href: "/challenges/new?example=dunk" },
@@ -48,6 +49,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     can: [
       "Everything you log earns XP. Body, Mind, Craft and Life each have a level of their own, and missing a day never takes anything away.",
       "Levels and perfect days earn free days. Use one on a day you missed and your streaks carry on.",
+      "Home has an opponent a day. It loses health as you finish things, and doing every habit due that day captures its chess piece.",
       "Every XP is also a coin. Name real treats, give them a price, and take one when you have earned it.",
     ],
     examples: [{ label: "See your levels and free days", href: "/levels" }],
@@ -76,9 +78,20 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     examples: [{ label: "Take out the bins every Monday", href: "/tasks/new" }],
   },
   {
+    key: "storage",
+    summary: "Finished things, out of the way without being deleted.",
+    can: [
+      "Choose how long finished tasks, goals, challenges and ideas stay on their everyday screens. Archived habits are always in Storage.",
+      "Nothing is deleted or moved, and everything still counts towards streaks, goals, stats, XP and exports.",
+    ],
+    examples: [{ label: "Find something in Storage", href: "/storage" }],
+  },
+  {
     key: "finance",
     summary: "Accounts, regular payments, where it goes and what you are saving for.",
     can: [
+      "Type what you spent the way you'd say it: groceries 975 from salary #home. The amount, account, day and tags are read from the line.",
+      "Save your salary, investing, subscriptions, bills and wish list amount once in the monthly plan, and see what is free to spend. Set money aside for things like protein, and tap Invested when you put money in.",
       "Add your bank accounts and cash. Banks and cash add up to one total, and credit cards are shown apart.",
       "Tap a salary, subscription, bill or SIP to mark it received or paid. Set a minimum balance on an account to see whether you kept it.",
       "Add tags to what you spend, then see a pie chart by category, tag or shop. To tag a lot at once, open a shop there and tag everything from it.",
@@ -108,15 +121,15 @@ export const GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     key: "food",
-    summary: "What you eat, against the targets you set.",
+    summary: "Your recipes, and what you eat against your goals.",
     can: [
       "Log food with its calories and macros, and set daily goals to see whether you hit them. Tracking in HealthifyMe or another app? Copy just the day's totals.",
       "Save recipes you make often, so you can reuse them.",
     ],
     examples: [
-      { label: "Log a food", href: "/food/new" },
+      { label: "Track today's food", href: "/food/log" },
       { label: "Set your daily targets", href: "/food/targets" },
-      { label: "Save a recipe", href: "/food/recipes" },
+      { label: "Save a recipe", href: "/food/recipes/new" },
     ],
   },
   {
@@ -171,12 +184,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     key: "media",
     summary: "Anime, books and films you have watched or read.",
     can: [
-      "Search for a title and pick it from AniList, or add one yourself. Set its status as you go.",
-      "Bring a list in from another app.",
+      "Add a title and choose what it is. Set its status, progress and score as you go.",
     ],
     examples: [
       { label: "Add a title", href: "/media/new" },
-      { label: "Import a list", href: "/media/import" },
     ],
   },
   {

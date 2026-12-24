@@ -1,12 +1,10 @@
-import { desc, eq } from "drizzle-orm";
 import { AddProblem, DeleteProblem } from "@/components/mind/practice-ui";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { practiceProblems } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { dayStreak } from "@/lib/day-streak";
 import { tally } from "@/lib/overview";
+import { getPracticeProblems } from "@/lib/queries/mind";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Practice" };
@@ -14,7 +12,7 @@ export const metadata = { title: "Practice" };
 export default async function PracticePage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const rows = await db.select().from(practiceProblems).where(eq(practiceProblems.userId, user.id)).orderBy(desc(practiceProblems.date), desc(practiceProblems.createdAt));
+  const rows = await getPracticeProblems(user.id);
   const topics = tally(rows.map((r) => r.topic));
   const { current, best } = dayStreak(rows.map((r) => r.date), today);
   const byDay = new Map<string, typeof rows>();

@@ -1,7 +1,11 @@
 # Third-party notices
 
 Atlas's own code is under the MIT licence, in `LICENSE`. This file records third-party material that Atlas
-incorporates, and the terms it comes under.
+incorporates, and the terms it comes under. The full list, with every licence text, is in `public/licenses.txt`.
+
+The MIT licence covers Atlas's code only. The short quotes in `src/lib/lines.ts` belong to their authors and are
+credited where they appear. Atlas is not affiliated with or endorsed by AniList, Hevy, Strong, FitNotes, HealthifyMe,
+ExerciseDB or any bank. Their names belong to their owners and are used only to say what Atlas can read.
 
 ## Exercise catalogue metadata
 
@@ -17,9 +21,8 @@ distributed under the MIT licence reproduced below.
 
 The same dataset ships exercise **images and animated GIFs**. Those are
 **© Gym visual** (<https://gymvisual.com/>), governed by Gym visual's own terms
-rather than the MIT licence above, and their ownership is disputed between Gym
-visual and ExerciseDB. Reusing them — commercially or not — requires a licence
-from the rights holder.
+rather than the MIT licence above. Reusing them, commercially or not, requires a
+licence from the rights holder.
 
 `import-exercises.ts` therefore drops the `image`, `gif_url` and `media_id`
 fields on the floor, and Atlas ships no exercise media of any kind. Do not add

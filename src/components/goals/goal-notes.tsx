@@ -1,18 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useGoalNoteBox } from "@/components/goals/use-goal-note-box";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
-import { newId } from "@/lib/ids";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
 
 /** What you did towards a goal, in your own words. */
 export function GoalNoteBox({ goalId, title, today }: { goalId: string; title: string; today: string }) {
-  const { act, error, pending } = useAct();
-  const [body, setBody] = useState("");
-  const [id, setId] = useState(newId); // kept until it saves, so a double tap writes once
+  const { body, setBody, error, pending, submit } = useGoalNoteBox(goalId, today);
   return (
-    <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); void act(`/api/goals/${goalId}/notes`, "POST", { id, date: today, body }, () => { setBody(""); setId(newId()); }); }}>
+    <form className="mt-3 space-y-2" onSubmit={submit}>
       <textarea aria-label={`Today's note for ${title}`} rows={2} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="How did it go today?" className={`${INPUT_CLASS} mt-0 h-auto py-2`} />
       <Button type="submit" size="sm" className="h-11" disabled={pending || !body.trim()}>{pending ? "Saving…" : "Add note"}</Button>
       <FormError error={error} />

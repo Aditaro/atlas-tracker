@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, isNotNull, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { projects, tasks } from "@/db/schema";
-import { addDays, type DateString } from "@/lib/dates";
+import type { DateString } from "@/lib/dates";
 import { describeRule } from "@/lib/recurrence";
 import type { Priority } from "@/lib/tasks/grouping";
 
@@ -69,19 +69,13 @@ export async function getOpenTasks(userId: string): Promise<TaskRow[]> {
   return rows.map(withRepeat);
 }
 
-/**
- * Recently finished, newest first.
- *
- * Bounded to a fortnight rather than "all of them": the value of seeing done
- * work is the sense that the week went somewhere, and a list of everything you
- * have ever finished does not deliver that.
- */
+/** Finished on or after the cutoff in the owner's time zone, newest first. */
 export async function getRecentlyDone(
   userId: string,
-  today: DateString,
-  { days = 14, limit = 30 } = {},
+  timezone: string,
+  cutoff: DateString | null,
+  { limit = 30 } = {},
 ): Promise<TaskRow[]> {
-  const since = new Date(`${addDays(today, -days)}T00:00:00Z`);
   const rows = await db
     .select(selection)
     .from(tasks)
@@ -91,7 +85,9 @@ export async function getRecentlyDone(
         eq(tasks.userId, userId),
         eq(tasks.status, "done"),
         isNotNull(tasks.completedAt),
-        gte(tasks.completedAt, since),
+        cutoff
+          ? sql`(${tasks.completedAt} at time zone ${timezone})::date >= ${cutoff}::date`
+          : undefined,
       ),
     )
     .orderBy(desc(tasks.completedAt))

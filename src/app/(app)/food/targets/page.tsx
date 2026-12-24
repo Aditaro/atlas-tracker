@@ -20,7 +20,7 @@ export default async function TargetsPage() {
       <ModuleHeader
         module="food"
         title="Targets"
-        back={{ href: "/food", label: "Food" }}
+        back={{ href: "/food/log", label: "Track food" }}
       />
       <p className="mt-1 text-sm text-text-muted">
         Set these against where you are, not against an ideal.

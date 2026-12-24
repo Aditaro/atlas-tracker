@@ -4,12 +4,13 @@
  * logged server-side with its label so it is never silently swallowed.
  */
 import { logError } from "./app-log";
+import { formatLogMessage } from "./app-log-format";
 
 export async function settle<T>(label: string, load: Promise<T>): Promise<T | null> {
   try {
     return await load;
   } catch (error) {
-    console.error(`[section:${label}] failed to load`, error);
+    console.error(`[section:${label}] failed to load`, formatLogMessage(error));
     try {
       void logError(label, error).catch(() => {});
     } catch {

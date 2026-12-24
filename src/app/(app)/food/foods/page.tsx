@@ -25,7 +25,7 @@ export default async function FoodsPage({
         <ModuleHeader
           module="food"
           title="My foods"
-          back={{ href: "/food", label: "Food" }}
+          back={{ href: "/food/log", label: "Track food" }}
         />
         <Link
           href="/food/new"

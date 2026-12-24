@@ -338,3 +338,9 @@ export function netBalance(
     count: amounts.length,
   };
 }
+
+/** What someone typed as an amount above zero in this currency, or null. */
+export function readAmount(text: string, currency: string): number | null {
+  const minor = parseMoneyOrNull(text, { decimals: decimalsForCurrency(currency) });
+  return minor !== null && minor > 0 ? minor : null;
+}

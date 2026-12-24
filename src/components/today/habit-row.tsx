@@ -6,32 +6,7 @@ import { Check, Moon, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { INPUT_CLASS } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
-import { amountDone } from "@/lib/habits-shared";
-
-export type HabitRowData = {
-  id: string;
-  name: string;
-  /** 0..1. Binary habits are 0 or 1; measured ones fill proportionally. */
-  progress: number;
-  /** What today's value must reach to count. 1 for a plain check-off. */
-  targetValue: number;
-  currentStreak: number;
-  longestStreak: number;
-  /** "day" for daily habits, "week" for N-times-per-week ones. */
-  streakUnit: "day" | "week";
-  /** "steps", "pages". Null for a plain yes or no. */
-  unit: string | null;
-  /** Today's amount so far. */
-  value: number;
-  /** Let off today: not done, and not missed either. */
-  resting: boolean;
-  /**
-   * For N-times-per-week habits: how the current week is going. A weekly
-   * quota habit can be logged today and still have a zero streak — no week has
-   * been completed yet — so the quota is the number worth showing.
-   */
-  weekProgress?: { done: number; target: number };
-};
+import { amountDone, type HabitRowData } from "@/lib/habits-shared";
 
 /**
  * Streaks are framed against your own best, never against an ideal — "3 from
@@ -88,7 +63,7 @@ export function HabitRow({ data, onSave, onRest }: { data: HabitRowData; onSave?
   const line = data.resting ? ["Resting today"] : [
     measured ? `${amountDone(value, target, unit)}${value > 0 && !done ? ` · ${Math.floor(data.progress * 100)}%` : ""}` : null,
     // Two parts at most: a third is cut off on a phone.
-    data.weekProgress ? `${data.weekProgress.done} of ${data.weekProgress.target} this week` : value > 0 && measured && !done ? null : streakLine(data),
+    data.weekProgress ? `${data.weekProgress.done} of ${data.weekProgress.target} this week${!done && !measured && data.cue ? ` · ${data.cue}` : ""}` : value > 0 && measured && !done ? null : !done && data.cue ? data.cue : streakLine(data),
   ];
 
   return (
@@ -102,7 +77,7 @@ export function HabitRow({ data, onSave, onRest }: { data: HabitRowData; onSave?
         >
           <Ring progress={data.progress} done={done} resting={data.resting} />
           <span className="min-w-0 flex-1">
-            <span className={cn("block truncate text-sm font-medium", done ? "text-text-muted line-through" : data.resting ? "text-text-muted" : "text-text")}>{data.name}</span>
+            <span className={cn("block truncate text-sm font-medium", done ? "text-text-muted" : data.resting ? "text-text-muted" : "text-text")}><span className="cut" data-done={done}>{data.name}</span></span>
             <span className="block truncate text-xs text-text-muted">{line.filter(Boolean).join(" · ")}</span>
           </span>
           {data.currentStreak > 0 ? (

@@ -22,5 +22,6 @@ describe("media", () => {
     expect(withStatusDates({ finishedOn: "2026-04-01" }, { startedOn: "2026-05-01", finishedOn: null }, today).finishedOn).toBe("2026-04-01");
     // A stamped finish is still clamped to a future-dated start.
     expect(withStatusDates({ status: "completed", startedOn: "2027-01-01" }, none, today)).toMatchObject({ finishedOn: "2027-01-01" });
+    expect(withStatusDates({ status: "completed", startedOn: null, finishedOn: null }, { status: "completed", ...none }, today)).toEqual({ status: "completed", startedOn: null, finishedOn: null });
   });
 });

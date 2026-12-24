@@ -40,6 +40,11 @@ describe("cadenceProgress", () => {
     expect(result.pct).toBeCloseTo(2 / 3);
   });
 
+  it("does not count a part-done habit log", () => {
+    const result = cadenceProgress({ cadence: "weekly", target: 3, aggregation: "count", today, points: [{ date: "2026-12-14", value: 5, done: false }, { date: "2026-12-15", value: 10, done: true }] });
+    expect(result.current).toBe(1);
+  });
+
   it("sums values and clamps pct at 1 once the target is exceeded", () => {
     const result = cadenceProgress({
       cadence: "weekly", target: 30, aggregation: "sum", today,

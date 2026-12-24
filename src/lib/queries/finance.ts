@@ -112,6 +112,12 @@ export async function getCategories(
     .orderBy(asc(categories.kind), asc(categories.sort), asc(categories.name));
 }
 
+/** Categories in use, by name, for a picker. */
+export async function getCategoryChoices(userId: string): Promise<Pick<CategoryRow, "id" | "name" | "kind">[]> {
+  return db.select({ id: categories.id, name: categories.name, kind: categories.kind }).from(categories)
+    .where(and(eq(categories.userId, userId), eq(categories.archived, false))).orderBy(asc(categories.name));
+}
+
 const selection = {
   id: transactions.id,
   date: transactions.date,
@@ -253,6 +259,8 @@ export type MonthView = {
   accounts: AccountBalance<AccountRow>[];
   netWorthMinor: number;
   summary: PeriodSummary;
+  /** The part of the spending that went on a credit card. Positive. */
+  onCardMinor: number;
   /** Same shape for the month before, for the "vs last month" line. */
   previous: PeriodSummary;
   change: { deltaMinor: number; changeRatio: number } | null;
@@ -323,8 +331,11 @@ export async function getMonthView(
   const summary = summarise(thisMonth as SummaryTransaction[]);
   const previous = summarise(lastMonth as SummaryTransaction[]);
 
+  const cards = new Set(accountRows.filter((a) => a.type === "credit_card").map((a) => a.id));
+
   return {
     month,
+    onCardMinor: -summarise(thisMonth.filter((t) => cards.has(t.accountId)) as SummaryTransaction[]).spendMinor,
     accounts: balances,
     netWorthMinor: netWorth(balances),
     summary,
@@ -341,9 +352,9 @@ export async function getMonthView(
 }
 
 /** The tags you use on money, most used first. */
-export async function getMoneyTags(userId: string): Promise<string[]> {
+export async function getMoneyTags(userId: string, since?: DateString): Promise<string[]> {
   const tag = sql<string>`unnest(${transactions.tags})`;
-  const rows = await db.select({ tag, uses: sql<number>`count(*)::int` }).from(transactions).where(eq(transactions.userId, userId)).groupBy(sql`1`).orderBy(sql`2 desc, 1`).limit(12);
+  const rows = await db.select({ tag, uses: sql<number>`count(*)::int` }).from(transactions).where(and(eq(transactions.userId, userId), since ? gte(transactions.date, since) : undefined)).groupBy(sql`1`).orderBy(sql`2 desc, 1`).limit(12);
   return rows.map((r) => r.tag);
 }
 

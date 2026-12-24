@@ -31,7 +31,7 @@ export async function logError(
     `);
   } catch (failure) {
     try {
-      console.error("[app-log] failed", failure);
+      console.error("[app-log] failed", formatLogMessage(failure));
     } catch {
       // Even a console failure must not reach the caller.
     }

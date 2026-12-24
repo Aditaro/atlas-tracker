@@ -1,11 +1,9 @@
-import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { EditMedia, type MediaRow } from "@/components/media/media-list";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { db } from "@/db";
-import { mediaItems } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
+import { getMediaItem } from "@/lib/queries/media";
 
 export const metadata = { title: "Media" };
 
@@ -13,7 +11,7 @@ export default async function MediaItemPage({ params }: { params: Promise<{ id: 
   const user = await requireUser();
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [item] = await db.select().from(mediaItems).where(and(eq(mediaItems.id, id), eq(mediaItems.userId, user.id)));
+  const item = await getMediaItem(user.id, id);
   if (!item) notFound();
   return (
     <div>

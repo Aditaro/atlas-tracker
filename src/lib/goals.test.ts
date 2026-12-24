@@ -30,6 +30,16 @@ describe("resolveAggregation", () => {
     expect(resolveAggregation("count", [])).toBe(0);
   });
 
+  it("leaves part-done habit logs out of counts and streaks but not sums", () => {
+    const logs: SourcePoint[] = [
+      { date: "2024-03-14", value: 500, done: false },
+      { date: "2024-03-15", value: 10_000, done: true },
+    ];
+    expect(resolveAggregation("count", logs)).toBe(1);
+    expect(resolveAggregation("sum", logs)).toBe(10_500);
+    expect(resolveAggregation("streak", logs, { today: TODAY })).toBe(1);
+  });
+
   it("sums values, defaulting a missing value to 1", () => {
     expect(resolveAggregation("sum", points)).toBe(60);
     expect(resolveAggregation("sum", [{ date: "2024-03-01" }, { date: "2024-03-02" }])).toBe(2);

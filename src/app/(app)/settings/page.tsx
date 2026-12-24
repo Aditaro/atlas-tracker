@@ -68,7 +68,8 @@ export default async function SettingsPage() {
         </Card>
       ) : null}
       {onPhone ? <ResetCard /> : null}
-      <p className="mt-6 text-center text-xs text-text-muted"><a href="/licenses.txt" className="inline-flex min-h-11 items-center px-3 underline">Licences for what Atlas is built with</a></p>
+      <p className="mt-6 text-center text-xs text-text-muted">For your own records. Not medical, nutrition, financial or investment advice.</p>
+      <nav aria-label="Legal" className="flex flex-wrap justify-center text-xs text-text-muted">{[["/privacy", "Privacy"], ["/terms", "Terms of use"], ["/licenses.txt", "Licences"]].map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-11 items-center px-3 underline">{label}</a>)}</nav>
     </div>
   );
 }

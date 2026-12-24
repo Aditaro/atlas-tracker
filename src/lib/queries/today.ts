@@ -1,17 +1,15 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   calendarItems,
   habitLogs,
   habits,
-  insights as insightsTable,
 } from "@/db/schema";
 import {
   CALENDAR_SOURCE_TO_FAMILY,
   FAMILY_ORDER,
-  INSIGHT_KIND_TO_FAMILY,
 } from "@/config/modules";
 import {
   addDays,
@@ -22,8 +20,7 @@ import {
 import { segmentLabel, type SpineDay } from "@/lib/spine";
 import { computeStreaks, weekNeeds, type HabitSchedule } from "@/lib/streaks";
 import { getDaysOff } from "@/lib/queries/rest";
-import type { HabitRowData } from "@/components/today/habit-row";
-import type { Insight } from "@/components/today/insight-card";
+import type { HabitRowData } from "@/lib/habits-shared";
 
 /**
  * Everything the Today dashboard reads.
@@ -179,6 +176,7 @@ export async function getTodayHabits(
     return {
       id: habit.id,
       name: habit.name,
+      cue: habit.description,
       targetValue: target,
       unit: habit.unit,
       value: todaysValue,
@@ -190,28 +188,4 @@ export async function getTodayHabits(
       weekProgress,
     } satisfies HabitRowData;
   });
-}
-
-export async function getInsights(
-  userId: string,
-  limit = 3,
-): Promise<Insight[]> {
-  const rows = await db
-    .select()
-    .from(insightsTable)
-    .where(
-      and(
-        eq(insightsTable.userId, userId),
-        sql`${insightsTable.dismissedAt} is null`,
-      ),
-    )
-    .orderBy(desc(insightsTable.createdAt))
-    .limit(limit);
-
-  return rows.map((row) => ({
-    id: row.id,
-    family: INSIGHT_KIND_TO_FAMILY[row.kind] ?? "mind",
-    title: row.title,
-    body: row.body ?? "",
-  }));
 }

@@ -8,6 +8,9 @@ val keys = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// One version for everything: "1.2.3" in package.json becomes 1.2.3 here, and 10203 for Android to compare.
+val version = Regex("\"version\": \"(\\d+)\\.(\\d+)\\.(\\d+)(-[\\w.-]+)?\"").find(file("../../package.json").readText())!!.groupValues
+
 android {
     namespace = "app.atlas"
     compileSdk = 37
@@ -16,8 +19,8 @@ android {
         applicationId = "app.atlas"
         minSdk = 34
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.4"
+        versionCode = version[1].toInt() * 10_000 + version[2].toInt() * 100 + version[3].toInt()
+        versionName = "${version[1]}.${version[2]}.${version[3]}${version[4]}"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild { ndkBuild { arguments += "APP_STL=c++_shared" } }
     }

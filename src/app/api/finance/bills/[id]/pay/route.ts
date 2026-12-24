@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { billPayments, investmentEntries, recurringBills, transactions } from "@/db/schema";
+import { billPayments, categories, investmentEntries, recurringBills, transactions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { diffDays, isValidDateString } from "@/lib/dates";
 import { dueDates, EARLY_DAYS } from "@/lib/finance/bills";
@@ -44,7 +44,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     await db.transaction(async (tx) => {
       const [paid] = await tx.insert(billPayments).values({ billId: bill.id, dueOn }).onConflictDoNothing().returning({ id: billPayments.id });
       if (!paid) throw new AlreadyDone();
-      await tx.insert(transactions).values({ id: txId, userId: user.id, accountId: bill.accountId, date, amountMinor: bill.kind === "salary" ? amountMinor : -amountMinor, payee: bill.name, categoryId: bill.categoryId, source: "recurring", invested: bill.kind === "sip" });
+      // A subscription with no category counts towards a "Subscriptions" budget, if you keep one.
+      await tx.insert(transactions).values({ id: txId, userId: user.id, accountId: bill.accountId, date, amountMinor: bill.kind === "salary" ? amountMinor : -amountMinor, payee: bill.name, categoryId: bill.categoryId ?? (bill.kind === "subscription" ? sql`(select ${categories.id} from ${categories} where ${categories.userId} = ${user.id} and ${categories.kind} = 'expense' and lower(${categories.name}) = 'subscriptions' limit 1)` : null), source: "recurring", invested: bill.kind === "sip" });
       const entryId = bill.kind === "sip" && bill.investmentId ? newId() : null;
       if (entryId) await tx.insert(investmentEntries).values({ id: entryId, investmentId: bill.investmentId!, date, kind: "contribution", amountMinor });
       await tx.update(billPayments).set({ transactionId: txId, investmentEntryId: entryId }).where(eq(billPayments.id, paid.id));

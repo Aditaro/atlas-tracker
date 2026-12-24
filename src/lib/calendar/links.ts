@@ -41,7 +41,7 @@ export function hrefForItem(
       // The log is one square; the habit is the story.
       return parentId ? `/habits/${parentId}` : "/habits";
     case "food_entry":
-      return "/food";
+      return "/food/log";
     case "metric_point":
       return "/fitness/body";
     case "note":

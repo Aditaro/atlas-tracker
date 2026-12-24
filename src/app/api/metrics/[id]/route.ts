@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { metricSeries } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -17,9 +17,14 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   const parsed = seriesPatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the request" }, { status: 400 });
   const { name, unit, direction, archived } = parsed.data;
+  if (name !== undefined) {
+    const [duplicate] = await db.select({ id: metricSeries.id }).from(metricSeries)
+      .where(and(eq(metricSeries.userId, user.id), eq(metricSeries.key, seriesKey(name)), ne(metricSeries.id, id))).limit(1);
+    if (duplicate) return NextResponse.json({ error: "You already track something with that name" }, { status: 409 });
+  }
   try {
     const rows = await db.update(metricSeries).set({
-      ...(name !== undefined && { name, key: seriesKey(name) }),
+      ...(name !== undefined && { name }),
       ...(unit !== undefined && { unit: unit || null }),
       ...(direction !== undefined && { direction }),
       ...(archived !== undefined && { archived }),

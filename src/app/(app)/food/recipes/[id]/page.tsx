@@ -33,7 +33,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
 
   return (
     <div>
-      <ModuleHeader module="food" title={recipe.name} back={{ href: "/food/recipes", label: "Recipes" }} />
+      <ModuleHeader module="food" title={recipe.name} back={{ href: "/food", label: "Food" }} />
 
       {recipe.tags.length > 0 || facts.length > 0 || recipe.favourite ? (
         <p className="mt-1 text-sm text-text-muted">
@@ -74,7 +74,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
         <Link href={`/food/recipes/${id}/edit`} className={buttonVariants({ variant: "primary" }) + " w-full"}>
           Edit recipe
         </Link>
-        <ActButton url={`/api/food/recipes/${id}`} method="DELETE" ask="Delete this recipe?" goTo="/food/recipes" aria-label={`Delete ${recipe.name}`}>Delete</ActButton>
+        <ActButton url={`/api/food/recipes/${id}`} method="DELETE" ask="Delete this recipe?" goTo="/food" aria-label={`Delete ${recipe.name}`}>Delete</ActButton>
       </div>
     </div>
   );

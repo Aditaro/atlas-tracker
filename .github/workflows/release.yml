@@ -1,0 +1,31 @@
+name: Release
+
+# A version tag drafts its release from CHANGELOG.md. The APK is signed on the maintainer's own computer, because the
+# signing key must never be on GitHub, then attached to the draft before it is published.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: The tag, the version and the changelog agree
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(jq -r .version package.json)" || { echo "package.json is not $version"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Merge to main before tagging"; exit 1; }
+          awk -v v="$version" '/^## /{on = index($0, "## " v " ") == 1; next} on' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md says nothing about $version"; exit 1; }
+      - name: Draft it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in v0.*|*-*) early=--prerelease ;; *) early= ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft $early --verify-tag --title "Atlas ${GITHUB_REF_NAME#v}" --notes-file notes.md

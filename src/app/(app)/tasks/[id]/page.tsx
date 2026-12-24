@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { DeleteTask } from "@/components/tasks/delete-task";
-import { ReopenTask } from "@/components/tasks/reopen-task";
+import { ActButton } from "@/components/ui/act-button";
 import { TaskForm } from "@/components/tasks/task-form";
 import { Card } from "@/components/ui/card";
 import { RemindMe } from "@/components/reminders/remind-me";
@@ -49,7 +48,8 @@ export default async function TaskPage({
               your list.
             </p>
           ) : null}
-          <ReopenTask id={task.id} />
+          {/* The XP goes back with it, or ticking and unticking would earn it forever. */}
+          <div className="mt-3"><ActButton url={`/api/tasks/${task.id}/complete?undo=1`} method="POST" variant="surface">Put it back</ActButton></div>
         </Card>
       ) : (
         <TaskForm
@@ -68,7 +68,7 @@ export default async function TaskPage({
       )}
 
       {!done && task.scheduledFor ? <Card className="mt-4 py-2"><RemindMe kind="task" targetId={task.id} name={task.title} reminders={reminders} /></Card> : null}
-      <DeleteTask id={task.id} repeats={Boolean(task.recurrenceRule)} />
+      <div className="mt-6"><ActButton url={`/api/tasks/${task.id}`} method="DELETE" goTo="/tasks" ask={task.recurrenceRule ? "Delete this and stop it repeating? Future instances go with it." : "Delete this task?"}>Delete</ActButton></div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RankIcon } from "@/components/levels/rank-icon";
 import { Quote } from "@/components/ui/quote";
 import type { Mood } from "@/lib/lines";
 import type { LoggingStreak } from "@/lib/queries/home";
@@ -31,18 +32,18 @@ export function HomeHeader({ greeting, date, streak, level, mood, seed }: { gree
           </ol>
         </div>
       ) : null}
-      <p className="mt-3 text-xs text-text-muted">
+      <p className="mt-2 text-xs text-text-muted">
         {
           streak ? (today?.logged ? (streak.current >= streak.best && streak.current > 1 ? "Your best run yet" : `Best run ${streak.best} day${streak.best === 1 ? "" : "s"}`) : streak.current ? "Log anything today to carry it on" : "Log anything to start a run") : null
         }
       </p>
       {level ? (
-        <Link href="/levels" className="press mt-2 inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-text-secondary hover:text-text">
-          <span className="font-medium text-accent">Level {level.level}, {level.title}</span>
+        <Link href="/levels" className="press inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-text-secondary hover:text-text">
+          <span className="flex items-center gap-1.5 font-medium text-accent"><RankIcon level={level.level} className="size-4" />Level {level.level}, {level.title}</span>
           <span className="text-xs text-text-muted">{level.left} XP to go{level.freeDays ? ` · ${level.freeDays} free day${level.freeDays === 1 ? "" : "s"}` : ""}</span>
         </Link>
       ) : null}
-      <Quote mood={mood} seed={seed} className="mt-3" />
+      <Quote mood={mood} seed={seed} className="mt-1" />
     </header>
   );
 }

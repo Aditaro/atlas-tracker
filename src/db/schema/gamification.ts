@@ -20,6 +20,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { lifeAreaEnum } from "./habits";
 import { createdAt, pk, updatedAt, users } from "./shared";
 
 /** What earned the XP. Events, not entities — hence its own enum. */
@@ -35,7 +36,7 @@ export const xpSourceTypeEnum = pgEnum("xp_source_type", [
   "manual",
 ]);
 
-/** Append-only ledger. Never UPDATE a row here; write a compensating one. */
+/** Append-only awards. A missing area may be filled in before its habit is deleted. */
 export const xpEvents = pgTable(
   "xp_events",
   {
@@ -50,6 +51,8 @@ export const xpEvents = pgTable(
      * intentionally does NOT rewrite history; award a negative event instead.
      */
     sourceId: uuid(),
+    /** Kept with habit awards so deleting the habit cannot move its XP. */
+    area: lifeAreaEnum(),
     amount: integer().notNull(),
     reason: text(),
     createdAt: createdAt(),

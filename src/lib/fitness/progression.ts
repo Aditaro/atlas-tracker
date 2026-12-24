@@ -25,39 +25,12 @@ import {
 
 /* ------------------------------------------------------------- policies */
 
-export const POLICIES: ProgressionPolicy[] = [
-  "off",
-  "linear",
-  "greyskull",
-  "double",
-  "time",
-];
-
 /** Which policies can sensibly drive which logging mode. */
 export const POLICIES_FOR: Record<SetMode, ProgressionPolicy[]> = {
   reps: ["off", "linear", "greyskull", "double"],
   time: ["off", "time"],
   // Pace and distance are goals, not a load to add to. Nothing to automate.
   cardio: ["off"],
-};
-
-export const POLICY_NAME: Record<ProgressionPolicy, string> = {
-  off: "No automatic progression",
-  linear: "Linear progression",
-  greyskull: "Greyskull LP",
-  double: "Double progression",
-  time: "Add time",
-};
-
-export const POLICY_DESC: Record<ProgressionPolicy, string> = {
-  off: "Targets stay where you set them.",
-  linear:
-    "Hit every rep in every set and the weight goes up. Repeated misses trigger a deload.",
-  greyskull:
-    "Two straight sets plus a final set taken to failure. Beat the target on that set and the weight goes up — double if you double the reps. One failure resets 10%.",
-  double:
-    "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.",
-  time: "Hold every set for the full duration and the target goes up.",
 };
 
 /**

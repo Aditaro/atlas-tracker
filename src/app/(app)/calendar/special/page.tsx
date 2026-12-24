@@ -1,20 +1,17 @@
-import { eq } from "drizzle-orm";
 import { AddSpecialDay, DeleteSpecialDay } from "@/components/calendar/special-days-form";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { specialDays } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { shortDate } from "@/lib/dates";
+import { getSpecialDays } from "@/lib/queries/calendar";
 import { userToday } from "@/lib/queries/today";
-import { upcoming } from "@/lib/special-days";
 
 export const metadata = { title: "Birthdays & anniversaries" };
 
 export default async function SpecialDaysPage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const rows = (await db.select().from(specialDays).where(eq(specialDays.userId, user.id))).map((r) => ({ ...r, ...upcoming(r, today) })).sort((a, b) => a.inDays - b.inDays);
+  const rows = await getSpecialDays(user.id, today);
   return (
     <div>
       <ModuleHeader module="events" title="Birthdays & anniversaries" back={{ href: "/calendar", label: "Calendar" }} />

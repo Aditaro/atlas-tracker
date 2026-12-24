@@ -12,7 +12,7 @@ describe("hrefForItem", () => {
       note: "/notes",
       challenge_day: "/challenges",
       metric_point: "/fitness/body",
-      food_entry: "/food",
+      food_entry: "/food/log",
       study_session: "/study/item-1",
     };
 

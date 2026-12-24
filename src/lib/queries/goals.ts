@@ -151,7 +151,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
     const points = allPoints;
     const inWindow = (list: SourcePoint[]) => (goal.startsOn ? list.filter((point) => point.date >= goal.startsOn!) : list);
     const breakdown = keys.length > 1
-      ? keys.map((k) => { const mine = inWindow(pointGroups.get(k) ?? []); return { label: labelBySource.get(k)!.label, value: link.aggregation === "count" ? mine.length : mine.reduce((sum, point) => sum + (typeof point.value === "number" ? point.value : 1), 0) }; })
+      ? keys.map((k) => { const mine = inWindow(pointGroups.get(k) ?? []); return { label: labelBySource.get(k)!.label, value: link.aggregation === "count" ? mine.filter((point) => point.done !== false).length : mine.reduce((sum, point) => sum + (typeof point.value === "number" ? point.value : 1), 0) }; })
       : [];
     // Counts and sums describe activity during the goal's own window. Latest
     // values and balances need their prior history to describe today's state.
@@ -159,7 +159,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
       ? points.filter((point) => point.date >= goal.startsOn!)
       : points;
     return {
-      ...base, cadence, unit: goal.unit ?? source.unit, breakdown,
+      ...base, cadence, unit: goal.unit ?? (link.sourceType === "hobby" ? (link.aggregation === "count" ? "sessions" : "hours") : source.unit), breakdown,
       source: { type: link.sourceType, label: keys.length > 1 ? keys.map((k) => labelBySource.get(k)!.label).join(" + ") : source.label, aggregation: link.aggregation },
       progress: computeGoalProgressFromPoints({ targetValue: goal.targetValue ?? 0, direction: goal.direction, startsOn: goal.startsOn ?? undefined, dueOn: goal.dueOn ?? undefined, status: goal.status }, link.aggregation, relevant, { today, openingValue: link.sourceType === "account" ? openingByAccount.get(link.sourceId) : undefined }),
     } satisfies GoalSummary;

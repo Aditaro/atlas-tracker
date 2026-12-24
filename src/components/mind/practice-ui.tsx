@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS as INPUT, useAct } from "@/components/ui/form";
+import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
+import { useAct } from "@/components/ui/use-act";
 import { newId } from "@/lib/ids";
 
 export function AddProblem({ today, topics }: { today: string; topics: string[] }) {

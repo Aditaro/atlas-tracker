@@ -8,6 +8,12 @@ import { planWishes, type WishPlan } from "@/lib/finance/wishes";
 
 export type WishRow = { id: string; name: string; priceMinor: number; savedMinor: number; wantBy: DateString | null; categoryId: string | null; note: string | null } & WishPlan;
 
+/** What goes towards the wish list each month. */
+export async function getWishMonthly(userId: string): Promise<number | null> {
+  const [row] = await db.select({ monthly: userPreferences.wishMonthlyMinor }).from(userPreferences).where(eq(userPreferences.userId, userId)).limit(1);
+  return row?.monthly ?? null;
+}
+
 /** The list in the order it is being saved for, each with when it can be bought, and what has been bought already. */
 export async function getWishes(userId: string, today: DateString) {
   const [rows, [preferences]] = await Promise.all([

@@ -1,4 +1,4 @@
-/** Unsaved text kept on this device, so closing the app mid-sentence loses nothing. Signing out clears it. */
+/** Unsaved text kept on this device, so closing the app mid-sentence loses nothing. Kept per person (see useDraft), until it is saved or discarded. */
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type Draft<T> = { id: string; values: T; /** What the form held before editing. */ base: string };
 

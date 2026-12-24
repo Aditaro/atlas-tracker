@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { and, desc, eq, getTableColumns } from "drizzle-orm";
 import { Recorder, VoiceItem } from "@/components/media-files/voice-forms";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { notes, voiceNotes } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { getVoiceNotes } from "@/lib/queries/media-files";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Voice notes" };
@@ -13,9 +11,7 @@ export const metadata = { title: "Voice notes" };
 export default async function VoicePage({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
   const user = await requireUser();
   const { tag } = await searchParams;
-  const all = await db.select({ ...getTableColumns(voiceNotes), promotedNoteId: notes.id }).from(voiceNotes)
-    .leftJoin(notes, and(eq(notes.id, voiceNotes.promotedNoteId), eq(notes.archived, false))) // a deleted entry no longer counts
-    .where(eq(voiceNotes.userId, user.id)).orderBy(desc(voiceNotes.createdAt));
+  const all = await getVoiceNotes(user.id);
   const tags = [...new Set(all.flatMap((n) => n.tags))].sort();
   const shown = tag ? all.filter((n) => n.tags.includes(tag)) : all;
   return (

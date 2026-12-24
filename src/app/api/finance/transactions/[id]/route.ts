@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { billPayments, investmentEntries, transactions } from "@/db/schema";
+import { billPayments, investmentEntries, investments, transactions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import {
@@ -11,6 +11,10 @@ import {
 } from "@/lib/finance/shared";
 import { transferLegsByDirection } from "@/lib/finance/transfer";
 import { ownedAccountIds, ownsCategory } from "@/lib/queries/finance";
+
+/** The contribution saved with a logged investment: it has the transaction's own id, and must be this person's. */
+const loggedWith = (id: string, userId: string) =>
+  and(eq(investmentEntries.id, id), inArray(investmentEntries.investmentId, db.select({ id: investments.id }).from(investments).where(eq(investments.userId, userId))));
 
 /**
  * Correct a transaction.
@@ -176,7 +180,9 @@ export async function PATCH(
   const row = await db.transaction(async (tx) => {
     // A SIP's contribution is the same money: correct one and the other follows.
     const [mark] = await tx.select({ entryId: billPayments.investmentEntryId }).from(billPayments).where(eq(billPayments.transactionId, id));
-    if (mark?.entryId) await tx.update(investmentEntries).set({ amountMinor: magnitude, ...(patch.date ? { date: patch.date } : {}) }).where(eq(investmentEntries.id, mark.entryId));
+    const contribution = { amountMinor: magnitude, ...(patch.date ? { date: patch.date } : {}) };
+    if (mark?.entryId) await tx.update(investmentEntries).set(contribution).where(eq(investmentEntries.id, mark.entryId));
+    else if (existing.invested) await tx.update(investmentEntries).set(contribution).where(loggedWith(id, user.id));
     const [saved] = await tx
     .update(transactions)
     .set({
@@ -249,6 +255,7 @@ export async function DELETE(
     // "Got it" and "Mark invested" created more than this row: take the mark and the contribution back too.
     const marks = await tx.delete(billPayments).where(eq(billPayments.transactionId, id)).returning({ entryId: billPayments.investmentEntryId });
     for (const { entryId } of marks) if (entryId) await tx.delete(investmentEntries).where(eq(investmentEntries.id, entryId));
+    await tx.delete(investmentEntries).where(loggedWith(id, user.id));
     return tx
       .delete(transactions)
       .where(

@@ -856,7 +856,8 @@ export async function getRoutines(userId: string): Promise<RoutineSummary[]> {
       id: routines.id,
       name: routines.name,
       notes: routines.notes,
-      exerciseCount: sql<number>`count(${routineExercises.id})::int`,
+      // Written as text, it is a line each; older ones have rows.
+      exerciseCount: sql<number>`coalesce(nullif(cardinality(array_remove(string_to_array(${routines.notes}, chr(10)), '')), 0), count(${routineExercises.id}))::int`,
     })
     .from(routines)
     .leftJoin(routineExercises, eq(routineExercises.routineId, routines.id))

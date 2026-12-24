@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
+import { useExercisePicker } from "@/components/fitness/use-exercise-picker";
 import { Button } from "@/components/ui/button";
 import type { ExerciseRow } from "@/lib/queries/fitness";
 
@@ -23,34 +23,7 @@ export function ExercisePicker({
   onPick: (exercise: ExerciseRow) => void;
   busy?: boolean;
 }) {
-  const [search, setSearch] = useState("");
-  const [rows, setRows] = useState<ExerciseRow[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    // Debounced: typing "bench" should be one request, not five.
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const response = await fetch(
-          `/api/fitness/exercises?search=${encodeURIComponent(search)}`,
-          { signal: controller.signal },
-        );
-        if (response.ok) setRows(await response.json());
-      } catch {
-        // Aborted or offline — keep whatever is on screen.
-      } finally {
-        setLoading(false);
-      }
-    }, 250);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [search, open]);
+  const { search, setSearch, rows, loading } = useExercisePicker(open);
 
   if (!open) return null;
 

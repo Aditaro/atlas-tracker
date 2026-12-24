@@ -1,13 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useTransactionForm, type TransactionFormValues } from "@/components/finance/use-transaction-form";
 import type { AccountRow, CategoryRow } from "@/lib/queries/finance";
-import { newId } from "@/lib/ids";
-import { decimalsForCurrency, formatMoney, parseMoney } from "@/lib/money";
-import { parseTags } from "@/lib/voice-shared";
+import { formatMoney } from "@/lib/money";
+import { FormError } from "@/components/ui/form";
 
 /**
  * One form for recording and correcting money moving.
@@ -15,26 +15,9 @@ import { parseTags } from "@/lib/voice-shared";
  * The amount is the hero, because that is the field you came to fill in. It
  * accepts what a person actually types — "1,234.56", "₹1234", "1234." — and is
  * parsed by `money.ts` on the digit string, never through a float.
- *
- * The id is generated here and sent with the request, so a retry or a queued
- * write replayed later lands on the same row rather than recording the same
- * expense twice. Same contract as HabitForm and FoodForm.
  */
 
-export type TransactionFormValues = {
-  id?: string;
-  kind: "expense" | "income" | "transfer";
-  date: string;
-  /** What the user typed, not a number — see NumberField in FoodForm. */
-  amount: string;
-  accountId: string;
-  toAccountId?: string;
-  payee: string;
-  categoryId: string | null;
-  note: string;
-  /** As typed: "food, office". */
-  tags: string;
-};
+export type { TransactionFormValues };
 
 const KIND_TABS = [
   { key: "expense", label: "Spent" },
@@ -62,51 +45,8 @@ export function TransactionForm({
   lockedKind?: boolean;
 }) {
   const router = useRouter();
-  const editing = Boolean(initial?.id);
-  const decimals = decimalsForCurrency(currency);
-
-  const [values, setValues] = useState<TransactionFormValues>({
-    kind: initial?.kind ?? "expense",
-    date: initial?.date ?? today,
-    amount: initial?.amount ?? "",
-    accountId: initial?.accountId ?? accounts[0]?.id ?? "",
-    toAccountId: initial?.toAccountId ?? accounts[1]?.id ?? "",
-    payee: initial?.payee ?? "",
-    categoryId: initial?.categoryId ?? null,
-    note: initial?.note ?? "",
-    tags: initial?.tags ?? "",
-  });
-  const [id] = useState(() => initial?.id ?? newId());
-  /*
-   * A transfer is two rows, so a replay needs BOTH ids to be stable. Minting
-   * the second one server-side made a retried transfer insert a fresh second
-   * leg under a new group, and told the user the write had failed on a write
-   * that had succeeded.
-   */
-  const [toId] = useState(() => newId());
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  const set = <K extends keyof TransactionFormValues>(
-    key: K,
-    value: TransactionFormValues[K],
-  ) => setValues((current) => ({ ...current, [key]: value }));
-
-  const parsed = useMemo(
-    () => parseMoney(values.amount, { decimals }),
-    [values.amount, decimals],
-  );
-  const amountMinor = parsed.ok ? parsed.minor : null;
-
-  // Categories are per direction: "Salary" has no business appearing when you
-  // are recording what you spent.
-  const relevantCategories = useMemo(
-    () =>
-      categories.filter(
-        (c) => !c.archived && c.kind === (values.kind === "income" ? "income" : "expense"),
-      ),
-    [categories, values.kind],
-  );
+  const { editing, values, set, pickKind, amountMinor, relevantCategories, isTransfer, sameAccount, chosenTags, toggleTag, error, pending, onSubmit } =
+    useTransactionForm({ accounts, categories, today, currency, initial });
 
   /*
    * A wall of thirty chips is a wall you scroll past, so only the ones you
@@ -126,89 +66,7 @@ export function TransactionForm({
     : relevantCategories.slice(0, VISIBLE_CATEGORIES);
   const hiddenCount = relevantCategories.length - shownCategories.length;
 
-  const isTransfer = values.kind === "transfer";
-  const chosenTags = parseTags(values.tags);
   const canTransfer = accounts.length >= 2;
-  const sameAccount = isTransfer && values.accountId === values.toAccountId;
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!amountMinor) {
-      setError("Enter an amount");
-      return;
-    }
-    if (sameAccount) {
-      setError("Pick two different accounts");
-      return;
-    }
-
-    setPending(true);
-    setError(null);
-
-    const body = editing
-      ? isTransfer
-        ? {
-            date: values.date,
-            amountMinor,
-            // By role, not "the leg you happened to open" — a leg has no
-            // inherent from-ness, and an edit that only knew about one of them
-            // could put both on the same account.
-            fromAccountId: values.accountId,
-            toAccountId: values.toAccountId,
-            note: values.note.trim() || null,
-          }
-        : {
-            date: values.date,
-            amountMinor,
-            direction: values.kind,
-            accountId: values.accountId,
-            payee: values.payee.trim() || null,
-            categoryId: values.categoryId,
-            note: values.note.trim() || null,
-            tags: values.tags,
-          }
-      : isTransfer
-        ? {
-            id,
-            toId,
-            kind: "transfer" as const,
-            date: values.date,
-            amountMinor,
-            fromAccountId: values.accountId,
-            toAccountId: values.toAccountId,
-            note: values.note.trim() || null,
-          }
-        : {
-            id,
-            kind: values.kind,
-            date: values.date,
-            amountMinor,
-            accountId: values.accountId,
-            payee: values.payee.trim() || null,
-            categoryId: values.categoryId,
-            note: values.note.trim() || null,
-            tags: values.tags,
-          };
-
-    const response = await fetch(
-      editing ? `/api/finance/transactions/${id}` : "/api/finance/transactions",
-      {
-        method: editing ? "PATCH" : "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      },
-    ).catch(() => null);
-
-    if (response?.ok) {
-      router.push(`/finance?month=${values.date.slice(0, 7)}`);
-      router.refresh();
-      return;
-    }
-
-    const payload = await response?.json().catch(() => null);
-    setError(payload?.error ?? "That didn't save. Check your connection.");
-    setPending(false);
-  }
 
   if (accounts.length === 0) {
     return (
@@ -243,16 +101,7 @@ export function TransactionForm({
               role="tab"
               aria-selected={values.kind === tab.key}
               disabled={tab.key === "transfer" && !canTransfer}
-              onClick={() =>
-                setValues((current) =>
-                  current.kind === tab.key
-                    ? current
-                    : // "Groceries" has no business surviving a switch to
-                      // Received — the chip stops being shown, but the id
-                      // would still be in the body.
-                      { ...current, kind: tab.key, categoryId: null },
-                )
-              }
+              onClick={() => pickKind(tab.key)}
               className={
                 values.kind === tab.key
                   ? "h-9 rounded-md bg-surface text-sm font-medium text-text"
@@ -405,10 +254,9 @@ export function TransactionForm({
             </label>
             {tagIdeas.length ? (
               <div role="group" aria-label="Tags you use" className="mt-2 flex flex-wrap gap-1.5">
-                {tagIdeas.map((tag) => {
-                  const on = chosenTags.includes(tag);
-                  return <CategoryChip key={tag} selected={on} label={tag} onClick={() => set("tags", (on ? chosenTags.filter((t) => t !== tag) : [...chosenTags, tag]).join(", "))} />;
-                })}
+                {tagIdeas.map((tag) => (
+                  <CategoryChip key={tag} selected={chosenTags.includes(tag)} label={tag} onClick={() => toggleTag(tag)} />
+                ))}
               </div>
             ) : null}
           </div>
@@ -448,11 +296,7 @@ export function TransactionForm({
         </Card>
       ) : null}
 
-      {error ? (
-        <p role="alert" className="text-sm text-critical">
-          {error}
-        </p>
-      ) : null}
+      <FormError error={error} />
 
       <div className="flex gap-2">
         <Button

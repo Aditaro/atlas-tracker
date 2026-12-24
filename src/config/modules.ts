@@ -1,6 +1,7 @@
 import {
   Activity,
   Apple,
+  Archive,
   BarChart3,
   BookOpen,
   CalendarDays,
@@ -141,6 +142,7 @@ export const MODULES: Record<ModuleKey, ModuleDef> = {
     icon: Apple,
     href: "/food",
     emptyAction: "Add your first food",
+    addHref: "/food/log",
   },
   finance: {
     key: "finance",
@@ -224,6 +226,7 @@ export const LENSES: LensDef[] = [
   { key: "goals", label: "Goals", icon: Flag, href: "/goals" },
   { key: "challenges", label: "Challenges", icon: Flame, href: "/challenges" },
   { key: "levels", label: "Levels", icon: Shield, href: "/levels" },
+  { key: "storage", label: "Storage", icon: Archive, href: "/storage" },
 ];
 
 /**
@@ -261,17 +264,4 @@ export const CALENDAR_SOURCE_TO_FAMILY: Record<string, FamilyKey> = {
   note: "mind",
   study_session: "mind",
   event: "life",
-};
-
-/** `insights.kind` → family, for the accent on an insight card. */
-export const INSIGHT_KIND_TO_FAMILY: Record<string, FamilyKey> = {
-  finance: "money",
-  habits: "habits",
-  fitness: "body",
-  tasks: "tasks",
-  notes: "mind",
-  goals: "habits",
-  challenges: "habits",
-  metrics: "body",
-  cross_module: "mind",
 };

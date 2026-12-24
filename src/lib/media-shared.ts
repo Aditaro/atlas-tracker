@@ -2,6 +2,9 @@ import { z } from "zod";
 import { isValidDateString, type DateString } from "@/lib/dates";
 
 export const MEDIA_KINDS = ["anime", "movie", "show", "manga", "book", "game", "other"] as const;
+export const KIND_LABEL: Record<(typeof MEDIA_KINDS)[number], string> = {
+  anime: "Anime", movie: "Films", show: "Shows", manga: "Manga", book: "Books", game: "Games", other: "Other",
+};
 export const MEDIA_STATUSES = ["in_progress", "planned", "completed", "paused", "dropped"] as const;
 export const STATUS_LABEL: Record<(typeof MEDIA_STATUSES)[number], string> = {
   planned: "Planned", in_progress: "In progress", completed: "Completed", paused: "Paused", dropped: "Dropped",
@@ -47,14 +50,15 @@ export const mediaPatchSchema = z
  */
 export function withStatusDates<T extends { status?: string; startedOn?: DateString | null; finishedOn?: DateString | null }>(
   patch: T,
-  existing: { startedOn: DateString | null; finishedOn: DateString | null },
+  existing: { status?: string; startedOn: DateString | null; finishedOn: DateString | null },
   today: DateString,
 ): T {
   const out = { ...patch };
+  const changed = existing.status === undefined || patch.status !== existing.status;
   const started = patch.startedOn !== undefined ? patch.startedOn : existing.startedOn;
-  if ((patch.status === "in_progress" || patch.status === "completed") && !started) out.startedOn = today;
+  if (changed && (patch.status === "in_progress" || patch.status === "completed") && !started) out.startedOn = today;
   const finished = patch.finishedOn !== undefined ? patch.finishedOn : existing.finishedOn;
-  if (patch.status === "completed" && !finished) out.finishedOn = today;
+  if (changed && patch.status === "completed" && !finished) out.finishedOn = today;
   // Stamping must not create finished < started (e.g. a future-dated start). An explicit
   // finishedOn is left alone so the route can reject it instead of saving a different date.
   if (patch.finishedOn === undefined && out.startedOn && out.finishedOn && out.finishedOn < out.startedOn) out.finishedOn = out.startedOn;

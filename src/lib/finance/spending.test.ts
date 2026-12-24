@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupSpending, monthlySpending, pieSlices, spendRange, type Spend } from "./spending";
+import { groupSpending, monthlySpending, pieSlices, spendRange, spendSince, type Spend } from "./spending";
 
 const spend = (over: Partial<Spend>): Spend => ({ id: "x", date: "2026-12-05", amountMinor: 100, categoryId: null, categoryName: null, payee: null, tags: [], ...over });
 
@@ -11,6 +11,7 @@ describe("spending", () => {
     expect(spendRange("3m", "2026-01-15").from).toBe("2025-11-01");
     expect(spendRange("12m", "2026-12-24").from).toBe("2026-01-01");
     expect(spendRange("all", "2026-12-24").from).toBeNull();
+    expect(["2026-08", "12m", "all"].map((w) => spendSince(spendRange(w, "2026-12-24")))).toEqual(["2026-03-01", "2026-01-01", null]);
   });
   it("groups by category and shop so the parts add up to the whole", () => {
     const rows = [spend({ categoryId: "a", categoryName: "Food", payee: "Swiggy", amountMinor: 300 }), spend({ categoryId: "a", categoryName: "Food", payee: " swiggy", amountMinor: 100 }), spend({ amountMinor: 600 })];

@@ -36,7 +36,7 @@ export type GoalAggregation =
   | "max_weight"
   | "min";
 
-export type SourcePoint = { date: DateString; value?: number };
+export type SourcePoint = { date: DateString; value?: number; /** False for a part-done habit log. */ done?: boolean };
 
 export type GoalInput = {
   targetValue: number;
@@ -104,9 +104,10 @@ export function resolveAggregation(
   options: { openingValue?: number; today?: DateString } = {},
 ): number {
   const values = points.map((p) => (typeof p.value === "number" ? p.value : 1));
+  const completed = points.filter((p) => p.done !== false);
   switch (aggregation) {
     case "count":
-      return points.length;
+      return completed.length;
     case "sum":
       return values.reduce((a, b) => a + b, 0);
     case "balance":
@@ -130,7 +131,7 @@ export function resolveAggregation(
         ? (options.openingValue ?? 0)
         : values.reduce((a, b) => (b < a ? b : a), values[0]);
     case "streak":
-      return currentDailyStreak(points, options.today ?? todayLocal());
+      return currentDailyStreak(completed, options.today ?? todayLocal());
     default: {
       const never: never = aggregation;
       throw new RangeError(`Unknown aggregation: ${String(never)}`);

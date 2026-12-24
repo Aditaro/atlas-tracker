@@ -1,9 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useHabitProgressForm } from "@/components/habits/use-habit-progress-form";
 import { Button } from "@/components/ui/button";
-import { newId } from "@/lib/ids";
 
 /** A precise daily amount for measured habits; server validation remains final. */
 export function HabitProgressForm({
@@ -19,33 +17,7 @@ export function HabitProgressForm({
   targetValue: number;
   unit: string | null;
 }) {
-  const router = useRouter();
-  const [value, setValue] = useState(String(initialValue));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const amount = Number(value);
-    if (!Number.isFinite(amount) || amount < 0 || amount > 100_000) {
-      setError("Enter an amount from 0 to 100,000.");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    const response = await fetch("/api/habits/log", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ habitId, date: today, value: amount, logId: newId() }),
-    }).catch(() => null);
-    setSaving(false);
-    if (!response?.ok) {
-      const body = await response?.json().catch(() => null);
-      setError(body?.error ?? "That amount did not save. Check your connection and try again.");
-      return;
-    }
-    router.refresh();
-  }
+  const { value, setValue, saving, error, submit } = useHabitProgressForm({ habitId, today, initialValue });
 
   return <form onSubmit={submit} className="mt-4 rounded-card border border-border bg-surface p-4">
     <div className="flex items-end gap-2">

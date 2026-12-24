@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS, useAct } from "@/components/ui/form";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { useAct } from "@/components/ui/use-act";
 
 /** One tag for a whole list of purchases, so old spending doesn't need opening one by one. */
 export function TagThese({ ids, ideas }: { ids: string[]; ideas: string[] }) {

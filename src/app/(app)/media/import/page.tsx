@@ -1,19 +1,20 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { ImportAnilist } from "@/components/media/media-list";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { db } from "@/db";
-import { mediaItems } from "@/db/schema";
+import { anilistOn } from "@/lib/anilist";
 import { requireUser } from "@/lib/auth";
+import { getOwnedAnilistIds } from "@/lib/queries/media";
 
 export const metadata = { title: "Import from AniList" };
 
 export default async function Page() {
   const user = await requireUser();
-  const rows = await db.select({ id: mediaItems.anilistId }).from(mediaItems).where(and(eq(mediaItems.userId, user.id), isNotNull(mediaItems.anilistId)));
+  if (!anilistOn()) redirect("/media/new");
+  const owned = await getOwnedAnilistIds(user.id);
   return (
     <div>
       <ModuleHeader module="media" title="Import from AniList" back={{ href: "/media", label: "Media" }} />
-      <ImportAnilist owned={rows.map((r) => r.id!)} />
+      <ImportAnilist owned={owned} />
     </div>
   );
 }

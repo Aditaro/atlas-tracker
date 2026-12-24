@@ -1,23 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
 import { Button } from "@/components/ui/button";
+import { useAct } from "@/components/ui/use-act";
 
 export function ClearLogButton() {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-
-  async function clear() {
-    setPending(true);
-    const response = await fetch("/api/diagnostics", { method: "DELETE" }).catch(() => null);
-    if (response?.ok) router.refresh();
-    setPending(false);
-  }
+  const { act, pending } = useAct();
 
   return (
-    <Button type="button" size="sm" variant="surface" disabled={pending} onClick={clear}>
+    <Button type="button" size="sm" variant="surface" disabled={pending} onClick={() => void act("/api/diagnostics", "DELETE")}>
       {pending ? "Clearing…" : "Clear log"}
     </Button>
   );

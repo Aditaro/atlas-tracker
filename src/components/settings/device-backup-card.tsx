@@ -1,21 +1,19 @@
 "use client";
 
 import { ArchiveRestore } from "lucide-react";
-import { useEffect, useState } from "react";
 import { RestoreBackup } from "@/components/settings/restore-backup";
+import { useDeviceBackups } from "@/components/settings/use-device-backups";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LOCALE } from "@/lib/dates";
 
-type Backup = { name: string; bytes: number };
 const when = (name: string) => {
   const m = name.match(/^atlas-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)/);
   return m ? new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : name;
 };
 
 export function DeviceBackupCard() {
-  const [backups, setBackups] = useState<Backup[] | null>(null);
-  useEffect(() => { fetch("/__device/backups").then((r) => r.json()).then((b) => setBackups(b.backups)).catch(() => setBackups([])); }, []);
+  const backups = useDeviceBackups();
   return (
     <Card className="mt-4 space-y-4">
       <CardHeader title="Backups" icon={ArchiveRestore} />

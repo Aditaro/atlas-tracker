@@ -1,29 +1,11 @@
 "use client";
 
 import { Pause, Play, Plus, SkipForward, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TimerAlertControls } from "@/components/study/timer-alert-controls";
-import { useTimerAlerts } from "@/components/study/use-timer-alerts";
+import { useStudyTimer, type StudyTimerChangeReason, type StudyTimerFinishReason } from "@/components/study/use-study-timer";
 import { cn } from "@/lib/cn";
-import { timerAlertCopy } from "@/lib/study-alerts";
-import {
-  addTimerSeconds,
-  advanceTimer,
-  pauseTimer,
-  resumeTimer,
-  snapshotTimer,
-  type LiveTimer,
-  type TimerPlan,
-  type TimerSnapshot,
-} from "@/lib/study-timer";
-
-export type StudyTimerChangeReason =
-  | "pause"
-  | "resume"
-  | "add-time"
-  | "advance"
-  | "finish";
+import type { LiveTimer, TimerPlan, TimerSnapshot } from "@/lib/study-timer";
 
 export type StudyTimerProps = {
   /** The immutable sequence for this session. It is deliberately not rebuilt by the timer. */
@@ -35,10 +17,8 @@ export type StudyTimerProps = {
   note?: string | null;
   /** Persists a person-initiated change. Ticks never call this callback. */
   onLiveStateChange?: (next: LiveTimer, reason: StudyTimerChangeReason) => void;
-  /** Called when a finite phase reaches zero; Atlas deliberately waits for a person to advance. */
-  onPhaseComplete?: (snapshot: TimerSnapshot) => void;
   /** Lets the session owner store an honest early stop or normal completion. */
-  onFinish?: (snapshot: TimerSnapshot, reason: "completed" | "ended-early") => void;
+  onFinish?: (snapshot: TimerSnapshot, reason: StudyTimerFinishReason) => void;
   /** Keeps local state aligned while a durable transition is being saved. */
   controlsDisabled?: boolean;
   className?: string;
@@ -60,125 +40,24 @@ function phaseDescription(snapshot: TimerSnapshot): string {
   return snapshot.phase.isLongBreak ? "Long break" : "Short break";
 }
 
-function finishLiveState(timer: LiveTimer): LiveTimer {
-  return { ...timer, state: "finished", endsAtMs: null, phaseDurationMs: null, pausedRemainingMs: null };
-}
-
-function liveStatesEqual(left: LiveTimer, right: LiveTimer): boolean {
-  return left.phaseIndex === right.phaseIndex &&
-    left.state === right.state &&
-    left.startedAtMs === right.startedAtMs &&
-    left.endsAtMs === right.endsAtMs &&
-    left.phaseDurationMs === right.phaseDurationMs &&
-    left.elapsedBeforeCurrentMs === right.elapsedBeforeCurrentMs &&
-    left.pausedRemainingMs === right.pausedRemainingMs;
-}
-
-/**
- * The timer is intentionally a small client island. Its clock is derived from
- * `endsAtMs`, so the interval only refreshes the view; it cannot make time
- * drift. The owner receives writes only for deliberate controls, never every
- * second, which keeps phone wake-ups and database traffic low.
- */
+/** The timer is intentionally a small client island; `useStudyTimer` keeps its clock. */
 export function StudyTimer({
   plan,
   initialLiveState,
   intention,
   note,
   onLiveStateChange,
-  onPhaseComplete,
   onFinish,
   controlsDisabled = false,
   className,
 }: StudyTimerProps) {
-  const [liveState, setLiveState] = useState(initialLiveState);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const lastInitialState = useRef(initialLiveState);
-  const announcedCompletion = useRef<string | null>(null);
-  const alertedCompletion = useRef<string | null>(null);
-  const alerts = useTimerAlerts();
-  const snapshot = snapshotTimer(liveState, plan, nowMs);
-  const completedPhaseKey = `${liveState.phaseIndex}:${liveState.endsAtMs}`;
-
-  // Resync after returning from the background. While visible, one update per
-  // second is enough for a seconds display and gentler on a phone battery.
-  useEffect(() => {
-    const refresh = () => setNowMs(Date.now());
-    refresh();
-    const interval = window.setInterval(refresh, 1_000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
-
-  // A server refresh may provide newly saved live state. Do not reset the
-  // local timer merely because its parent re-rendered with the same value.
-  useEffect(() => {
-    if (liveStatesEqual(lastInitialState.current, initialLiveState)) return;
-    lastInitialState.current = initialLiveState;
-    setLiveState(initialLiveState);
-    setNowMs(Date.now());
-  }, [initialLiveState]);
-
-  useEffect(() => {
-    if (!snapshot.shouldAdvance || announcedCompletion.current === completedPhaseKey) return;
-    announcedCompletion.current = completedPhaseKey;
-    onPhaseComplete?.(snapshot);
-  }, [completedPhaseKey, onPhaseComplete, snapshot]);
-
-  useEffect(() => {
-    if (!snapshot.shouldAdvance || alertedCompletion.current === completedPhaseKey) return;
-    alertedCompletion.current = completedPhaseKey;
-    void alerts.notify(
-      timerAlertCopy({
-        kind: snapshot.phase.kind,
-        isLongBreak: snapshot.phase.isLongBreak,
-        hasNextPhase: Boolean(plan.phases[liveState.phaseIndex + 1]),
-      }),
-    );
-  }, [alerts, completedPhaseKey, liveState.phaseIndex, plan.phases, snapshot]);
-
-  function update(next: LiveTimer, reason: StudyTimerChangeReason) {
-    setLiveState(next);
-    setNowMs(Date.now());
-    onLiveStateChange?.(next, reason);
-  }
-
-  function pauseOrResume() {
-    const now = Date.now();
-    update(
-      liveState.state === "running" ? pauseTimer(liveState, now) : resumeTimer(liveState, now),
-      liveState.state === "running" ? "pause" : "resume",
-    );
-  }
-
-  function advance() {
-    const next = advanceTimer(liveState, plan, Date.now());
-    if (next.state === "finished") {
-      setLiveState(next);
-      setNowMs(Date.now());
-      onFinish?.(snapshot, "completed");
-    } else {
-      update(next, "advance");
-    }
-  }
-
-  function endEarly() {
-    const next = finishLiveState(liveState);
-    setLiveState(next);
-    setNowMs(Date.now());
-    onFinish?.(snapshot, "ended-early");
-  }
-
+  const { state, nextPhase, snapshot, alerts, pauseOrResume, advance, endEarly, addFiveMinutes } = useStudyTimer({ plan, initialLiveState, onLiveStateChange, onFinish });
   const isFlow = snapshot.remainingMs === null;
   const displayMilliseconds = isFlow ? snapshot.elapsedMs : (snapshot.remainingMs ?? 0);
   const displayLabel = isFlow ? "Elapsed" : "Remaining";
   const phaseIsComplete = snapshot.shouldAdvance;
-  const isFinished = liveState.state === "finished";
+  const isFinished = state === "finished";
   const progress = snapshot.completionPct ?? 0;
-  const nextPhase = plan.phases[liveState.phaseIndex + 1];
   const canAddTime = !isFlow && !isFinished;
 
   return (
@@ -220,7 +99,7 @@ export function StudyTimer({
             ? "Study session complete."
             : phaseIsComplete
               ? `${phaseDescription(snapshot)} is complete. Choose the next phase when ready.`
-              : `${phaseDescription(snapshot)} ${liveState.state}.`}
+              : `${phaseDescription(snapshot)} ${state}.`}
         </p>
 
         {phaseIsComplete ? (
@@ -241,8 +120,8 @@ export function StudyTimer({
               </Button>
             ) : (
               <Button variant="primary" size="lg" onClick={pauseOrResume} disabled={controlsDisabled} className="w-full">
-                {liveState.state === "running" ? <Pause className="size-4" /> : <Play className="size-4" />}
-                {liveState.state === "running" ? "Pause" : "Resume"}
+                {state === "running" ? <Pause className="size-4" /> : <Play className="size-4" />}
+                {state === "running" ? "Pause" : "Resume"}
               </Button>
             )}
             <Button variant="surface" size="lg" onClick={endEarly} disabled={controlsDisabled} className="border-white/20 bg-white/10 text-white hover:bg-white/15">
@@ -250,7 +129,7 @@ export function StudyTimer({
               End session
             </Button>
             {canAddTime && !phaseIsComplete ? (
-              <Button variant="ghost" size="md" onClick={() => update(addTimerSeconds(liveState, 5 * 60), "add-time")} disabled={controlsDisabled} className="col-span-2 text-[#d9deeb] hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" size="md" onClick={addFiveMinutes} disabled={controlsDisabled} className="col-span-2 text-[#d9deeb] hover:bg-white/10 hover:text-white">
                 <Plus className="size-4" />
                 Add 5 minutes
               </Button>

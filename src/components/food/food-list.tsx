@@ -1,13 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { Pencil, Plus, Search } from "lucide-react";
+import { useFoodList } from "@/components/food/use-food-list";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
-import { newId } from "@/lib/ids";
 import { NUTRIENT_SHORT, scaleFood } from "@/lib/nutrition/macros";
 import { describeFood, describeServing } from "@/lib/nutrition/shared";
 import type { FoodRow } from "@/lib/queries/nutrition";
@@ -30,41 +27,7 @@ export function FoodList({
   /** When true, tapping a food logs it. Otherwise it opens for editing. */
   logging: boolean;
 }) {
-  const router = useRouter();
-  const [search, setSearch] = useState("");
-  const [open, setOpen] = useState<FoodRow | null>(null);
-  const [amount, setAmount] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const log = useMutation({
-    mutationFn: async (vars: { food: FoodRow; amount: number }) => {
-      const response = await fetch("/api/food/entries", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          id: newId(),
-          foodId: vars.food.id,
-          date,
-          amount: vars.amount,
-        }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not log that");
-      return body;
-    },
-    onSuccess: () => {
-      setOpen(null);
-      router.push("/food");
-      router.refresh();
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  const visible = search.trim()
-    ? foods.filter((food) =>
-        describeFood(food).toLowerCase().includes(search.trim().toLowerCase()),
-      )
-    : foods;
+  const { search, setSearch, visible, open, choose, close, amount, setAmount, log, pending, error } = useFoodList({ foods, date, logging });
 
   return (
     <div>
@@ -112,15 +75,7 @@ export function FoodList({
               <div className="flex items-stretch gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!logging) {
-                      router.push(`/food/foods/${food.id}`);
-                      return;
-                    }
-                    setOpen(food);
-                    setAmount(String(food.servingSize));
-                    setError(null);
-                  }}
+                  onClick={() => choose(food)}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-card border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1">
@@ -192,12 +147,12 @@ export function FoodList({
               <Button
                 variant="primary"
                 className="flex-1"
-                disabled={!(Number(amount) > 0) || log.isPending}
-                onClick={() => log.mutate({ food: open, amount: Number(amount) })}
+                disabled={!(Number(amount) > 0) || pending}
+                onClick={() => log({ food: open, amount: Number(amount) })}
               >
-                {log.isPending ? "Logging…" : "Log it"}
+                {pending ? "Logging…" : "Log it"}
               </Button>
-              <Button variant="ghost" onClick={() => setOpen(null)}>
+              <Button variant="ghost" onClick={close}>
                 Cancel
               </Button>
             </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { habits } from "@/db/schema";
+import { habitLogs, habits, xpEvents } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { habitInputSchema } from "@/lib/habits-shared";
 import { isUuid } from "@/lib/ids";
@@ -83,9 +83,15 @@ export async function DELETE(
   const params = new URL(request.url).searchParams;
   if (params.get("forever") === "1") {
     const gone = await db.transaction(async (tx) => {
-      const rows = await tx.delete(habits).where(and(eq(habits.id, id), eq(habits.userId, user.id))).returning({ id: habits.id });
-      if (rows.length) await forgetSource(tx, "habit", id);
-      return rows.length > 0;
+      const [habit] = await tx.select({ area: habits.area }).from(habits).where(and(eq(habits.id, id), eq(habits.userId, user.id)));
+      if (!habit) return false;
+      await tx.update(xpEvents).set({ area: habit.area }).where(and(
+        eq(xpEvents.userId, user.id), eq(xpEvents.sourceType, "habit_log"), isNull(xpEvents.area),
+        inArray(xpEvents.sourceId, tx.select({ id: habitLogs.id }).from(habitLogs).where(eq(habitLogs.habitId, id))),
+      ));
+      await tx.delete(habits).where(and(eq(habits.id, id), eq(habits.userId, user.id)));
+      await forgetSource(tx, "habit", id);
+      return true;
     });
     return gone ? NextResponse.json({ id, deleted: true }) : NextResponse.json({ error: "Habit not found" }, { status: 404 });
   }
