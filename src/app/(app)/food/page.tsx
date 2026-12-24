@@ -34,9 +34,9 @@ export default async function FoodPage({
         </Link>
       </div>
 
-      <div className="mt-6 flex items-center justify-between gap-3">
+      <div className="mt-6 mb-2 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-text-secondary">Your recipes</h2>
-        <Link href="/food/recipes/new" className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">Add a recipe</Link>
+        <Link href="/food/recipes/new" aria-label="Add a recipe" className={buttonVariants({ variant: "surface", size: "sm" })}><Plus className="size-4" aria-hidden />Recipe</Link>
       </div>
 
       {list.length > SEARCH_FROM || filtered ? (

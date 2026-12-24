@@ -6,6 +6,7 @@ import {
   computeGoalProgress,
   computeGoalProgressFromPoints,
   resolveAggregation,
+  reachedOn,
 } from "./goals";
 
 const TODAY = "2024-03-15";
@@ -400,5 +401,21 @@ describe("computeGoalProgressFromPoints", () => {
     // The most recent session was lighter, but the PR still stands.
     expect(progress.current).toBe(92.5);
     expect(progress.pct).toBeCloseTo(0.625);
+  });
+});
+
+describe("reachedOn", () => {
+  const points = [["2026-01-01", 4], ["2026-01-05", 6], ["2026-01-09", 3]].map(([date, value]) => ({ date: date as string, value: value as number }));
+  it("is the day a running total got there, as things stood on `today`", () => {
+    const goal = { targetValue: 10, direction: "increase" as const, status: "active" as const };
+    expect(reachedOn(goal, "sum", points, { today: "2026-02-01" })).toBe("2026-01-05");
+    expect(reachedOn(goal, "sum", points, { today: "2026-01-04" })).toBeNull();
+    expect(reachedOn({ ...goal, targetValue: 99, status: "achieved" }, "sum", points, { today: "2026-02-01" })).toBeNull();
+    expect(reachedOn(goal, "sum", [], { today: "2026-02-01" })).toBeNull();
+  });
+  it("works downwards, and having no readings isn't reaching it", () => {
+    const goal = { targetValue: 3, direction: "decrease" as const, status: "active" as const };
+    expect(reachedOn(goal, "latest", points, { today: "2026-02-01" })).toBe("2026-01-09");
+    expect(reachedOn(goal, "latest", [], { today: "2026-02-01" })).toBeNull();
   });
 });

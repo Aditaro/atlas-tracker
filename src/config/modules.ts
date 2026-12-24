@@ -201,6 +201,9 @@ export const MODULES: Record<ModuleKey, ModuleDef> = {
   },
 };
 
+/** Where a plus beside a module goes. */
+export const addPath = (m: { href: string; addHref?: string }) => m.addHref ?? `${m.href}/new`;
+
 /** Screens grouped under their family, for navigation. */
 export const MODULES_BY_FAMILY: Record<FamilyKey, ModuleDef[]> =
   FAMILY_ORDER.reduce(
@@ -222,7 +225,7 @@ export type LensDef = { key: string; label: string; icon: LucideIcon; href: stri
 export const LENSES: LensDef[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays, href: "/calendar" },
   { key: "stats", label: "Stats", icon: BarChart3, href: "/stats" },
-  { key: "overview", label: "Overview", icon: LayoutDashboard, href: "/overview" },
+  { key: "overview", label: "Summary", icon: LayoutDashboard, href: "/overview" },
   { key: "goals", label: "Goals", icon: Flag, href: "/goals" },
   { key: "challenges", label: "Challenges", icon: Flame, href: "/challenges" },
   { key: "levels", label: "Levels", icon: Shield, href: "/levels" },

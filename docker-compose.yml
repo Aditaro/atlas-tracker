@@ -1,10 +1,7 @@
-# Base stack: Postgres only.
+# On the laptop, `docker compose up -d` starts only the database, and `npm run dev` the app.
+# To keep Atlas running, start both: `docker compose --profile app up -d --build`
 #
-# On the laptop this is all you need — run `docker compose up -d` for the
-# database and `npm run dev` for the app.
-#
-# On a server, layer the app container on top:
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Keep this file at the top: Docker names the volume your data lives in after its folder.
 
 services:
   db:
@@ -26,6 +23,43 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Listens on loopback only. Expose it with `tailscale serve`, which terminates HTTPS with a real
+  # certificate: required for installing it as an app and for the service worker on Android.
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: atlas-app
+    profiles: [app]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Host-side scripts use DATABASE_URL at localhost:${POSTGRES_PORT}.
+      # The container-start script derives an encoded db:5432 URL from these
+      # raw Compose credentials. DATABASE_URL_DOCKER is only an optional
+      # advanced override for an unusual database topology.
+      POSTGRES_USER: ${POSTGRES_USER:-atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atlas}
+      POSTGRES_DB: ${POSTGRES_DB:-atlas}
+      DATABASE_URL_DOCKER: ${DATABASE_URL_DOCKER:-}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set}
+      ANILIST_URL: ${ANILIST_URL:-}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      APP_NAME: ${APP_NAME:-Lifetracker}
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    healthcheck:
+      # Keep readiness separate from the database's own healthcheck: this only
+      # passes after migrations completed and the Next server can query Postgres.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
 volumes:
   pgdata:

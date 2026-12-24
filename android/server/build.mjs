@@ -1,14 +1,14 @@
-/** Assemble everything the phone app carries: `npm run build && node mobile/build.mjs <empty dir>`. */
+/** Assemble everything the phone app carries: `npm run build && node android/server/build.mjs <empty dir>`. */
 import { cpSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bundle } from "../scripts/bundle.mjs";
+import { bundle } from "../../scripts/bundle.mjs";
 
 const out = process.argv[2];
-if (!out) throw new Error("Usage: node mobile/build.mjs <empty output dir>");
+if (!out) throw new Error("Usage: node android/server/build.mjs <empty output dir>");
 bundle(join(out, "bundle"));
-cpSync("mobile/main.mjs", join(out, "main.mjs"));
+cpSync("android/server/main.mjs", join(out, "main.mjs"));
 cpSync("scripts/lib/portable.mjs", join(out, "portable.mjs"));
-cpSync("drizzle", join(out, "drizzle"), { recursive: true });
+cpSync("src/db/migrations", join(out, "drizzle"), { recursive: true });
 /** Runtime files only: no type definitions, source maps or CommonJS twins. */
 for (const [name, from] of [["@electric-sql/pglite", "dist"], ["@electric-sql/pglite-socket", "dist"], ["jose", "dist"]]) {
   const src = join("node_modules", name), dest = join(out, "node_modules", name);

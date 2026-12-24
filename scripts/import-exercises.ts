@@ -1,5 +1,6 @@
 /**
- * Imports the shared exercise catalogue.
+ * Adds the how-to steps to the exercise list, and any exercises added upstream since. Optional: the list itself
+ * (names, muscles, equipment) comes with Atlas in src/db/migrations/0038_exercise_list.sql.
  *
  *   npm run db:exercises              # downloads the dataset (~17 MB)
  *   npm run db:exercises -- ex.json   # or reads a local copy

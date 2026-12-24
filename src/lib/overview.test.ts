@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { moodSplit, periodFor, tally } from "./overview";
+import { doneList, inHours, moodSplit, periodFor, tally, type DoneCounts } from "./overview";
 
 describe("overview", () => {
   it("builds week and month periods with neighbours", () => {
     expect(periodFor("week", "2026-12-17")).toMatchObject({ from: "2026-12-14", to: "2026-12-20", prev: "2026-12-10", next: "2026-12-24" });
+    expect(periodFor("day", "2026-01-01")).toMatchObject({ from: "2026-01-01", to: "2026-01-01", prev: "2025-12-31", next: "2026-01-02" });
+    expect(periodFor("year", "2024-02-29")).toMatchObject({ from: "2024-01-01", to: "2024-12-31", prev: "2023-01-01", next: "2025-01-01" });
     expect(periodFor("month", "2026-12-17")).toMatchObject({ from: "2026-12-01", to: "2026-12-31", prev: "2026-11-01", next: "2027-01-01" });
+  });
+  it("says what was done and leaves out what wasn't", () => {
+    const none: DoneCounts = { goals: 0, challenges: 0, habits: 0, challengeDays: 0, tasks: 0, workouts: 0, records: 0, focus: 0, meditation: 0, hobbies: 0, problems: 0, food: 0, notes: 0, media: 0, photos: 0, voice: 0, ideas: 0 };
+    expect(doneList(none)).toEqual([]);
+    expect(doneList({ ...none, tasks: 1, habits: 1200, focus: 80 }).map((d) => d.value)).toEqual(["1,200", "1", "1 h 20 min"]);
+    expect([inHours(45), inHours(60)]).toEqual(["45 min", "1 h"]);
   });
   it("compares mood with and without an activity, only with enough days", () => {
     const mood = new Map([["d1", 5], ["d2", 4], ["d3", 5], ["d4", 2], ["d5", 3], ["d6", 2]]);

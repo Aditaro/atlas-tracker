@@ -5,6 +5,8 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // A browser pop-up shows the page's address in its title: use confirmFirst instead.
+  { rules: { "no-alert": "error" } },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -18,7 +20,7 @@ const eslintConfig = defineConfig([
     // Serwist compiles the service worker into public/ at build time.
     "public/sw.js",
     "public/swe-worker*.js",
-    "drizzle/**",
+    "src/db/migrations/**",
   ]),
 ]);
 

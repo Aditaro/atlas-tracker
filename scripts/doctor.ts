@@ -59,5 +59,5 @@ for (const problem of problems) console.error(`Setup problem: ${problem}`);
 
 if (problems.length > 0) process.exit(1);
 console.log(production
-  ? "Atlas production configuration looks ready. Next: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build"
+  ? "Atlas production configuration looks ready. Next: docker compose --profile app up -d --build"
   : "Atlas setup looks ready. Next: npm run db:up && npm run db:migrate && npm run user:create");

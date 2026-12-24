@@ -11,7 +11,7 @@ export type LoggingStreak = { current: number; best: number; week: { date: DateS
  * Days you logged something yourself, across every module. Planned events, scheduled tasks and
  * imported bank rows don't count: the streak is about showing up, not about what was on file.
  */
-export async function getLoggingStreak(userId: string, today: DateString): Promise<LoggingStreak> {
+export async function getLoggedDays(userId: string, today: DateString): Promise<DateString[]> {
   const rows = await db.execute<{ d: DateString }>(sql`
     with me as (select id, timezone as tz from users where id = ${userId}), days as (
       select l.date from habit_logs l join habits h on h.id = l.habit_id, me where h.user_id = me.id
@@ -37,7 +37,11 @@ export async function getLoggingStreak(userId: string, today: DateString): Promi
       union select date from free_days f, me where f.user_id = me.id
     )
     select distinct date::text as d from days where date <= ${today}::date order by 1`);
-  const dates = rows.map((r) => r.d);
+  return rows.map((r) => r.d);
+}
+
+export async function getLoggingStreak(userId: string, today: DateString): Promise<LoggingStreak> {
+  const dates = await getLoggedDays(userId, today);
   const set = new Set(dates);
   const { current, best } = dayStreak(dates, today);
   return { current, best, week: Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((date) => ({ date, logged: set.has(date) })) };

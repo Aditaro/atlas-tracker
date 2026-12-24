@@ -5,6 +5,7 @@ import { useAddMedia } from "@/components/media/use-add-media";
 import { useEditMedia } from "@/components/media/use-edit-media";
 import { listKey, useImportAnilist } from "@/components/media/use-import-anilist";
 import { Button } from "@/components/ui/button";
+import { confirmFirst } from "@/components/ui/confirm";
 import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
 import { MEDIA_KINDS, MEDIA_STATUSES, STATUS_LABEL } from "@/lib/media-shared";
 
@@ -111,7 +112,7 @@ export function EditMedia({ item }: { item: MediaRow }) {
       <FormError error={error} />
       <div className="flex gap-2">
         <Button type="submit" variant="primary" size="lg" className="flex-1 sm:flex-none">Save</Button>
-        <Button type="button" size="lg" variant="ghost" onClick={() => { if (confirm(`Delete “${item.title}”?`)) remove(); }}>Delete</Button>
+        <Button type="button" size="lg" variant="ghost" onClick={async () => { if (await confirmFirst(`Delete “${item.title}”?`)) remove(); }}>Delete</Button>
       </div>
     </form>
   );

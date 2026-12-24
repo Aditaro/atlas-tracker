@@ -25,6 +25,7 @@ import {
   getRecentPRs,
   getRoutines,
   getWeeklyVolume,
+  getWorkoutMuscles,
   getWorkouts,
   getWorkoutTags,
   type WorkoutSummary,
@@ -54,7 +55,8 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
     getRecentPRs(user.id, 5),
   ]);
 
-  const row = (workout: WorkoutSummary) => <WorkoutRow key={workout.id} workout={workout} today={today} />;
+  const muscles = await getWorkoutMuscles(user.id, history);
+  const row = (workout: WorkoutSummary) => <WorkoutRow key={workout.id} workout={workout} muscles={muscles.get(workout.id) ?? []} today={today} />;
 
   return (
     <div>
@@ -63,9 +65,9 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
         <Link href="/fitness/new" className={`${buttonVariants({ variant: "primary", size: "sm" })} mt-3`}><Plus className="size-4" aria-hidden />Track workout</Link>
       </div>
       <section aria-labelledby="routines" className="mt-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <h2 id="routines" className="text-sm font-semibold text-text-secondary">Your routines</h2>
-          <Link href="/fitness/routines/new" className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">Add a routine</Link>
+          <Link href="/fitness/routines/new" aria-label="Add a routine" className={buttonVariants({ variant: "surface", size: "sm" })}><Plus className="size-4" aria-hidden />Routine</Link>
         </div>
         {routines.length ? (
           <ul className="space-y-2">
@@ -166,9 +168,11 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
 
 function WorkoutRow({
   workout,
+  muscles,
   today,
 }: {
   workout: WorkoutSummary;
+  muscles: string[];
   today: string;
 }) {
   const detail = [
@@ -198,6 +202,7 @@ function WorkoutRow({
           <span className="block truncate text-xs text-text-muted">
             {detail}
           </span>
+          {muscles.length ? <span className="block truncate text-xs text-text-secondary">{muscles.join(", ")}</span> : null}
         </span>
         {workout.volumeKg > 0 ? (
           <span data-numeric className="shrink-0 text-sm text-text-secondary">

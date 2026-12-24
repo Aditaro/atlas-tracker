@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useUploadPhoto } from "@/components/media-files/use-upload-photo";
 import { Button } from "@/components/ui/button";
+import { confirmFirst } from "@/components/ui/confirm";
 import { INPUT_CLASS as INPUT } from "@/components/ui/form";
 import { useAct } from "@/components/ui/use-act";
 
@@ -53,7 +54,7 @@ export function PhotoTile({ id, fileId, date, caption, series }: { id: string; f
       <img src={`/api/files/${fileId}`} alt={caption ?? `Photo from ${date}`} loading="lazy" className="aspect-square w-full object-cover" />
       <figcaption className="flex items-center justify-between gap-1 p-2 text-xs text-text-muted">
         <span>{date}{series ? ` · ${series}` : ""}</span>
-        <button type="button" className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-critical" aria-label={`Delete photo from ${date}`} onClick={() => { if (confirm("Delete this photo?")) void act(`/api/photos/${id}`, "DELETE"); }}>Delete</button>
+        <button type="button" className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-critical" aria-label={`Delete photo from ${date}`} onClick={async () => { if (await confirmFirst("Delete this photo?")) void act(`/api/photos/${id}`, "DELETE"); }}>Delete</button>
       </figcaption>
       {error ? <p role="alert" className="px-2 pb-2 text-xs text-critical">Couldn&apos;t delete.</p> : null}
     </figure>

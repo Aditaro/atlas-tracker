@@ -115,8 +115,7 @@ export function resolveAggregation(
     case "latest": {
       if (points.length === 0) return options.openingValue ?? 0;
       // Last point at the latest date wins (a same-day correction overrides).
-      const sorted = [...points].sort((a, b) => compareDates(a.date, b.date));
-      const last = sorted[sorted.length - 1];
+      const last = points.reduce((a, b) => (compareDates(b.date, a.date) >= 0 ? b : a));
       return typeof last.value === "number" ? last.value : 1;
     }
     case "max":
@@ -268,4 +267,18 @@ export function computeGoalProgressFromPoints(
     today,
   });
   return computeGoalProgress(goal, current, { today });
+}
+
+/**
+ * The day the number got to its target, or null if it isn't there. Marking a goal achieved by hand doesn't count.
+ * ponytail: a value that crosses its target more than once gets one of those days, not always the last.
+ */
+export function reachedOn(...[goal, aggregation, points, options = {}]: Parameters<typeof computeGoalProgressFromPoints>): DateString | null {
+  const last = options.today ?? todayLocal();
+  const days = [...new Set(points.map((p) => p.date))].filter((d) => d <= last).sort();
+  const there = (day: DateString) => computeGoalProgressFromPoints({ ...goal, status: "active" }, aggregation, points.filter((p) => p.date <= day), { ...options, today: day }).complete;
+  if (!days.length || !there(days[days.length - 1])) return null;
+  let before = -1, on = days.length - 1;
+  while (on - before > 1) { const middle = (before + on) >> 1; if (there(days[middle])) on = middle; else before = middle; }
+  return days[on];
 }

@@ -7,11 +7,11 @@ expected. Leave out anything personal: issues are public.
 ## Changing something
 
 1. Branch from `main`: `feat/short-name`, `fix/short-name` or `docs/short-name`.
-2. Make the change, with a test. `npm run check` must pass. See [how the code is layered](docs/system-design.md).
-3. Add a line to `CHANGELOG.md` under "Unreleased", in words a user would understand.
+2. Make the change, with a test. `npm run check` must pass. See [how the code is layered](../docs/system-design.md).
+3. Add a line to `docs/CHANGELOG.md` under "Unreleased", in words a user would understand.
 4. Open a pull request into `main`, with "Closes #12" for its ticket. CI must be green before it is merged.
 
-Contributions come in under the [MIT licence](LICENSE).
+Contributions come in under the [MIT licence](../LICENSE).
 
 ## Versions
 
@@ -28,7 +28,7 @@ The version lives in `package.json`. The Android app reads it from there.
 
 When the last ticket in a stage closes, CI closes the milestone and opens a "Release" issue.
 
-1. On a branch `release/0.6.0`: run `npm version 0.6.0 --no-git-tag-version`, rename "Unreleased" in `CHANGELOG.md` to
+1. On a branch `release/0.6.0`: run `npm version 0.6.0 --no-git-tag-version`, rename "Unreleased" in `docs/CHANGELOG.md` to
    `0.6.0 (date)`, and open a pull request.
 2. Once CI is green, merge it, then tag `main`: `git tag v0.6.0 && git push origin v0.6.0`.
 3. CI checks the tag against the version and the changelog, and drafts the release.

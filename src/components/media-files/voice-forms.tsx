@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRecorder } from "@/components/media-files/use-recorder";
 import { useVoiceItem } from "@/components/media-files/use-voice-item";
 import { Button } from "@/components/ui/button";
+import { confirmFirst } from "@/components/ui/confirm";
 import { INPUT_CLASS as INPUT } from "@/components/ui/form";
 
 export function Recorder({ today }: { today: string }) {
@@ -43,7 +44,7 @@ export function VoiceItem({ note }: { note: { id: string; fileId: string; date: 
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? "Close" : "Edit"}</Button>
         {note.promotedIdeaId ? <span className="self-center text-xs text-text-muted">Now an idea</span> : <Button type="button" size="sm" variant="ghost" onClick={makeIdea}>Make it an idea</Button>}
         {note.promotedNoteId ? <a href={`/notes/${note.promotedNoteId}`} className="self-center text-xs text-text-muted underline">In your journal</a> : !note.title && !note.note ? null : <Button type="button" size="sm" variant="ghost" onClick={addToJournal}>Add to journal</Button>}
-        <Button type="button" size="sm" variant="ghost" onClick={() => { if (confirm("Delete this recording?")) void remove(); }}>Delete</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={async () => { if (await confirmFirst("Delete this recording?")) void remove(); }}>Delete</Button>
       </div>
       {open ? (
         <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await save(new FormData(e.currentTarget))) setOpen(false); }}>

@@ -16,8 +16,8 @@ about 140 MB because Atlas carries its own server and database, so it works with
 **Please know before you rely on it:**
 
 - This is an early version made by one person. Save a backup now and then: Settings, Save a backup file.
-- Read the [privacy page](PRIVACY.md), which covers what Atlas keeps, where, and the risks, and the short
-  [terms of use](TERMS.md). Both are in Settings too.
+- Read the [privacy page](docs/PRIVACY.md), which covers what Atlas keeps, where, and the risks, and the short
+  [terms of use](docs/TERMS.md). Both are in Settings too.
 - Atlas is for your own records. It is not medical, nutrition, financial or investment advice.
 - Your data lives only on your phone. Uninstalling Atlas deletes it, so save a backup first.
 - Backup files are not locked with a password. Keep them somewhere private.
@@ -66,7 +66,7 @@ To keep it running, use the production setup, which applies database changes bef
 
 ```bash
 npm run doctor:production   # wants a real POSTGRES_PASSWORD too
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose --profile app up -d --build
 npm run user:create:container
 ```
 
@@ -105,4 +105,4 @@ you logged, never stored, and money is whole paise or cents, never decimals.
 
 Atlas's code is under the [MIT licence](LICENSE), and anything you contribute comes in under it too. Quotes, names and
 third-party parts keep their own terms. Atlas is not affiliated with or endorsed by AniList, Hevy, Strong, FitNotes,
-HealthifyMe or any bank. Third-party material and its licences are in [NOTICE.md](NOTICE.md) and [public/licenses.txt](public/licenses.txt).
+HealthifyMe or any bank. Third-party material and its licences are in [NOTICE.md](docs/NOTICE.md) and [public/licenses.txt](public/licenses.txt).

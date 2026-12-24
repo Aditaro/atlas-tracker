@@ -21,7 +21,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           test "$version" = "$(jq -r .version package.json)" || { echo "package.json is not $version"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Merge to main before tagging"; exit 1; }
-          awk -v v="$version" '/^## /{on = index($0, "## " v " ") == 1; next} on' CHANGELOG.md > notes.md
+          awk -v v="$version" '/^## /{on = index($0, "## " v " ") == 1; next} on' docs/CHANGELOG.md > notes.md
           grep -q . notes.md || { echo "CHANGELOG.md says nothing about $version"; exit 1; }
       - name: Draft it
         env:

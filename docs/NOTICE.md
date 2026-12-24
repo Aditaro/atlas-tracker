@@ -9,7 +9,8 @@ ExerciseDB or any bank. Their names belong to their owners and are used only to 
 
 ## Exercise catalogue metadata
 
-`scripts/import-exercises.ts` populates the `exercises` table from
+Atlas comes with a list of exercises (`drizzle/0038_exercise_list.sql`): names, body parts, equipment and muscles, without
+the instruction text. `scripts/import-exercises.ts` can add the instructions on a computer. Both come from
 [**hasaneyldrm/exercises-dataset**](https://github.com/hasaneyldrm/exercises-dataset),
 which redistributes [**ExerciseDB v1**](https://exercisedb.dev/) by AscendAPI.
 

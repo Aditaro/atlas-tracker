@@ -3,7 +3,9 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { userPreferences } from "@/db/schema";
+import { MODULES, type ModuleKey } from "@/config/modules";
 import { addDays } from "@/lib/dates";
+import { partOrder } from "@/lib/quick-shared";
 import { getChallengeSummaries } from "@/lib/queries/challenges";
 import { getAccounts } from "@/lib/queries/finance";
 import { getGoalSummaries } from "@/lib/queries/goals";
@@ -21,13 +23,15 @@ export type Quick = Awaited<ReturnType<typeof getQuick>>;
 export async function getQuick(user: { id: string; timezone: string; currency: string }) {
   const today = userToday(user.timezone), yesterday = addDays(today, -1);
   const [preferences, habits, progression, challenges, series, typed, tasks, regular, accounts, goals, choices] = await Promise.all([
-    db.select({ hidden: userPreferences.quickHidden }).from(userPreferences).where(eq(userPreferences.userId, user.id)).limit(1),
+    db.select({ hidden: userPreferences.quickHidden, order: userPreferences.quickOrder, links: userPreferences.quickLinks }).from(userPreferences).where(eq(userPreferences.userId, user.id)).limit(1),
     getTodayHabits(user.id, today), getProgress(user.id), getChallengeSummaries(user.id, today), listSeries(user.id, today),
     getTypedDays(user.id, yesterday, today), getTodayTasks(user.id, today), getRegularMoney(user.id, today), getAccounts(user.id), getGoalSummaries(user.id, today), getMoneyChoices(user.id, today),
   ]);
   return {
     userId: user.id, today, yesterday, currency: user.currency,
     hidden: preferences[0]?.hidden ?? [],
+    order: partOrder(preferences[0]?.order ?? []),
+    links: (preferences[0]?.links ?? []).filter((k): k is ModuleKey => k in MODULES),
     habits, progression, tasks,
     challenges: challenges.filter((c) => c.attempt?.outcome === "in_progress" && c.progress?.outcome !== "completed"),
     measures: series.filter((s) => !s.archived).map((s) => ({ id: s.id, name: s.name, unit: s.unit, value: s.today })),

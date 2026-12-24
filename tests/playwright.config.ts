@@ -5,15 +5,15 @@ import { defineConfig } from "@playwright/test";
  * Uses the installed Chrome (set CHROME_CHANNEL to change it) and only temporary data.
  */
 export default defineConfig({
-  testDir: "e2e",
-  globalSetup: "./e2e/server.ts",
+  testDir: ".",
+  globalSetup: "./journeys-server.ts",
   // One person, one phone, in order: each step builds on what they did before.
   workers: 1,
   fullyParallel: false,
   timeout: 12_000,
   expect: { timeout: 4_000 },
-  reporter: [["list"], ["html", { open: "never", outputFolder: "test-results/report" }]],
-  outputDir: "test-results/run",
+  reporter: [["list"], ["html", { open: "never", outputFolder: "../test-results/report" }]],
+  outputDir: "../test-results/run",
   use: {
     baseURL: "http://127.0.0.1:43217",
     channel: process.env.CHROME_CHANNEL ?? "chrome",

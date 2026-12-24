@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, goalCheckins, goalLinks, goalMilestones, goalNotes, goals, habits, hobbies, metricPoints, metricSeries, projects, routines, transactions } from "@/db/schema";
-import { computeGoalProgressFromPoints, type GoalProgress, type SourcePoint } from "@/lib/goals";
+import { computeGoalProgressFromPoints, reachedOn, type GoalProgress, type SourcePoint } from "@/lib/goals";
 import { aggregationsForGoalSource, type GoalAggregationInput, type GoalSourceOption, type GoalSourceType } from "@/lib/goals-shared";
 import { cadenceProgress, checkinWeekStart, milestoneStatus, supportsCadence, type CadenceProgress } from "@/lib/goal-cadence";
 import type { DateString } from "@/lib/dates";
@@ -22,6 +22,8 @@ export type GoalSummary = {
   /** Per-source share when a goal combines several habits; empty for a single source. */
   breakdown: { label: string; value: number }[];
   progress: GoalProgress | null;
+  /** The day its number got there, however it is marked. */
+  reachedOn: DateString | null;
   /** "N per week/month" target and this period's derived value, when set. */
   cadence: { kind: "weekly" | "monthly"; progress: CadenceProgress } | null;
   /** Monday of the current week: the key a check-in saved now is stored under. */
@@ -137,6 +139,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
         status: milestoneStatus({ dueOn: row.dueOn, doneOn: row.doneOn }, today),
       })),
       cadence: null,
+      reachedOn: null,
       breakdown: [] as { label: string; value: number }[],
     };
     if (!link) return { ...base, source: null, progress: null } satisfies GoalSummary;
@@ -158,10 +161,15 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
     const relevant = (link.aggregation === "count" || link.aggregation === "sum" || link.aggregation === "streak") && goal.startsOn
       ? points.filter((point) => point.date >= goal.startsOn!)
       : points;
+    const measured = [
+      { targetValue: goal.targetValue ?? 0, direction: goal.direction, startsOn: goal.startsOn ?? undefined, dueOn: goal.dueOn ?? undefined, status: goal.status }, link.aggregation, relevant,
+      { today, openingValue: link.sourceType === "account" ? openingByAccount.get(link.sourceId) : undefined },
+    ] as const;
     return {
       ...base, cadence, unit: goal.unit ?? (link.sourceType === "hobby" ? (link.aggregation === "count" ? "sessions" : "hours") : source.unit), breakdown,
       source: { type: link.sourceType, label: keys.length > 1 ? keys.map((k) => labelBySource.get(k)!.label).join(" + ") : source.label, aggregation: link.aggregation },
-      progress: computeGoalProgressFromPoints({ targetValue: goal.targetValue ?? 0, direction: goal.direction, startsOn: goal.startsOn ?? undefined, dueOn: goal.dueOn ?? undefined, status: goal.status }, link.aggregation, relevant, { today, openingValue: link.sourceType === "account" ? openingByAccount.get(link.sourceId) : undefined }),
+      progress: computeGoalProgressFromPoints(...measured),
+      reachedOn: reachedOn(...measured),
     } satisfies GoalSummary;
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEventPhotos } from "@/components/calendar/use-event-photos";
+import { confirmFirst } from "@/components/ui/confirm";
 
 export function EventPhotos({ eventId, photos }: { eventId: string; photos: { id: string; fileId: string }[] }) {
   const { msg, onFile, remove } = useEventPhotos(eventId);
@@ -13,7 +14,7 @@ export function EventPhotos({ eventId, photos }: { eventId: string; photos: { id
             <div key={p.id} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element -- private, authenticated, resized on upload */}
               <img src={`/api/files/${p.fileId}`} alt="Event photo" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
-              <button type="button" aria-label="Delete photo" className="absolute top-1 right-1 grid size-11 place-items-center rounded bg-black/60 text-xs text-white" onClick={() => { if (confirm("Delete this photo?")) void remove(p.id); }}>✕</button>
+              <button type="button" aria-label="Delete photo" className="absolute top-1 right-1 grid size-11 place-items-center rounded bg-black/60 text-xs text-white" onClick={async () => { if (await confirmFirst("Delete this photo?")) void remove(p.id); }}>✕</button>
             </div>
           ))}
         </div>

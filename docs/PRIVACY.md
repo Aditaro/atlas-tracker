@@ -87,7 +87,7 @@ server, accounts or analytics, this page will change first and you will be asked
 
 Atlas is for personal records and general wellbeing. It is not medical, nutrition, fitness, financial, investment or
 tax advice, and it doesn't diagnose or treat anything. The
-[terms of use](https://github.com/Aditaro/atlas-tracker/blob/main/TERMS.md) say more.
+[terms of use](https://github.com/Aditaro/atlas-tracker/blob/main/docs/TERMS.md) say more.
 
 ## Questions, complaints and changes
 

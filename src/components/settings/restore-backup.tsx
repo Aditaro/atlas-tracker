@@ -1,16 +1,17 @@
 "use client";
 
+import { confirmFirst } from "@/components/ui/confirm";
 import { useRestoreBackup } from "@/components/settings/use-restore-backup";
 
 /** Load a backup file. The phone checks every record before swapping it in, then starts Atlas again. */
 export function RestoreBackup({ replacing }: { replacing: boolean }) {
   const { state, msg, restore } = useRestoreBackup();
 
-  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (replacing && !confirm("Replace everything in Atlas on this phone with this backup? What's here now is backed up first.")) return;
+    if (replacing && !(await confirmFirst("Replace everything in Atlas on this phone with this backup? What's here now is backed up first.", "Replace"))) return;
     void restore(file);
   }
   return (

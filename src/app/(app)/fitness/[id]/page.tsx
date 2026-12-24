@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, Link2 } from "lucide-react";
+import { MusclesLine } from "@/components/fitness/muscles-line";
 import { SessionLogger } from "@/components/fitness/session-logger";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { formatKg, formatSet, formatWorkoutDate } from "@/lib/fitness/format";
 import { isWarmup } from "@/lib/fitness/sets";
 import {
   getWorkoutDetail,
+  getWorkoutMuscles,
   getWorkoutNote,
   type WorkoutEntryView,
 } from "@/lib/queries/fitness";
@@ -27,6 +29,7 @@ export default async function WorkoutDetailPage({
   const [detail, written] = await Promise.all([getWorkoutDetail(user.id, id), isUuid(id) ? getWorkoutNote(user.id, id) : null]);
 
   if (!detail) notFound();
+  const muscles = (await getWorkoutMuscles(user.id, [{ id, notes: detail.workout.notes }])).get(id) ?? [];
 
   const { workout, entries, volumeKg, setCount } = detail;
   const today = userToday(user.timezone);
@@ -72,6 +75,8 @@ export default async function WorkoutDetailPage({
           .filter(Boolean)
           .join(" · ")}
       </p>
+
+      <div className="mt-2"><MusclesLine muscles={muscles} /></div>
 
       <Link href={`/fitness/${id}/edit`} className={`${buttonVariants({ size: "sm" })} mt-3`}>Edit</Link>
 

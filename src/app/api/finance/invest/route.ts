@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { investmentEntries, investments, transactions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { investSchema } from "@/lib/finance/bills";
 import { signedAmount } from "@/lib/finance/shared";
 import { ownedAccountIds } from "@/lib/queries/finance";
+import { investmentNamed } from "@/lib/queries/investments";
 
 class NotYours extends Error {}
 
@@ -23,15 +24,9 @@ export async function POST(request: Request) {
 
   try {
     const saved = await db.transaction(async (tx) => {
-      const find = () => tx.select({ id: investments.id, name: investments.name }).from(investments)
-        .where(and(eq(investments.userId, user.id), name ? sql`lower(${investments.name}) = lower(${name})` : eq(investments.id, investmentId!))).limit(1);
-      let [into] = await find();
-      if (!into && name) {
-        await tx.insert(investments).values({ userId: user.id, name, kind: "other" }).onConflictDoNothing();
-        [into] = await find();
-      }
+      const into = name ? await investmentNamed(tx, user.id, name, "other")
+        : (await tx.select({ id: investments.id, name: investments.name }).from(investments).where(and(eq(investments.userId, user.id), eq(investments.id, investmentId!))).limit(1))[0];
       if (!into) throw new NotYours();
-      if (name) await tx.update(investments).set({ archived: false }).where(eq(investments.id, into.id));
       const [row] = await tx.insert(transactions).values({ id, userId: user.id, accountId, date, amountMinor: signedAmount("expense", amountMinor), payee: into.name, invested: true }).onConflictDoNothing().returning({ id: transactions.id });
       if (!row) return false;
       await tx.insert(investmentEntries).values({ id, investmentId: into.id, date, kind: "contribution", amountMinor });

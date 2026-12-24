@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMuscles } from "@/components/fitness/use-muscles";
 import { useAct } from "@/components/ui/use-act";
 import { useDraft } from "@/components/ui/use-draft";
 import { NEW_LINE, parseRoutine, routineText, type RoutineLine } from "@/lib/fitness/routine-text";
@@ -23,6 +24,7 @@ export function useRoutineForm(routine?: { id: string; name: string; text: strin
   }
 
   return {
+    muscles: useMuscles(routineText(values.lines)),
     values, restored, discard, pending, save,
     error: missing ? "Add at least one exercise" : error,
     setName: (name: string) => setValues((v) => ({ ...v, name })),

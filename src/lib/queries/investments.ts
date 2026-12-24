@@ -20,6 +20,13 @@ export async function getMoneyChoices(userId: string, today: DateString): Promis
   return { investments: into, budgets: towards, tags: tags.slice(0, 6) };
 }
 
+/** The investment of that name, started or brought back if need be. Runs inside the caller's transaction. */
+export async function investmentNamed(tx: Pick<typeof db, "insert" | "update">, userId: string, name: string, kind: "sip" | "other") {
+  await tx.insert(investments).values({ userId, name, kind }).onConflictDoNothing();
+  const [row] = await tx.update(investments).set({ archived: false }).where(and(eq(investments.userId, userId), sql`lower(${investments.name}) = lower(${name})`)).returning({ id: investments.id, name: investments.name });
+  return row;
+}
+
 /** Investments in use, by name, for a picker. */
 export async function getInvestmentChoices(userId: string): Promise<{ id: string; name: string }[]> {
   return db.select({ id: investments.id, name: investments.name }).from(investments).where(and(eq(investments.userId, userId), eq(investments.archived, false))).orderBy(asc(investments.name));

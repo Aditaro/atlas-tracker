@@ -1,6 +1,8 @@
 "use client";
 
 import { ArrowUp, Minus, Plus, X } from "lucide-react";
+import { ExerciseField } from "@/components/fitness/exercise-field";
+import { MusclesLine } from "@/components/fitness/muscles-line";
 import { useRoutineForm } from "@/components/fitness/use-routine-form";
 import { Button } from "@/components/ui/button";
 import { DraftNotice } from "@/components/ui/draft-notice";
@@ -10,7 +12,7 @@ const FIELD = "h-11 min-w-0 rounded-lg border border-border bg-surface-2 text-sm
 
 /** A routine: its name, then an exercise a row with sets, reps and weight. */
 export function RoutineForm({ routine }: { routine?: { id: string; name: string; text: string } }) {
-  const { values, restored, discard, pending, error, save, setName, edit, add, remove, moveUp } = useRoutineForm(routine);
+  const { muscles, values, restored, discard, pending, error, save, setName, edit, add, remove, moveUp } = useRoutineForm(routine);
 
   return (
     <form onSubmit={save} className="mt-4 space-y-4">
@@ -22,7 +24,7 @@ export function RoutineForm({ routine }: { routine?: { id: string; name: string;
           return (
             <li key={i} className="space-y-2 rounded-card bg-surface p-3">
               <div className="flex items-center gap-1">
-                <input aria-label={`Exercise ${i + 1}`} maxLength={200} value={l.name} onChange={(e) => edit(i, { name: e.target.value })} placeholder="Bench press" className={`${FIELD} flex-1 px-3`} />
+                <ExerciseField label={`Exercise ${i + 1}`} value={l.name} onChange={(name) => edit(i, { name })} className={FIELD} />
                 {i ? <button type="button" aria-label={`Move ${what} up`} onClick={() => moveUp(i)} className="press grid size-11 shrink-0 place-items-center rounded-lg text-text-muted"><ArrowUp className="size-4" /></button> : null}
                 <button type="button" aria-label={`Remove ${what}`} onClick={() => remove(i)} className="press grid size-11 shrink-0 place-items-center rounded-lg text-text-muted"><X className="size-4" /></button>
               </div>
@@ -39,6 +41,7 @@ export function RoutineForm({ routine }: { routine?: { id: string; name: string;
         })}
       </ol>
       <Button type="button" className="w-full" onClick={add}><Plus className="size-4" aria-hidden />Add an exercise</Button>
+      <MusclesLine muscles={muscles} />
       <FormError error={error} />
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>{pending ? "Saving…" : "Save routine"}</Button>
     </form>

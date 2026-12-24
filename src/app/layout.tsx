@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { ConfirmHost } from "@/components/ui/confirm";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserPreferences } from "@/lib/queries/settings";
 
@@ -35,7 +36,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" data-theme={explicitTheme} suppressHydrationWarning>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">{children}<ConfirmHost /></body>
     </html>
   );
 }

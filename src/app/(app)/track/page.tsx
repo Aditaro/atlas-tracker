@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
-import { FAMILIES, FAMILY_ORDER, LENSES, MODULES_BY_FAMILY } from "@/config/modules";
+import { addPath, FAMILIES, FAMILY_ORDER, LENSES, MODULES_BY_FAMILY } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import { getModuleGlances } from "@/lib/queries/home";
 import { userToday } from "@/lib/queries/today";
@@ -32,7 +32,7 @@ export default async function TrackPage() {
                   <span className="truncate text-xs text-text-muted">{glances ? glances[m.key] ?? "Not started" : ""}</span>
                   <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
                 </Link>
-                <Link href={m.addHref ?? `${m.href}/new`} aria-label={`Add to ${m.label}`} className="press grid w-14 shrink-0 place-items-center text-text-secondary hover:bg-surface-2 hover:text-text"><Plus className="size-5" /></Link>
+                <Link href={addPath(m)} aria-label={`Add to ${m.label}`} className="press grid w-14 shrink-0 place-items-center text-text-secondary hover:bg-surface-2 hover:text-text"><Plus className="size-5" /></Link>
               </li>
             ))}
           </ul>

@@ -25,7 +25,7 @@ async function main(url: string) {
 
   try {
     console.log("Running migrations from ./drizzle …");
-    await migrate(drizzle(client), { migrationsFolder: "./drizzle" });
+    await migrate(drizzle(client), { migrationsFolder: "./src/db/migrations" });
     console.log("Migrations applied.");
   } finally {
     await client.end();

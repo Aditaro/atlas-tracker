@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 
 /** PRIVACY.md or TERMS.md as a page, so the app and the repository always say the same thing. Read while building. */
 export async function LegalDoc({ file }: { file: "PRIVACY.md" | "TERMS.md" }) {
-  const text = await readFile(file, "utf8");
+  const text = await readFile(`docs/${file}`, "utf8");
   return (
     <main className="mx-auto max-w-2xl px-5 py-6">
       <Link href="/" className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">Back to Atlas</Link>

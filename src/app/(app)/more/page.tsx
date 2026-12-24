@@ -40,7 +40,7 @@ export default async function MorePage() {
       </header>
 
       <div className="grid grid-cols-2 gap-3">
-        <Widget wide href="/overview" icon={LayoutDashboard} label="Overview" value={logged ? `${logged.filter(Boolean).length} of 7 days logged` : null}>
+        <Widget wide href="/overview" icon={LayoutDashboard} label="Summary" value={logged ? `${logged.filter(Boolean).length} of 7 days logged` : null} detail="What you've done so far">
           {logged ? (
             <span aria-hidden className="mt-3 flex gap-1.5">
               {logged.map((on, i) => <span key={i} className={`h-2 flex-1 rounded-full ${on ? "bg-spark" : "bg-surface-3"}`} />)}

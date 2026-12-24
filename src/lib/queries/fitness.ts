@@ -1,5 +1,6 @@
 import "server-only";
 
+import { exerciseFinder, exercisesIn, exerciseWords, mostWorked, musclesIn } from "@/lib/fitness/match";
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -262,7 +263,7 @@ export async function getExercises(
 ): Promise<ExerciseRow[]> {
   const scope = or(isNull(exercises.userId), eq(exercises.userId, userId))!;
   const conditions = [scope];
-  if (search?.trim()) conditions.push(ilike(exercises.name, `%${search.trim()}%`));
+  conditions.push(...namedLike(search));
   if (equipment) conditions.push(eq(exercises.equipment, equipment));
   if (bodyPart) conditions.push(eq(exercises.bodyPart, bodyPart));
 
@@ -280,8 +281,42 @@ export async function getExercises(
     })
     .from(exercises)
     .where(and(...conditions))
-    .orderBy(desc(exercises.isCustom), asc(exercises.name))
+    // The plainest name first: "Bench press" before "Band one arm twisting chest press".
+    .orderBy(desc(exercises.isCustom), ...(search?.trim() ? [sql`length(${exercises.name})`] : []), asc(exercises.name))
     .limit(limit);
+}
+
+/** Every word you typed, in any order, however it is spelled: "db curls" finds "Dumbbell Biceps Curl". */
+function namedLike(search: string | undefined) {
+  return exerciseWords(search ?? "").map((w) => ilike(exercises.name, `%${w}%`));
+}
+
+/** What a typed name is matched against: the list, and your own exercises. */
+export async function getExerciseFinder(userId: string) {
+  const rows = await db.select({ name: exercises.name, targetMuscle: exercises.targetMuscle, secondaryMuscles: exercises.secondaryMuscles, bodyPart: exercises.bodyPart })
+    .from(exercises).where(or(isNull(exercises.userId), eq(exercises.userId, userId)));
+  return exerciseFinder(rows.map((r) => ({ ...r, secondaryMuscles: asStringArray(r.secondaryMuscles) })));
+}
+
+/** What each workout worked most, whether it was logged set by set or written as text. */
+export async function getWorkoutMuscles(userId: string, list: readonly { id: string; notes: string | null }[]): Promise<Map<string, string[]>> {
+  if (!list.length) return new Map();
+  const [find, rows] = await Promise.all([
+    getExerciseFinder(userId),
+    db.select({ workoutId: workoutExercises.workoutId, snapshot: workoutExercises.muscleSnapshotJson, targetMuscle: exercises.targetMuscle, secondaryMuscles: exercises.secondaryMuscles, bodyPart: exercises.bodyPart, sets: sql<number>`count(${workoutSets.id}) filter (where ${COMPLETED_WORK})::int` })
+      .from(workoutExercises).innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId)).innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId)).leftJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+      .where(and(eq(workouts.userId, userId), inArray(workoutExercises.workoutId, list.map((w) => w.id)))).groupBy(workoutExercises.id, exercises.id),
+  ]);
+  return new Map(list.map((w) => {
+    const logged = rows.filter((r) => r.workoutId === w.id);
+    return [w.id, logged.length ? mostWorked(loadOf(logged.map((r) => ({ muscles: trained(r.snapshot, r), sets: r.sets })))) : musclesIn(w.notes ?? "", find)];
+  }));
+}
+
+/** The muscles as they were recorded that day, or the list's if nothing was. */
+function trained(snapshot: unknown, exercise: { targetMuscle: string | null; secondaryMuscles: unknown; bodyPart: string | null }): MuscleWeights {
+  const stored = snapshot as MuscleWeights | null;
+  return stored && Object.keys(stored).length ? stored : musclesOf({ ...exercise, secondaryMuscles: asStringArray(exercise.secondaryMuscles) });
 }
 
 /**
@@ -297,7 +332,7 @@ export async function getEquipmentOptions(
 ): Promise<{ equipment: string; count: number }[]> {
   const scope = or(isNull(exercises.userId), eq(exercises.userId, userId))!;
   const conditions = [scope, sql`${exercises.equipment} is not null`];
-  if (search?.trim()) conditions.push(ilike(exercises.name, `%${search.trim()}%`));
+  conditions.push(...namedLike(search));
   if (bodyPart) conditions.push(eq(exercises.bodyPart, bodyPart));
 
   const rows = await db
@@ -1083,7 +1118,18 @@ export async function getMuscleReadings(
       ),
     );
 
-  if (entryRows.length === 0) {
+  // Workouts written as text count too, for the exercises that can be recognised in them.
+  const texts = await db.select({ notes: workouts.notes, date: workouts.date, at: workouts.startedAt }).from(workouts)
+    .where(and(eq(workouts.userId, userId), gte(workouts.date, addDays(today, -windowDays)), sql`${workouts.notes} <> ''`, sql`not exists (select 1 from ${workoutExercises} where ${workoutExercises.workoutId} = ${workouts.id})`));
+  const find = texts.length ? await getExerciseFinder(userId) : null;
+  const written = texts.flatMap((w) => exercisesIn(w.notes ?? "", find!).map((t) => ({
+    date: w.date,
+    at: (w.at ?? new Date(`${w.date}T12:00:00Z`)).getTime(),
+    muscles: musclesOf(t.exercise),
+    sets: Array.from({ length: t.sets }, (_, setIndex): LoggedSet => ({ setIndex, kind: "normal", reps: t.reps, weightKg: t.kg, distanceM: null, durationS: t.seconds, completed: true })),
+  })));
+
+  if (entryRows.length === 0 && written.length === 0) {
     return {
       balance: {},
       fatigue: {},
@@ -1094,7 +1140,7 @@ export async function getMuscleReadings(
     };
   }
 
-  const setRows = await db
+  const setRows = entryRows.length ? await db
     .select()
     .from(workoutSets)
     .where(
@@ -1102,7 +1148,7 @@ export async function getMuscleReadings(
         workoutSets.workoutExerciseId,
         entryRows.map((entry) => entry.id),
       ),
-    );
+    ) : [];
 
   const byEntry = new Map<string, LoggedSet[]>();
   for (const set of setRows) {
@@ -1119,24 +1165,16 @@ export async function getMuscleReadings(
     byEntry.set(set.workoutExerciseId, list);
   }
 
-  const entries: StimulusEntry[] = entryRows.map((entry) => {
-    const stored = entry.snapshot as MuscleWeights | null;
+  const entries: StimulusEntry[] = [...written, ...entryRows.map((entry) => {
     return {
       // `date` is the day it counts for; `startedAt` is when it happened. The
       // decay curves want the instant, with the day as a fallback for rows
       // that never recorded one.
       at: (entry.at ?? new Date(`${entry.date}T12:00:00Z`)).getTime(),
-      muscles:
-        stored && Object.keys(stored).length > 0
-          ? stored
-          : musclesOf({
-              targetMuscle: entry.targetMuscle,
-              secondaryMuscles: asStringArray(entry.secondaryMuscles),
-              bodyPart: entry.bodyPart,
-            }),
+      muscles: trained(entry.snapshot, entry),
       sets: byEntry.get(entry.id) ?? [],
     };
-  });
+  })];
 
   const balanceSince = now - balanceDays * 24 * 60 * 60 * 1000;
 
@@ -1152,7 +1190,7 @@ export async function getMuscleReadings(
     fatigue: fatigueOf(entries, now),
     strength: strengthOf(entries, now),
     daysSince: daysSinceTrained(entries, now),
-    sessions: new Set(entryRows.map((entry) => entry.date)).size,
+    sessions: new Set([...entryRows, ...written].map((entry) => entry.date)).size,
     windowDays,
   };
 }

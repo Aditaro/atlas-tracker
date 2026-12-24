@@ -26,8 +26,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { totpCode } from "../src/lib/two-factor";
-import { bundle as buildBundle } from "./bundle.mjs";
-import { digests, migrateTo, restoreBackup, writeBackup } from "./lib/portable.mjs";
+import { bundle as buildBundle } from "../scripts/bundle.mjs";
+import { digests, migrateTo, restoreBackup, writeBackup } from "../scripts/lib/portable.mjs";
 
 const configuredUrl = process.env.DATABASE_URL;
 const sessionSecret = process.env.SESSION_SECRET;
@@ -111,7 +111,7 @@ async function main() {
       onnotice: () => {},
     });
     try {
-      await migrate(drizzle(migrationClient), { migrationsFolder: "./drizzle" });
+      await migrate(drizzle(migrationClient), { migrationsFolder: "./src/db/migrations" });
     } finally {
       await migrationClient.end();
     }
@@ -673,21 +673,47 @@ async function main() {
       assert.equal((await request(`/api/special-days/${bday.body?.id}`, { method: "DELETE" })).response.status, 200);
       assert.equal((await request(`/api/special-days/${bday.body?.id}`, { method: "DELETE" })).response.status, 404);
 
-      // Overview: derived periods, mood comparison, per-section isolation.
+      // Summary: what was done, derived periods, mood comparison, per-section isolation.
       for (const d of ["2026-11-02", "2026-11-03", "2026-11-04"]) await sql`insert into habit_logs (habit_id, date) values (${habit.body?.id as string}, ${d}) on conflict do nothing`;
       for (const [d, m] of [["2026-11-02", 5], ["2026-11-03", 5], ["2026-11-04", 5], ["2026-11-05", 2], ["2026-11-06", 2], ["2026-11-07", 2]] as const) {
         await sql`insert into notes (user_id, title, kind, date, mood) values (${userId}, ${"J " + d}, 'journal', ${d}, ${m})`;
       }
       const ov = (q: string) => fetch(`${baseUrl}/overview${q}`, { headers: { cookie } });
-      for (const q of ["", "?period=month", "?period=week&date=2026-11-03", "?period=bogus&date=garbage", "?date=2999-01-01"]) assert.equal((await ov(q)).status, 200, q);
+      for (const q of ["", "?period=month", "?period=day", "?period=year", "?period=all", "?period=toString", "?period=week&date=2026-11-03", "?period=bogus&date=garbage", "?date=2999-01-01"]) assert.equal((await ov(q)).status, 200, q);
       const novHtml = await (await ov("?period=month&date=2026-11-15")).text();
       assert.match(novHtml, /logged a habit/, "mood comparison appears with 3+ days each side");
       assert.match(novHtml, /not what caused what/);
+      assert.match(novHtml.replaceAll("<!-- -->", ""), /Habits done<\/span><span[^>]*>3<\/span>/);
+      assert.match(novHtml.replaceAll("<!-- -->", ""), /You logged something on \d+ of 30 days/);
+      assert.match(await (await ov("?period=day&date=2025-01-01")).text(), /Nothing here yet/);
+      // Goals and challenges count when Atlas shows them as done, even before anyone marks them; undated titles only in all time.
+      const count = async (label: string, q: string) => (await (await ov(q)).text()).match(new RegExp(`${label}</span><span[^>]*>([^<]*)<`))?.[1];
+      const goalsBefore = Number(await count("Goals reached", "?period=year&date=2024-06-01") ?? 0);
+      const [ser] = await sql`insert into metric_series (user_id, key, name) values (${userId}, 'vertical_jump', 'Vertical jump') returning id`;
+      await sql`insert into metric_points (series_id, date, value) values (${ser.id}, '2024-03-01', 50), (${ser.id}, '2024-06-02', 80), (${ser.id}, '2024-09-01', 85)`;
+      const jump = await request("/api/goals", { method: "POST", body: JSON.stringify({ title: "Jump 80", targetValue: 80, startsOn: "2024-01-01", direction: "increase", sourceType: "metric_series", sourceId: ser.id, aggregation: "latest" }) });
+      assert.equal(jump.response.status, 201);
+      assert.equal(Number(await count("Goals reached", "?period=year&date=2024-06-01")), goalsBefore + 1);
+      assert.equal(await count("Goals reached", "?period=month&date=2024-06-10"), "1");
+      assert.equal(await count("Goals reached", "?period=month&date=2024-09-10"), undefined);
+      const [ran] = await sql`insert into challenges (user_id, name, duration_days, strict_mode) values (${userId}, 'Ran its course', 10, false) returning id`;
+      await sql`insert into challenge_attempts (challenge_id, attempt_no, started_on) values (${ran.id}, 1, '2024-06-01')`;
+      assert.equal(await count("Challenges finished", "?period=month&date=2024-06-10"), "1");
+      assert.equal(await count("Challenges finished", "?period=month&date=2024-07-10"), undefined);
+      const allMedia = Number(await count("Watched, read or played", "?period=all") ?? 0);
+      const [seen] = await sql`insert into media_items (user_id, kind, title, status) values (${userId}, 'anime', 'No date', 'completed') returning id`;
+      assert.equal(Number(await count("Watched, read or played", "?period=all")), allMedia + 1);
+      const [ex] = await sql`select id from exercises where user_id is null limit 1`;
+      for (const kind of ["1rm", "max_weight"]) await sql`insert into personal_records (user_id, exercise_id, kind, value, achieved_at) values (${userId}, ${ex.id}, ${kind}, 60, '2024-06-05T06:00:00Z')`;
+      assert.equal(await count("Personal bests", "?period=month&date=2024-06-10"), "1", "one exercise on one day is one best");
+      await sql`delete from personal_records where user_id = ${userId} and achieved_at = '2024-06-05T06:00:00Z'`;
+      await sql`delete from media_items where id = ${seen.id}`; await sql`delete from challenges where id = ${ran.id}`;
+      await sql`delete from goals where id = ${jump.body?.id as string}`; await sql`delete from metric_series where id = ${ser.id}`;
       await sql`alter table meditation_sessions rename to meditation_sessions_broken`;
       const brokenOv = await ov("?period=month&date=2026-11-15");
-      assert.equal(brokenOv.status, 200, "Overview survives one failing section");
+      assert.equal(brokenOv.status, 200, "The summary survives one failing section");
       const brokenText = await brokenOv.text();
-      assert.match(brokenText, /Time and focus(<!-- -->)? couldn(&#x27;|&apos;|')t load/);
+      assert.match(brokenText, /What you(&#x27;|&apos;|')ve done(<!-- -->)? couldn(&#x27;|&apos;|')t load/);
       assert.match(brokenText, /Mood and energy/);
       await sql`alter table meditation_sessions_broken rename to meditation_sessions`;
 
@@ -1115,6 +1141,20 @@ async function main() {
           await sql`delete from routines where id = ${old}`;
           await sql`delete from exercises where id = ${bench.id}`;
         }
+        // The exercise list comes with Atlas, search takes any words in any order, and a workout written as text shows what it worked.
+        {
+          const [{ n }] = await sql`select count(*)::int as n from exercises where user_id is null`;
+          assert.ok(n > 1300, `a new Atlas has its exercise list, not ${n}`);
+          const found = (await request("/api/fitness/exercises?search=db%20curls")).body as unknown as { name: string }[];
+          assert.ok(found.length && found.every((f) => /dumbbell/i.test(f.name) && /curl/i.test(f.name)), "db curls finds dumbbell curls");
+          assert.deepEqual((await post("/api/fitness/muscles", { text: "Bench press 3x8 60kg\nFelt good" })).body, { muscles: ["Chest", "Shoulders", "Triceps"] });
+          assert.equal((await post("/api/fitness/muscles", { text: 5 })).response.status, 400);
+          const typed = randomUUID(), page = async (path: string) => (await fetch(`${baseUrl}${path}`, { headers: { cookie } })).text();
+          assert.ok((await post("/api/fitness/log", { id: typed, date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()), name: "Audit typed", notes: "Calf raises 4x15", effort: null, tags: "", routineId: null, saveRoutine: false }, "PUT")).response.ok);
+          for (const path of [`/fitness/${typed}`, "/fitness"]) assert.match(await page(path), /Calves/, `${path} says what it worked`);
+          assert.doesNotMatch(await page("/fitness/body"), /nothing to map yet/);
+          await sql`delete from workouts where id = ${typed}`;
+        }
         // A second try after a lost reply keeps the newer wording; removing a routine takes it out of the week.
         const retried = randomUUID();
         assert.equal((await post("/api/fitness/routines", { id: retried, name: "Audit legs", notes: "Squat 3x5" })).response.status, 201);
@@ -1500,6 +1540,11 @@ async function main() {
         assert.equal((await call("/api/quick", "PUT", { hidden: [`habit:${water}`, "money"] })).status, 200);
         quick = (await call("/api/quick")).json;
         assert.deepEqual(quick.hidden, [`habit:${water}`, "money"]);
+        assert.equal((await call("/api/quick", "PUT", { links: ["https://example.com"] })).status, 400);
+        assert.equal((await call("/api/quick", "PUT", { order: ["money"], links: ["fitness", "notes"] })).status, 200);
+        quick = (await call("/api/quick")).json;
+        assert.deepEqual([quick.order[0], quick.order.length, quick.links, quick.hidden], ["money", 8, ["fitness", "notes"], [`habit:${water}`, "money"]], "saving one setting leaves the others");
+        assert.deepEqual((await call("/api/quick", "GET", undefined, theirs)).json.links, []);
         assert.deepEqual((await call("/api/quick", "GET", undefined, theirs)).json.habits, []);
         const kept = (await call("/api/export?format=json")).json.data;
         assert.deepEqual([kept.macroDays.length, kept.rewards.length, kept.recipes.length], [1, 1, 0]);
@@ -1525,6 +1570,18 @@ async function main() {
         assert.equal((await add({ kind: "gift" })).status, 400);
         const [theirs] = await sql`insert into investments (user_id, name, kind) values (${stranger}, 'Their fund', 'sip') returning id`;
         assert.equal((await add({ kind: "sip", investmentId: theirs.id })).status, 404);
+        {
+          // A SIP that names no investment starts one, once, and undoing it takes the money back out.
+          const loose = (await add({ kind: "sip", name: "Loose SIP", amountMinor: 100_000 })).json().id;
+          const its = async () => (await sql`select i.id, (select coalesce(sum(amount_minor), 0)::int from investment_entries e where e.investment_id = i.id) as put, (select investment_id from recurring_bills where id = ${loose}) as linked from investments i where i.name = 'Loose SIP'`);
+          assert.equal((await its()).length, 0);
+          assert.equal((await call(`/api/finance/bills/${loose}/pay`, "POST", { dueOn: day })).status, 201);
+          const [one, ...more] = await its();
+          assert.deepEqual([one.put, one.linked, more.length], [100_000, one.id, 0]);
+          assert.equal((await call(`/api/finance/bills/${loose}/pay`, "DELETE", { dueOn: day })).status, 200);
+          assert.equal((await its())[0].put, 0);
+          await sql`delete from recurring_bills where id = ${loose}`; await sql`delete from investments where id = ${one.id}`;
+        }
         const balance = async (id: string) => Number((await sql`select opening_balance_minor + coalesce((select sum(amount_minor) from transactions where account_id = ${id}), 0) as b from accounts where id = ${id}`)[0].b);
         const invested = async () => Number((await sql`select coalesce(sum(amount_minor), 0) as s from investment_entries where investment_id = ${fund}`)[0].s);
 
@@ -1914,12 +1971,12 @@ async function main() {
         assert.ok(!existsSync(`${file}.partial`));
 
         const phone = await liteDb();
-        await restoreBackup(phone.query, file, "drizzle");
+        await restoreBackup(phone.query, file, "src/db/migrations");
         assert.deepEqual(await digests(phone.query), info.tables, "identical on the phone's database");
         assert.equal((await phone.query("select count(*)::int as n from notes where search_vector @@ plainto_tsquery('english', 'thought')"))[0].n,
           (await source("select count(*)::int as n from notes where search_vector @@ plainto_tsquery('english', 'thought')"))[0].n, "search is rebuilt");
         await assert.rejects(phone.query("insert into goal_links (goal_id, source_type, source_id, aggregation) values (gen_random_uuid(), 'habit', gen_random_uuid(), 'count')"), "foreign keys are enforced again");
-        await assert.rejects(restoreBackup(phone.query, file, "drizzle"), /not empty/, "never loads over existing data");
+        await assert.rejects(restoreBackup(phone.query, file, "src/db/migrations"), /not empty/, "never loads over existing data");
         const back = join(dir, "b.atlas");
         await writeBackup(phone.query, back);
         await phone.close();
@@ -1931,7 +1988,7 @@ async function main() {
           const laptop = postgres(url.toString(), { max: 1, onnotice: () => {} });
           try {
             const query = async (text: string, params: unknown[] = []) => [...await laptop.unsafe(text, params as never[])] as Record<string, unknown>[];
-            await restoreBackup(query, back, "drizzle");
+            await restoreBackup(query, back, "src/db/migrations");
             assert.deepEqual(await digests(query), info.tables, "identical back on the laptop");
           } finally {
             await laptop.end();
@@ -1959,13 +2016,13 @@ async function main() {
           const bad = join(dir, "bad.atlas");
           writeFileSync(bad, bytes);
           await target.query("drop schema if exists drizzle cascade; drop schema public cascade; create schema public");
-          await assert.rejects(restoreBackup(target.query, bad, "drizzle"), message, why);
+          await assert.rejects(restoreBackup(target.query, bad, "src/db/migrations"), message, why);
         }
         await target.close();
 
         // A backup from an older Atlas is loaded in its own shape, then upgraded.
         const old = await liteDb();
-        await migrateTo(old.query, "drizzle", 26);
+        await migrateTo(old.query, "src/db/migrations", 26);
         const [oldUser] = await old.query("insert into users (email, password_hash) values ('old@example.test', 'x') returning id") as { id: string }[];
         await old.query("with d as (insert into decisions (user_id, question, choice, context, assumptions, decided_on) values ($1, 'Which bank?', 'HDFC', 'Two offers', 'Fees stay low', '2026-01-02') returning id) insert into decision_reviews (decision_id, reviewed_on, outcome, what_happened) select id, '2026-02-02', (enum_range(null::decision_review_outcome))[1], 'It went fine' from d", [oldUser.id]);
         for (const [title, progress] of [["Counted", "ep 12/24"], ["Worded", "halfway"]]) await old.query("insert into media_items (user_id, title, kind, status, progress) values ($1, $2, 'anime', 'in_progress', $3)", [oldUser.id, title, progress]);
@@ -1973,7 +2030,7 @@ async function main() {
         await writeBackup(old.query, oldFile);
         await old.close();
         const upgraded = await liteDb();
-        await restoreBackup(upgraded.query, oldFile, "drizzle");
+        await restoreBackup(upgraded.query, oldFile, "src/db/migrations");
         assert.equal((await upgraded.query("select count(*)::int as n from users"))[0].n, 1);
         assert.equal((await upgraded.query("select count(*)::int as n from information_schema.columns where column_name = 'promoted_note_id'"))[0].n, 1, "then upgraded");
         const [carried] = await upgraded.query("select n.title, n.body_md, n.date::text as date, n.id = d.id as same from notes n join decisions d on d.id = n.id") as { title: string; body_md: string; date: string; same: boolean }[];

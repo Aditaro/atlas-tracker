@@ -4,6 +4,33 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.6.0 (2026-12-25)
+
+### New
+
+- **Summary** in Review, in place of Overview: what you've done today, this week, this month, this year or since you started.
+- **The plus is yours to arrange.** Tap Choose to pick shortcuts for its top row and move each part up or down, as well as hide what you don't want.
+
+### Changed
+
+- Atlas asks before deleting in its own small box, with Cancel and Delete. The browser's pop-up, with the page's address on it, is gone.
+- If you run Atlas on a computer: start it with `docker compose --profile app up -d --build`. The two Docker files are now one. Your data stays where it is.
+
+## 0.5.1 (2026-12-25)
+
+### Changed
+
+- Food has a "+ Recipe" button beside your recipes, and Fitness a "+ Routine" button beside your routines.
+
+- Exercises are suggested as you type them in a routine, with the muscle each one works.
+- Atlas shows the muscles you worked while you write a workout, in your history and on the muscle map.
+
+### Fixed
+
+- The exercise list was empty on a new install. It now comes with Atlas, and updating fills it in.
+- Exercise search finds words in any order, so "db curls" finds dumbbell curls.
+- A SIP that wasn't tied to an investment now starts one when you mark it invested, so it counts in what you have put in.
+
 ## 0.5.0 (2026-12-24)
 
 ### New

@@ -9,7 +9,7 @@ don't agree, uninstall it.
    [MIT licence](https://github.com/Aditaro/atlas-tracker/blob/main/LICENSE), and nothing here takes away a right that
    licence gives you. Third-party parts keep [their own licences](https://github.com/Aditaro/atlas-tracker/blob/main/public/licenses.txt).
 2. **Your data is yours, and yours to look after.** It stays on your device. We can't see it or recover it, so keep
-   backups, and keep them private. The [privacy page](https://github.com/Aditaro/atlas-tracker/blob/main/PRIVACY.md)
+   backups, and keep them private. The [privacy page](https://github.com/Aditaro/atlas-tracker/blob/main/docs/PRIVACY.md)
    says what is kept and the risks.
 3. **It is not professional advice.** Atlas is for personal records and general wellbeing. It is not medical, nutrition,
    fitness, financial, investment or tax advice. Totals, estimates and targets can be wrong. Ask a qualified

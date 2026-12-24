@@ -11,7 +11,7 @@ const PORT = 43217;
 /** The real phone build in a temporary folder, with a stand-in AniList so nothing leaves this computer. */
 export default async function start() {
   const root = mkdtempSync(join(tmpdir(), "atlas-e2e-")), app = join(root, "app"), data = join(root, "data");
-  execFileSync(process.execPath, ["mobile/build.mjs", app], { stdio: "ignore" });
+  execFileSync(process.execPath, ["android/server/build.mjs", app], { stdio: "ignore" });
 
   const cover = readFileSync("public/icon-192.png");
   const anilist = createServer((req, res) => {

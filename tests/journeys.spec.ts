@@ -7,7 +7,7 @@ const test = base.extend<{ watch: void }>({
     const problems: string[] = [];
     page.on("pageerror", (e) => { problems.push(`page error near ${new URL(page.url()).pathname}: ${e.message}`); });
     page.on("response", (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
-    page.on("dialog", (d) => void d.accept());
+    page.on("dialog", (d) => { problems.push(`browser pop-up: ${d.message()}`); void d.dismiss(); }); // Atlas asks in its own box
     await use();
     if (!page.isClosed()) {
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 0);
@@ -203,7 +203,7 @@ test("money: the wish list says when you can buy it, and buying it is one entry"
   await wish.getByRole("button", { name: "Record it" }).click();
   await expect(page.getByText("₹2,800.00")).toBeVisible();
   await page.getByRole("button", { name: "Undo buying Headphones" }).click();
-  await page.getByRole("button", { name: "Undo buying Headphones" }).or(page.getByRole("button", { name: "Undo", exact: true })).first().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Undo" }).click();
   await expect(wish).toBeVisible();
 });
 
@@ -269,6 +269,24 @@ test("workout: write it, keep it as a routine, bring it back with a tap", async 
   await expect(page.getByLabel("What did you do?")).toHaveValue(/Bench press 3x8/);
 });
 
+test("routines: exercises are suggested as you type, and what they work is shown", async ({ page }) => {
+  await page.goto("/fitness");
+  await page.getByRole("link", { name: "Add a routine" }).first().click();
+  await page.getByLabel("Routine name").fill("Suggested day");
+  const name = page.getByRole("combobox", { name: "Exercise 1" });
+  await name.pressSequentially("bench pr");
+  await page.getByRole("option", { name: /Barbell Bench Press/ }).first().click();
+  await expect(name).toHaveValue("Barbell Bench Press");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(page.getByText(/^Works Chest/)).toBeVisible();
+  await page.getByRole("button", { name: "Add an exercise" }).click();
+  await page.getByRole("combobox", { name: "Exercise 2" }).fill("My own odd move"); // not on the list, and still fine
+  await page.getByRole("button", { name: "Save routine" }).click();
+  await expect(page.getByText(/Barbell Bench Press 3x8 · My own odd move 3x8/)).toBeVisible();
+  await page.getByRole("link", { name: "Do Suggested day" }).click();
+  await expect(page.getByText(/^Works Chest/)).toBeVisible();
+});
+
 test("routines: change the sets and reps, do it, remove it", async ({ page }) => {
   await page.goto("/fitness");
   await page.getByRole("link", { name: "Edit Push day" }).click();
@@ -290,7 +308,7 @@ test("routines: change the sets and reps, do it, remove it", async ({ page }) =>
   await page.getByRole("button", { name: "Save routine" }).dblclick();
   await page.getByRole("link", { name: "Edit Spare" }).click();
   await page.getByRole("button", { name: "Remove routine" }).click();
-  await page.locator("main").getByRole("button", { name: /remove/i }).last().click();
+  await page.getByRole("alertdialog", { name: /Remove this routine/ }).getByRole("button", { name: "Remove routine" }).click();
   await page.waitForURL("**/fitness");
   await expect(page.getByRole("link", { name: "Edit Spare" })).toHaveCount(0);
 });
@@ -485,7 +503,9 @@ test("the small ones: idea, meditation, practice, measure, birthday", async ({ p
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("70.5").first()).toBeVisible();
   await page.getByRole("button", { name: `Delete ${today()}` }).click();
-  await page.getByRole("button", { name: "Keep" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await expect(page.getByRole("button", { name: `Delete ${today()}` })).toBeFocused();
   await expect(page.getByText("70.5").first()).toBeVisible();
   await page.getByRole("button", { name: "Delete Body weight" }).click();
   await page.getByRole("button", { name: "Delete this measure" }).click();
@@ -576,7 +596,15 @@ test("the plus: fill in today on the spot, and choose what shows", async ({ page
   await sheet.getByLabel(/^Calories/).press("Tab");
   await sheet.getByRole("button", { name: "Choose" }).click();
   await sheet.getByLabel("Stretch").uncheck();
-  await sheet.getByLabel("Money", { exact: true }).uncheck();
+  await sheet.getByRole("checkbox", { name: "Money" }).uncheck();
+  await page.route("**/api/quick", (r) => (r.request().method() === "PUT" ? r.abort() : r.continue()));
+  await sheet.getByRole("button", { name: "Fitness" }).click();
+  await expect(sheet.getByText("That change didn't save")).toBeVisible();
+  await page.unroute("**/api/quick");
+  await sheet.getByRole("button", { name: "Try again" }).click();
+  await expect(sheet.getByText("That change didn't save")).toBeHidden();
+  await expect(sheet.getByRole("button", { name: "Move Habits up" })).toBeDisabled();
+  for (let i = 0; i < 8 && await sheet.getByRole("button", { name: "Move On your mind up" }).isEnabled(); i++) await sheet.getByRole("button", { name: "Move On your mind up" }).click();
   await sheet.getByRole("button", { name: "Done", exact: true }).click();
   await expect(sheet.getByText("Stretch")).toBeHidden();
   await expect(sheet.getByLabel("Amount")).toBeHidden();
@@ -584,6 +612,11 @@ test("the plus: fill in today on the spot, and choose what shows", async ({ page
   await plus.click();
   await expect(sheet.getByRole("button", { name: /^(?!More).*Walk 10,000/ })).toBeVisible();
   await expect(sheet.getByText("Stretch")).toBeHidden();
+  await expect(sheet.locator("section, h2, h3").filter({ hasText: /^(On your mind|Habits|Food)/ }).first()).toContainText("On your mind"); // moved to the top
+  await sheet.getByRole("link", { name: "Fitness" }).click();
+  await expect(page).toHaveURL(/fitness\/new/);
+  await expect(sheet).toBeHidden();
+  await plus.click();
   await sheet.getByRole("link", { name: "Everything you can track" }).click();
   await expect(page).toHaveURL(/track/);
   await expect(sheet).toBeHidden();
@@ -626,7 +659,14 @@ test("food: goals from copied totals, and a recipe kept, cooked from and deleted
   await page.getByLabel("Salt").check();
   await expect(page.getByRole("listitem").filter({ hasText: "Temper" })).toBeVisible();
   await page.getByRole("button", { name: "Delete Dal" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog", { name: "Delete this recipe?" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { name: "Dal", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Dal" }).click();
+  await page.goBack(); // the question goes with the page it was about
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await page.goForward();
+  await page.getByRole("button", { name: "Delete Dal" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No recipes yet")).toBeVisible();
 });
 
@@ -694,6 +734,12 @@ test("getting around: Home, Track, Calendar, Review", async ({ page }) => {
   await page.getByRole("link", { name: /^Hobbies/ }).click();
   await expect(page.getByRole("heading", { name: "Hobbies" })).toBeVisible();
   await tab(page, "Review");
+  await page.getByRole("link", { name: "Summary", exact: true }).click();
+  await page.getByRole("link", { name: "All time" }).click();
+  await expect(page.getByRole("link", { name: /^Workouts/ })).toBeVisible();
+  await page.getByRole("link", { name: "Day", exact: true }).click();
+  await expect(page.getByText("Today", { exact: true }).last()).toBeVisible();
+  await tab(page, "Review");
   await page.getByRole("link", { name: "Goals", exact: true }).click();
   await expect(page.getByText("Ten hours of guitar")).toBeVisible();
   await tab(page, "Calendar");
@@ -709,8 +755,10 @@ test("backup: save a file, refuse a bad one, restore the good one", async ({ pag
   expect(download.suggestedFilename()).toMatch(/^atlas-.*\.atlas$/);
   const restore = page.getByLabel("Restore from a backup");
   await restore.setInputFiles({ name: "x.atlas", mimeType: "application/octet-stream", buffer: Buffer.from("nonsense") });
+  await page.getByRole("alertdialog", { name: /Replace everything/ }).getByRole("button", { name: "Replace" }).click();
   await expect(page.getByText(/Nothing was changed/)).toBeVisible({ timeout: 15_000 });
   await restore.setInputFiles({ name: "good.atlas", mimeType: "application/octet-stream", buffer: file });
+  await page.getByRole("alertdialog", { name: /Replace everything/ }).getByRole("button", { name: "Replace" }).click();
   await expect(page.getByText(/records checked/)).toBeVisible({ timeout: 25_000 });
 });
 

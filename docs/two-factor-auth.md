@@ -16,7 +16,7 @@ no SMS provider, email recovery service or third-party identity account.
    the production Compose app so the value is forwarded into the container:
 
    ```bash
-   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   docker compose --profile app up -d --build
    ```
 
    Then open **Settings → Two-factor authentication**.

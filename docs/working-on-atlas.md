@@ -17,7 +17,7 @@ use the app → something is off → note it → fix on a branch → check → b
 2. **Branch.** `git switch -c fix/short-name`. Never edit `main` directly.
 3. **Fix with a test.** A bug that is not captured by a test comes back. Unit
    tests live next to the code (`src/lib/*.test.ts`); anything that touches the
-   database or an API route goes in `scripts/isolated-integration.ts`.
+   database or an API route goes in `tests/integration.ts`.
 4. **Check.** `npm run check` (types, lint, architecture, API auth, unit tests).
    For database or route changes also run, in this order:
    ```bash
@@ -82,7 +82,7 @@ rebuild:
 
 ```bash
 npm run db:backup
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose --profile app up -d --build
 ```
 
 Pending migrations run before the server starts, and the app only reports

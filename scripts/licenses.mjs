@@ -19,6 +19,6 @@ for (const dir of new Set(dirs)) {
   seen.set(text, [...(seen.get(text) ?? []), `${name} ${version}`]);
 }
 const line = "=".repeat(78);
-const parts = [readFileSync("NOTICE.md", "utf8").trim(), readFileSync("scripts/licenses-bundled.txt", "utf8").trim(), ...[...seen].map(([text, names]) => `${names.sort().join(", ")}\n\n${text}`), `Packages that name a licence but include no text:\n\n${bare.sort().join("\n")}`];
+const parts = [readFileSync("docs/NOTICE.md", "utf8").trim(), readFileSync("scripts/licenses-bundled.txt", "utf8").trim(), ...[...seen].map(([text, names]) => `${names.sort().join(", ")}\n\n${text}`), `Packages that name a licence but include no text:\n\n${bare.sort().join("\n")}`];
 writeFileSync("public/licenses.txt", `${parts.join(`\n\n${line}\n\n`)}\n`);
 console.log(`${seen.size} licence texts, ${bare.length} without one`);

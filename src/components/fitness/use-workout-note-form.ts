@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMuscles } from "@/components/fitness/use-muscles";
 import { useDraft } from "@/components/ui/use-draft";
 import { jsonRequest } from "@/lib/api-client";
 import { parseTags } from "@/lib/voice-shared";
@@ -39,5 +40,5 @@ export function useWorkoutNoteForm({ initial, existingId, routines }: { initial:
     router.refresh();
   }
 
-  return { values, set, restored, discard, keep, setKeep, tags, toggleTag, choose, busy, error, submit };
+  return { muscles: useMuscles(values.notes), values, set, restored, discard, keep, setKeep, tags, toggleTag, choose, busy, error, submit };
 }

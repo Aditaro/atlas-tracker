@@ -15,6 +15,9 @@ export const userPreferences = pgTable("user_preferences", {
   weekStartsOn: integer().notNull().default(1),
   /** What you chose not to see behind the plus: "tasks", "habit:<id>". */
   quickHidden: text().array().notNull().default([]),
+  /** The parts behind the plus in your order, and the shortcuts across its top. See src/lib/quick-shared.ts. */
+  quickOrder: text().array().notNull().default([]),
+  quickLinks: text().array().notNull().default([]),
   /** What you put towards the wish list each month, or null if you haven't said. */
   wishMonthlyMinor: integer(),
   /** Days finished things stay on everyday screens. 0 means forever. */

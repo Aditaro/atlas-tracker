@@ -54,11 +54,18 @@ class MainActivity : Activity() {
     private var wantsMic: PermissionRequest? = null
     private var shot: Uri? = null
     private var saving: String? = null
-    private val back = OnBackInvokedCallback { web?.goBack() }
-    private var backOn = false
+    /** Back closes an open box or sheet, then goes back a page, then leaves Atlas. */
+    private val back = OnBackInvokedCallback {
+        val page = web
+        if (page == null) moveTaskToBack(true)
+        else page.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();d?.close();return !!d})()") {
+            if (it != "true") { if (page.canGoBack()) page.goBack() else moveTaskToBack(true) }
+        }
+    }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
         Server.start(applicationContext) // first, so it gets going while the picture is read
         saving = saved?.getString("saving")
         File(cacheDir, "camera").deleteRecursively() // the last shot is saved by now, or was abandoned
@@ -140,8 +147,6 @@ class MainActivity : Activity() {
             }
 
             override fun onPageCommitVisible(v: WebView, url: String) { hidePicture(); tellNotifications() }
-
-            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) = trackBack(v.canGoBack())
 
             /** Android may stop the page to save memory. Rebuild it rather than crash; drafts are kept by the page. */
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -272,14 +277,6 @@ class MainActivity : Activity() {
         shot = uri
         return Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
             .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-
-    /** Back goes back a page; on the first page it is left to Android, which closes the app with its own animation. */
-    private fun trackBack(on: Boolean) {
-        if (on == backOn) return
-        backOn = on
-        if (on) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
-        else onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back)
     }
 
     @Deprecated("The platform Activity has no replacement without another library")

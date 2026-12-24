@@ -36,15 +36,15 @@ correct everywhere on the next page load, with nothing to resync.
 | Write a note or journal | `notes`, `note_links`, `taggings` | Notes, backlinks, calendar | Journals and slip notes are left out of the default export |
 | Run a focus session | `study_sessions` | Today focus card, Study history, calendar, spine | — |
 | Check in to a challenge (tick, amount or note) | `challenge_days`, `challenge_rule_logs`, `xp_events` | Challenges, Home, the plus, calendar | — |
-| Import a bank/UPI CSV | `transactions` (source `csv`, per-row hash), `csv_imports` | Finance, calendar, Stats, Overview | Re-importing adds nothing already there |
+| Import a bank/UPI CSV | `transactions` (source `csv`, per-row hash), `csv_imports` | Finance, calendar, Stats, Summary | Re-importing adds nothing already there |
 | Mark a bill paid | `transactions` (source `recurring`) + `bill_payments`, and `investment_entries` for a SIP tied to an investment, in one transaction | Finance, Bills (due state derived) | — |
 | Log a practice problem | `practice_problems`, and the "Problems solved" `metric_points` for that day (same transaction) | Practice, Measures, goals/Stats on that measure, calendar (via the metric point) | — |
-| Add a measure reading or import a CSV | `metric_points` (one per day; re-writing a date replaces it) | Measures, Overview, calendar, goals | — |
+| Add a measure reading or import a CSV | `metric_points` (one per day; re-writing a date replaces it) | Measures, Summary, calendar, goals | — |
 | Set a reminder (habit, task, goal, challenge, hobby, measure or free text) | `reminders` | The page of the thing itself, Settings → Reminders, and the phone's plan (`/api/reminders/plan`). Whatever is already done that day stays quiet | — |
 | Write a note on a goal | `goal_notes` | Goals, Home, the plus, the logging streak, export | XP; a notes-only goal has no number, so it is marked achieved by hand |
 | Rest a habit, or use a free day | `habit_skips`, `free_days` | Habits, streaks, reminders | Strict challenges: neither covers a missed day there |
 | Copy a day's food totals | `macro_days` (replaces that day's logged foods in the totals) | Food, the plus, export | `food_entries` stay as they were |
-| Add meditation, a hobby session, a media item, an idea, a daily photo or a voice note | their own tables (`meditation_sessions`, `hobby_sessions`, `media_items`, `ideas`, `daily_photos`, `voice_notes`; files in `files` + `file_blobs`) | Their own pages and the Overview | **Not** the calendar/spine: by choice (the calendar stays simple); Overview reads them directly |
+| Add meditation, a hobby session, a media item, an idea, a daily photo or a voice note | their own tables (`meditation_sessions`, `hobby_sessions`, `media_items`, `ideas`, `daily_photos`, `voice_notes`; files in `files` + `file_blobs`) | Their own pages and the Summary | **Not** the calendar/spine: by choice (the calendar stays simple); Summary reads them directly |
 | Add a voice note to the journal | that day's journal `notes` row (created or appended to), its `note_links`, `voice_notes.promoted_note_id` | Notes, calendar, export with journals | The recording itself; a second press is refused |
 | Import a bank CSV | `transactions`, `csv_imports`; each row takes the category you last used for the same payee, if any | Finance, budgets, Stats, calendar, account goals | Existing transactions are never re-categorised |
 | Add event who/rating/photos, or a birthday | `events` columns, `event_photos`, `special_days` | Calendar event page; birthdays strip on Calendar | — |
@@ -113,7 +113,7 @@ Very little, on purpose:
    (see `lib/rate-limit.ts`).
 5. **Newer modules aren't on `calendar_items`** (meditation, hobbies, media,
    practice, photos, voice, ideas, bills). Deliberate, to keep the calendar
-   simple; the Overview page reads them directly. Add a view branch only if you
+   simple; the Summary page reads them directly. Add a view branch only if you
    want one on the calendar/spine.
 6. **Files live in Postgres** (`bytea`). Fine at personal scale; large video
    would need a different store. The JSON export carries records, not bytes;
@@ -125,7 +125,7 @@ Very little, on purpose:
 2. Zod schema shared by the form and the route.
 3. A dated column, and *if it should appear on the calendar/spine*, a
    `UNION ALL` branch in `calendar_items` (new migration, new `calendar_source`
-   enum value). Otherwise let the Overview query it directly.
+   enum value). Otherwise let the Summary query it directly.
 4. Decide explicitly: XP or no XP; goal source or not; Stats or not.
 5. Add it to the JSON export (decide whether it is private like journals).
 6. Check `npm run db:backup` / `db:restore` row counts pick it up (they do

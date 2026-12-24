@@ -25,7 +25,7 @@ const titles = async (a) => (await (await a.me("/notes")).text()).match(/Note (o
 const note = async (a, title) => assert.equal((await a.me("/api/notes", { title, bodyMd: "x", kind: "note" })).status, 201);
 
 try {
-  execFileSync(process.execPath, ["mobile/build.mjs", app], { stdio: "ignore" });
+  execFileSync(process.execPath, ["android/server/build.mjs", app], { stdio: "ignore" });
   for (const f of readdirSync(app, { recursive: true, withFileTypes: true })) if (f.isFile()) {
     const data = readFileSync(join(f.parentPath, f.name));
     for (const mine of [process.cwd(), encodeURIComponent(process.cwd())]) assert.ok(!data.includes(mine), `${f.name} names the folder it was built in`);

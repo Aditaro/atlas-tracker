@@ -1,5 +1,6 @@
 "use client";
 
+import { MusclesLine } from "@/components/fitness/muscles-line";
 import { useWorkoutNoteForm, type WorkoutNoteValues } from "@/components/fitness/use-workout-note-form";
 import { Button } from "@/components/ui/button";
 import { DraftNotice } from "@/components/ui/draft-notice";
@@ -14,7 +15,7 @@ const chip = (on: boolean) => `min-h-10 rounded-full border px-3.5 text-sm trans
 
 /** Write what you did the way you'd say it. A routine is just text you can bring back with one tap. */
 export function WorkoutNoteForm({ initial, id: existingId, routines, knownTags, today }: { initial: WorkoutNoteValues; id?: string; routines: RoutineText[]; knownTags: string[]; today: string }) {
-  const { values, set, restored, discard, keep, setKeep, tags, toggleTag, choose, busy, error, submit } = useWorkoutNoteForm({ initial, existingId, routines });
+  const { muscles, values, set, restored, discard, keep, setKeep, tags, toggleTag, choose, busy, error, submit } = useWorkoutNoteForm({ initial, existingId, routines });
 
   return (
     <form onSubmit={submit} className="mt-4 space-y-5">
@@ -34,6 +35,8 @@ export function WorkoutNoteForm({ initial, id: existingId, routines, knownTags, 
           placeholder={"Bench press 3x8 60kg\nIncline dumbbell 3x10 22kg\n\nShoulder felt better today."}
           className="min-h-52 w-full resize-y rounded-lg border border-border bg-surface-2 p-3 text-base leading-relaxed text-text" />
       </label>
+
+      <MusclesLine muscles={muscles} />
 
       <fieldset>
         <legend className="mb-2 text-sm text-text-secondary">How did it feel?</legend>

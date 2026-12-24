@@ -267,6 +267,20 @@
       "when": 1790490000000,
       "tag": "0037_carry_over",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790500000000,
+      "tag": "0038_exercise_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1790510000000,
+      "tag": "0039_plus_layout",
+      "breakpoints": true
     }
   ]
 }
