@@ -1,7 +1,6 @@
 # Third-party notices
 
-Atlas's own code has no open-source licence yet: you may read it and use the app,
-and all other rights are kept by its author. This file records third-party material that Atlas
+Atlas's own code is under the MIT licence, in `LICENSE`. This file records third-party material that Atlas
 incorporates, and the terms it comes under.
 
 ## Exercise catalogue metadata

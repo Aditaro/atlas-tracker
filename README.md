@@ -93,4 +93,4 @@ Next.js, TypeScript, Drizzle and Postgres (PGlite on the phone). Start with
 [the Android design](docs/android-design.md). Totals, streaks and progress are always worked out from what
 you logged, never stored, and money is whole paise or cents, never decimals.
 
-Third-party material and its licences are in [NOTICE.md](NOTICE.md) and [public/licenses.txt](public/licenses.txt).
+Atlas is under the [MIT licence](LICENSE). Third-party material and its licences are in [NOTICE.md](NOTICE.md) and [public/licenses.txt](public/licenses.txt).
