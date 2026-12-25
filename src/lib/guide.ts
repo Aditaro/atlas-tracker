@@ -78,6 +78,16 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     examples: [{ label: "Take out the bins every Monday", href: "/tasks/new" }],
   },
   {
+    key: "projects",
+    summary: "Something bigger, with its tasks, goals and notes in one place.",
+    can: [
+      "Start a project, then add tasks to it or pick tasks and goals you already have. The bar fills as you finish them.",
+      "Log what you did in your own words, and set a deadline if there is one. It shows in the calendar.",
+      "What you are working on is on Home, with the next thing to do. Deleting a project keeps its tasks and goals.",
+    ],
+    examples: [{ label: "Plan a trip, with everything to book", href: "/projects/new" }],
+  },
+  {
     key: "storage",
     summary: "Finished things, out of the way without being deleted.",
     can: [

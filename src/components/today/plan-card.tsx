@@ -30,31 +30,35 @@ export function TodayGoals({ goals, today }: { goals: GoalSummary[]; today: stri
     <Card>
       <CardHeader title="Goals" icon={Flag} action={<Link href="/goals" className="text-xs text-accent hover:underline">Open</Link>} />
       <ul className="space-y-3">
-        {active.slice(0, SHOWN).map((goal) => {
-          // "3 of 5 this week" is what you can act on today; the overall total is the fallback.
-          const now = goal.cadence
-            ? { ...goal.cadence.progress, label: `${goal.unit ? `${goal.unit} ` : ""}${goal.cadence.kind === "weekly" ? "this week" : "this month"}` }
-            : goal.progress ? { current: goal.progress.current, target: goal.targetValue, pct: goal.progress.pct, label: goal.unit ?? "" } : null;
-          const pct = now ? Math.round(Math.min(1, Math.max(0, now.pct)) * 100) : 0;
-          return (
-            <li key={goal.id}>
-              <Link href="/goals" className="block rounded-lg hover:bg-surface-2">
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sm font-medium">{goal.title}</span>
-                  <span data-numeric className="shrink-0 text-xs text-text-muted">{now ? `${number(now.current)} / ${number(now.target)} ${now.label}` : goal.byNotes ? (goal.notes[0] ? `Last note ${goal.notes[0].date === today ? "today" : shortDate(goal.notes[0].date, { relativeTo: today })}` : "No notes yet") : "Source unavailable"}</span>
-                </span>
-                {now ? (
-                  <span role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${goal.title} progress`} className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
-                    <span className="grow-in block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-                  </span>
-                ) : null}
-              </Link>
-            </li>
-          );
-        })}
+        {active.slice(0, SHOWN).map((goal) => <li key={goal.id}><GoalLine goal={goal} today={today} /></li>)}
       </ul>
       {active.length > SHOWN ? <Link href="/goals" className="mt-3 block text-xs text-accent hover:underline">{active.length - SHOWN} more</Link> : null}
     </Card>
+  );
+}
+
+/** A goal and how far along it is, or that you got there. */
+export function GoalLine({ goal, today }: { goal: GoalSummary; today: string }) {
+  // "3 of 5 this week" is what you can act on today; the overall total is the fallback.
+  const now = goal.cadence
+    ? { ...goal.cadence.progress, label: `${goal.unit ? `${goal.unit} ` : ""}${goal.cadence.kind === "weekly" ? "this week" : "this month"}` }
+    : goal.progress ? { current: goal.progress.current, target: goal.targetValue, pct: goal.progress.pct, label: goal.unit ?? "" } : null;
+  const pct = now ? Math.round(Math.min(1, Math.max(0, now.pct)) * 100) : 0;
+  const says = goal.status === "achieved" ? "Reached" : goal.status === "abandoned" ? "Dropped" : goal.status === "paused" ? "Paused"
+    : now ? `${number(now.current)} / ${number(now.target)} ${now.label}`
+    : goal.byNotes ? (goal.notes[0] ? `Last note ${goal.notes[0].date === today ? "today" : shortDate(goal.notes[0].date, { relativeTo: today })}` : "No notes yet") : "Source unavailable";
+  return (
+    <Link href="/goals" className="block rounded-lg hover:bg-surface-2">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-sm font-medium">{goal.title}</span>
+        <span data-numeric className="shrink-0 text-xs text-text-muted">{says}</span>
+      </span>
+      {now ? (
+        <span role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${goal.title} progress`} className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
+          <span className="grow-in block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        </span>
+      ) : null}
+    </Link>
   );
 }
 

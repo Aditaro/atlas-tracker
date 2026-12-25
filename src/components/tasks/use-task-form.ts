@@ -19,7 +19,7 @@ export type TaskFormValues = {
 
 export type TaskFormInitial = Partial<TaskFormValues> & { recurrenceRule?: string | null };
 
-export function useTaskForm(initial?: TaskFormInitial) {
+export function useTaskForm(initial?: TaskFormInitial, goTo = "/tasks") {
   const router = useRouter();
   const editing = Boolean(initial?.id);
 
@@ -67,7 +67,7 @@ export function useTaskForm(initial?: TaskFormInitial) {
     });
 
     if (r.ok) {
-      router.push("/tasks");
+      router.push(goTo);
       router.refresh();
       return;
     }

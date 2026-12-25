@@ -40,6 +40,7 @@ import androidx.core.content.FileProvider
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -98,12 +99,14 @@ class MainActivity : Activity() {
 
     /** The next picture in line each time Atlas opens, behind everything until the first page shows. None in a shared copy. */
     private fun openingPicture(): ImageView? {
-        val names = assets.list("opening").orEmpty().sorted()
+        val kept = File(filesDir, "opening") // from a copy that had them, before it updated itself
+        val own = assets.list("opening").orEmpty().sorted()
+        val names = own.ifEmpty { kept.list().orEmpty().sorted() }
         if (names.isEmpty()) return null
         val prefs = getSharedPreferences("opening", MODE_PRIVATE)
         val turn = prefs.getInt("next", 0) % names.size
         prefs.edit().putInt("next", turn + 1).apply()
-        fun read(options: BitmapFactory.Options) = assets.open("opening/${names[turn]}").use { BitmapFactory.decodeStream(it, null, options) }
+        fun read(options: BitmapFactory.Options) = (if (own.isEmpty()) File(kept, names[turn]).inputStream() else assets.open("opening/${names[turn]}")).use { BitmapFactory.decodeStream(it, null, options) }
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { read(it) }
         // A camera photo at full size could use up the memory Atlas needs to start.
         var shrink = 1
@@ -139,6 +142,7 @@ class MainActivity : Activity() {
                 if (url.toString() == "atlas://reset") { reset(); return true }
                 if (url.toString() == "atlas://notifications") { askNotifications(); return true }
                 if (url.toString() == "atlas://feedback") { feedback(); return true }
+                if (url.toString().startsWith("atlas://updates/")) { updates(url.lastPathSegment); return true }
                 if (url.toString().startsWith("${Server.ORIGIN}/")) return false
                 if (url.scheme == "https" || url.scheme == "http") {
                     try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (_: ActivityNotFoundException) { }
@@ -146,7 +150,7 @@ class MainActivity : Activity() {
                 return true
             }
 
-            override fun onPageCommitVisible(v: WebView, url: String) { hidePicture(); tellNotifications() }
+            override fun onPageCommitVisible(v: WebView, url: String) { hidePicture(); tellNotifications(); tellUpdates() }
 
             /** Android may stop the page to save memory. Rebuild it rather than crash; drafts are kept by the page. */
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -248,6 +252,32 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Let the Settings page show whether Atlas updates itself. `news` is only ever our own words and a version number. */
+    private fun tellUpdates(news: String? = null) {
+        val state = if (Updates.on(this)) "on" else if (Updates.wanted(this)) "blocked" else "off"
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        web?.evaluateJavascript("window.__atlasUpdates='$state';window.__atlasVersion='$version';${if (news == null) "" else "window.__atlasUpdateNews=${JSONObject.quote(news)};"}dispatchEvent(new Event('atlas-updates'))", null)
+    }
+
+    private fun updates(what: String?) {
+        when (what) {
+            "on" -> {
+                Updates.want(this, true)
+                if (!Updates.on(this)) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            }
+            "off" -> Updates.want(this, false)
+            "check" -> {
+                tellUpdates("Looking for a new version.")
+                thread {
+                    val tell = { news: String -> runOnUiThread { tellUpdates(news) } }
+                    try { Updates.update(applicationContext, { false }, tell) } catch (e: Exception) { android.util.Log.e("atlas", "update failed", e); tell("That didn't work. Check your internet and try again.") }
+                }
+                return
+            }
+        }
+        tellUpdates()
+    }
+
     /** A restored database is swapped in when Atlas starts, so start it again. */
     private fun restart() {
         startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
@@ -312,6 +342,8 @@ class MainActivity : Activity() {
         Sleep.visible = true
         Sleep.cancel(this)
         tellNotifications() // may have changed in Android's settings
+        Updates.schedule(this)
+        tellUpdates()
     }
 
     override fun onStop() {

@@ -21,7 +21,8 @@ about 140 MB because Atlas carries its own server and database, so it works with
 - Atlas is for your own records. It is not medical, nutrition, financial or investment advice.
 - Your data lives only on your phone. Uninstalling Atlas deletes it, so save a backup first.
 - Backup files are not locked with a password. Keep them somewhere private.
-- Updates are not automatic. Download a newer `atlas.apk` and install it over the old one; your data stays.
+- Atlas can update itself: Settings, Updates. It is off until you switch it on. Or install a newer `atlas.apk` over
+  the old one; your data stays either way.
 - To check your download, compare its SHA-256 with the one on the release page.
 
 ## What it does
@@ -32,6 +33,8 @@ about 140 MB because Atlas carries its own server and database, so it works with
   spending pie by category, tag or shop, and a wish list that says when you can afford each thing. Imports bank CSV files.
 - **Habits, goals and challenges:** counted for you from what you log, or followed with plain notes when
   there is no number, with optional reminders. A habit can say when it happens, like "After I brush my teeth".
+- **Projects:** put the tasks and goals that belong together in one place, log what you do on them, and see how far along
+  you are and what is next.
 - **Fitness and food:** each opens on what you saved. Pick a routine and tap "Do it", or tap "Track workout" for
   anything else. Keep recipes, and tap "Track food" for meals and daily totals. Imports from Hevy, Strong and FitNotes.
 - **Levels and rewards:** a new opponent on Home each day, whose health falls as you do your habits, tasks and
@@ -39,7 +42,7 @@ about 140 MB because Atlas carries its own server and database, so it works with
 - **Everything else:** tasks, calendar, journal, notes, daily photos, hobbies, a study timer, and a list of
   what you watch and read. Finished things move to Storage after a while, and nothing in it is deleted.
 
-The app you download contacts no outside service. If you run your own copy, you can switch on AniList search with
+The app you download contacts no outside service, except GitHub for new versions if you switch on updates. If you run your own copy, you can switch on AniList search with
 `ANILIST_URL` in `.env`: read [their terms](https://docs.anilist.co/guide/terms-of-use) first, since they limit use in
 anime list apps.
 

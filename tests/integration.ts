@@ -1407,6 +1407,39 @@ async function main() {
           assert.equal((await call(`/api/goals/${goalId}`, "DELETE")).status, 200);
           assert.equal((await sql`select 1 from reminders where goal_id = ${goalId}`).length, 0, "its reminder goes with it");
 
+          // A project: only its owner can touch it, everything survives a double tap, and it never takes its tasks or goals with it.
+          {
+            const id = uuid(), taskId = uuid(), itsGoal = uuid(), logId = uuid(), url = `/api/projects/${id}`;
+            const make = (who = mine) => call("/api/projects", "POST", { id, name: "Bookshelf", dueOn: day }, who);
+            assert.deepEqual([(await make()).status, (await make()).status, (await make(theirs)).status], [201, 200, 409]);
+            assert.equal((await call("/api/projects", "POST", { name: " " })).status, 400);
+            assert.equal((await call("/api/tasks", "POST", { id: taskId, title: "Buy wood" })).status, 201);
+            assert.equal((await call("/api/goals", "POST", { ...goal, id: uuid(), projectId: id }, theirs)).status, 404, "not into somebody else's project");
+            assert.equal((await call("/api/goals", "POST", { ...goal, id: itsGoal, title: "Joinery", projectId: id })).status, 201);
+            const item = (body: object, who = mine) => call(`${url}/items`, "PUT", { kind: "task", id: taskId, on: true, ...body }, who);
+            assert.deepEqual([(await item({})).status, (await item({})).status, (await item({}, theirs)).status, (await item({ id: uuid() })).status, (await item({ kind: "habit" })).status], [200, 200, 404, 404, 400]);
+            const [theirTask] = await sql`insert into tasks (user_id, title) values ((select id from users where id <> (select user_id from projects where id = ${id}) limit 1), 'Theirs') returning id`;
+            assert.equal((await item({ id: theirTask.id })).status, 404, "nor somebody else's task into yours");
+            await sql`delete from tasks where id = ${theirTask.id}`;
+            const write = (body: object, who = mine) => call(`${url}/notes`, "POST", { id: logId, date: day, body: "Cut the sides", ...body }, who);
+            assert.deepEqual([(await write({})).status, (await write({})).status, (await write({}, theirs)).status, (await write({ date: ago(-1) })).status, (await write({ body: " " })).status], [201, 200, 404, 400, 400]);
+            assert.equal((await call("/api/export?format=json")).json.data.projectNotes.length, 0);
+            assert.equal((await call("/api/export?format=json&includeJournals=true")).json.data.projectNotes.length, 1);
+            assert.deepEqual([(await call(url, "PATCH", { finished: true }, theirs)).status, (await call(url, "PATCH", {})).status, (await call(url, "PATCH", { finished: true })).status], [404, 400, 200]);
+            assert.deepEqual((await sql`select name, finished_on::text as on, due_on::text as due from projects where id = ${id}`)[0], { name: "Bookshelf", on: day, due: day }, "finishing it changes nothing else");
+            await item({ kind: "goal", id: itsGoal, on: false });
+            assert.equal((await sql`select project_id from goals where id = ${itsGoal}`)[0].project_id, null);
+            const counts = uuid();
+            assert.equal((await call("/api/goals", "POST", { id: counts, title: "Ten done", targetValue: 10, startsOn: day, direction: "increase", sourceType: "task", sourceId: id, aggregation: "count" })).status, 201);
+            assert.equal((await call(`${url}/notes/${logId}`, "DELETE", undefined, theirs)).status, 404);
+            assert.deepEqual([(await call(url, "DELETE", undefined, theirs)).status, (await call(url, "DELETE")).status], [404, 200]);
+            assert.equal((await sql`select 1 from goal_links where source_id = ${id}`).length, 0, "nothing is left pointing at it");
+            assert.equal((await sql`select 1 from project_notes where project_id = ${id}`).length, 0);
+            assert.deepEqual((await sql`select project_id from tasks where id = ${taskId}`)[0], { project_id: null }, "the task stays");
+            for (const g of [itsGoal, counts]) await call(`/api/goals/${g}`, "DELETE");
+            await call(`/api/tasks/${taskId}`, "DELETE");
+          }
+
           // A challenge rule kept by writing something.
           const challengeId = uuid();
           assert.equal((await call("/api/challenges", "POST", { id: challengeId, name: "Jump log", durationDays: 3, strictMode: false, rules: [{ label: "What I did", kind: "note" }] })).status, 201);

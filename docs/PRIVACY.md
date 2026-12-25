@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 24 December 2026. This covers the Atlas app and code published at
+Last updated 25 December 2026. This covers the Atlas app and code published at
 [github.com/Aditaro/atlas-tracker](https://github.com/Aditaro/atlas-tracker) by Aditaro, one person in India.
 
 **In short:** what you write in Atlas stays on your own phone or computer. It is never sent to us. We have no
@@ -22,6 +22,9 @@ Atlas keeps your data until you delete it. Moving something to Storage only hide
 
 Nothing, unless you choose one of these:
 
+- **You switch on automatic updates** (Settings, Updates; off to begin with). About once a day the Android app asks GitHub
+  for the newest version and downloads it. GitHub sees your internet address, like any website, and nothing you wrote.
+  [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement) then applies to that.
 - **You save a backup or an export.** The file goes where you put it.
 - **You send feedback.** Your phone's share screen opens with the Atlas version, Android version and phone model
   filled in. You see it before you send it, and none of your entries are in it.
@@ -49,8 +52,9 @@ Atlas uses only what it needs to work, so there is no cookie banner. None of it 
 
 | Permission | Why |
 |---|---|
-| Internet | The app's screens talk to its own server inside your phone. Also for AniList, if it is on |
+| Internet | The app's screens talk to its own server inside your phone. Also for AniList and updates, if they are on |
 | Notifications, vibrate, start after a restart | Reminders you set |
+| Install apps, see the kind of connection | Updating Atlas itself over Wi-Fi, only if you switch updates on |
 | Microphone and audio settings | Voice notes, only while you record |
 
 Taking a photo opens your phone's own camera app. Atlas doesn't read your contacts, location, messages or other files.

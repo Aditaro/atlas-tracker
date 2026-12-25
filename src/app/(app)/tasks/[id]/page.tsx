@@ -15,8 +15,10 @@ export const metadata = { title: "Task" };
 
 export default async function TaskPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const user = await requireUser();
   const { id } = await params;
@@ -26,15 +28,17 @@ export default async function TaskPage({
   const task = await getTask(user.id, id);
   if (!task) notFound();
 
-  const [projects, reminders] = await Promise.all([getProjects(user.id), listReminders(user.id)]);
+  const [projects, reminders] = await Promise.all([getProjects(user.id, task.projectId), listReminders(user.id)]);
   const done = task.status === "done";
+  // Opened from its project, it goes back there.
+  const back = (await searchParams).from === "project" && task.projectId ? { href: `/projects/${task.projectId}`, label: task.projectName ?? "Project" } : { href: "/tasks", label: "Tasks" };
 
   return (
     <div>
       <ModuleHeader
         module="tasks"
         title={done ? "Done" : "Task"}
-        back={{ href: "/tasks", label: "Tasks" }}
+        back={back}
       />
 
       {done ? (
@@ -55,6 +59,7 @@ export default async function TaskPage({
         <TaskForm
           projects={projects}
           today={userToday(user.timezone)}
+          goTo={back.href}
           initial={{
             id: task.id,
             title: task.title,
@@ -68,7 +73,7 @@ export default async function TaskPage({
       )}
 
       {!done && task.scheduledFor ? <Card className="mt-4 py-2"><RemindMe kind="task" targetId={task.id} name={task.title} reminders={reminders} /></Card> : null}
-      <div className="mt-6"><ActButton url={`/api/tasks/${task.id}`} method="DELETE" goTo="/tasks" ask={task.recurrenceRule ? "Delete this and stop it repeating? Future instances go with it." : "Delete this task?"}>Delete</ActButton></div>
+      <div className="mt-6"><ActButton url={`/api/tasks/${task.id}`} method="DELETE" goTo={back.href} ask={task.recurrenceRule ? "Delete this and stop it repeating? Future instances go with it." : "Delete this task?"}>Delete</ActButton></div>
     </div>
   );
 }

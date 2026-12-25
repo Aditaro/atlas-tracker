@@ -71,9 +71,3 @@ export const taskInputSchema = z.object({
     ),
 });
 export type TaskInput = z.infer<typeof taskInputSchema>;
-
-export const projectInputSchema = z.object({
-  name: z.string().trim().min(1, "Give it a name").max(80),
-  color: z.string().trim().max(16).optional().nullable(),
-});
-export type ProjectInput = z.infer<typeof projectInputSchema>;

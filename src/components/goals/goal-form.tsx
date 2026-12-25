@@ -5,17 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { aggregationsForGoalSource, type GoalSourceOption, type GoalSourceType } from "@/lib/goals-shared";
 import { FormError } from "@/components/ui/form";
+import type { ProjectRow } from "@/lib/queries/tasks";
 
 const sourceLabel: Record<GoalSourceType, string> = { habit: "Habit", metric_series: "Measure", account: "Account", task: "Tasks", workout: "Workouts", hobby: "Hobby or skill" };
 const aggregationLabel = { count: "Times completed", sum: "Total recorded", streak: "Current streak", latest: "Latest value", balance: "Current balance" } as const;
 
-export function GoalForm({ sources, today, notes = false }: { sources: GoalSourceOption[]; today: string; notes?: boolean }) {
+export function GoalForm({ sources, today, notes = false, projects, project }: { sources: GoalSourceOption[]; today: string; notes?: boolean; projects: ProjectRow[]; project?: string }) {
   const {
-    byNotes, setByNotes, title, setTitle, description, setDescription, targetValue, setTargetValue, unit, setUnit,
+    byNotes, setByNotes, title, setTitle, projectId, setProjectId, description, setDescription, targetValue, setTargetValue, unit, setUnit,
     startsOn, setStartsOn, dueOn, setDueOn, sourceKey, selected, chooseSource, direction, setDirection,
     aggregation, chooseAggregation, cadenceAvailable, cadence, setCadence, cadenceTarget, setCadenceTarget,
     combinable, extras, toggleExtra, pending, error, submit,
-  } = useGoalForm({ sources, today, notes });
+  } = useGoalForm({ sources, today, notes, project });
 
   return <form onSubmit={submit} className="mt-4 space-y-4">
     <Card className="space-y-4">
@@ -45,7 +46,9 @@ export function GoalForm({ sources, today, notes = false }: { sources: GoalSourc
       </div>
     </Card> : null}
     </>}
-    <Card><div className="grid grid-cols-2 gap-3"><Field label="Start" htmlFor="start"><input id="start" type="date" required value={startsOn} onChange={(event) => setStartsOn(event.target.value)} className={inputClass} /></Field><Field label="Deadline (optional)" htmlFor="due"><input id="due" type="date" value={dueOn} onChange={(event) => setDueOn(event.target.value)} className={inputClass} /></Field></div></Card>
+    <Card><div className="grid grid-cols-2 gap-3"><Field label="Start" htmlFor="start"><input id="start" type="date" required value={startsOn} onChange={(event) => setStartsOn(event.target.value)} className={inputClass} /></Field><Field label="Deadline (optional)" htmlFor="due"><input id="due" type="date" value={dueOn} onChange={(event) => setDueOn(event.target.value)} className={inputClass} /></Field></div>
+      {projects.length ? <div className="mt-4"><Field label="Project (optional)" htmlFor="project"><select id="project" value={projectId} onChange={(event) => setProjectId(event.target.value)} className={inputClass}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field></div> : null}
+    </Card>
     <FormError error={error} />
     <Button type="submit" variant="primary" size="lg" disabled={pending}>{pending ? "Creating…" : "Create goal"}</Button>
   </form>;

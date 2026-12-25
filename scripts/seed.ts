@@ -1327,12 +1327,16 @@ async function main(url: string) {
       "projects",
       [
         { id: projectIds.app, userId, name: "Life Tracker App", color: "#6366f1", icon: "layout-dashboard", sort: 0 },
-        { id: projectIds.race, userId, name: "Half Marathon", color: "#f97316", icon: "footprints", sort: 1 },
+        { id: projectIds.race, userId, name: "Half Marathon", color: "#f97316", icon: "footprints", sort: 1, description: "Twelve weeks from 5 km to the start line.", dueOn: addDays(TODAY, 90) },
         { id: projectIds.home, userId, name: "Home & Admin", color: "#22c55e", icon: "home", sort: 2 },
         { id: projectIds.career, userId, name: "Career & Learning", color: "#0ea5e9", icon: "graduation-cap", sort: 3 },
       ],
       (b) => db.insert(s.projects).values(b),
     );
+    await db.insert(s.projectNotes).values([
+      { projectId: projectIds.race, date: addDays(TODAY, -9), body: "Picked the race and paid for it. No way out now." },
+      { projectId: projectIds.race, date: addDays(TODAY, -2), body: "New shoes. 8 km without stopping." },
+    ]);
 
     type TaskSpec = {
       title: string;
@@ -2106,6 +2110,7 @@ it. See [[Life Tracker — Product Notes]].`,
         {
           id: goalIds.running,
           userId,
+          projectId: projectIds.race,
           title: "Run 200 km before race day",
           description: "Cumulative distance across every logged run.",
           targetValue: 200_000,

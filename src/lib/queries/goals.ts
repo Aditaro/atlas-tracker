@@ -18,6 +18,7 @@ export type GoalSummary = {
   startsOn: string | null;
   dueOn: string | null;
   status: "active" | "paused" | "achieved" | "abandoned";
+  projectId: string | null;
   source: { type: GoalSourceType; label: string; aggregation: GoalAggregationInput } | null;
   /** Per-source share when a goal combines several habits; empty for a single source. */
   breakdown: { label: string; value: number }[];
@@ -128,7 +129,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
     const base = {
       id: goal.id, title: goal.title, description: goal.description,
       targetValue: goal.targetValue ?? 0, unit: goal.unit,
-      startsOn: goal.startsOn, dueOn: goal.dueOn, status: goal.status,
+      startsOn: goal.startsOn, dueOn: goal.dueOn, status: goal.status, projectId: goal.projectId,
       weekStart,
       byNotes: goal.targetValue === null && !links.some((l) => l.goalId === goal.id),
       notes: noteRows.filter((row) => row.goalId === goal.id).map((row) => ({ id: row.id, date: row.date, body: row.body })),

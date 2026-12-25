@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  projectInputSchema,
   REPEAT_PRESETS,
   repeatKeyFor,
   taskInputSchema,
@@ -71,26 +70,5 @@ describe("taskInputSchema", () => {
   // BUG: The !rule guard accepts "", although only null or an offered RRULE should be valid.
   it.skip("rejects an empty recurrence rule", () => {
     expect(taskInputSchema.safeParse({ ...validTask, recurrenceRule: "" }).success).toBe(false);
-  });
-});
-
-describe("projectInputSchema", () => {
-  it("accepts and trims a project at its text boundaries", () => {
-    const result = projectInputSchema.parse({
-      name: `  ${"x".repeat(80)}  `,
-      color: `  ${"x".repeat(16)}  `,
-    });
-    expect(result).toEqual({ name: "x".repeat(80), color: "x".repeat(16) });
-    expect(projectInputSchema.safeParse({ name: "Personal", color: null }).success).toBe(true);
-  });
-
-  it("rejects missing names and oversized text", () => {
-    for (const input of [
-      { name: " " },
-      { name: "x".repeat(81) },
-      { name: "Personal", color: "x".repeat(17) },
-    ]) {
-      expect(projectInputSchema.safeParse(input).success).toBe(false);
-    }
   });
 });

@@ -42,6 +42,11 @@ export const projects = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text().notNull(),
+    /** What it is for. */
+    description: text(),
+    dueOn: date({ mode: "string" }),
+    /** Null while you are still on it. */
+    finishedOn: date({ mode: "string" }),
     color: text(),
     icon: text(),
     archived: boolean().notNull().default(false),
@@ -53,6 +58,19 @@ export const projects = pgTable(
     index("projects_user_idx").on(t.userId),
     index("projects_archived_idx").on(t.userId, t.archived),
   ],
+);
+
+/** What you did on a project, in words. */
+export const projectNotes = pgTable(
+  "project_notes",
+  {
+    id: pk(),
+    projectId: uuid().notNull().references(() => projects.id, { onDelete: "cascade" }),
+    date: date({ mode: "string" }).notNull(),
+    body: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("project_notes_project_date_idx").on(t.projectId, t.date)],
 );
 
 export const tasks = pgTable(

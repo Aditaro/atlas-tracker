@@ -36,9 +36,10 @@ android {
     }
     buildTypes {
         // Test builds install beside the real app with their own data, so they can never touch it.
-        debug { applicationIdSuffix = ".test"; resValue("string", "app_name", "Atlas Test") }
+        debug { applicationIdSuffix = ".test"; resValue("string", "app_name", "Atlas Test"); resValue("string", "releases", "http://127.0.0.1:43999/releases") }
         release {
             resValue("string", "app_name", "Atlas")
+            resValue("string", "releases", "https://api.github.com/repos/Aditaro/atlas-tracker/releases?per_page=10")
             signingConfig = signingConfigs.getByName("atlas")
             isMinifyEnabled = true
             isShrinkResources = true

@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, SlidersHorizontal, X } from "lucide-react";
 import { MacroForm } from "@/components/food/daily-goals";
 import { RegularRow } from "@/components/finance/regular-row";
-import { GoalNoteBox } from "@/components/goals/goal-notes";
+import { NoteBox } from "@/components/ui/note-log";
 import { MeasureToday } from "@/components/metrics/measure-today";
 import { CAPTURE_KINDS, useQuickCapture } from "@/components/shell/use-quick-capture";
 import { useQuickSheet } from "@/components/shell/use-quick-sheet";
@@ -71,7 +71,7 @@ function Today({ data }: { data: Quick }) {
     ) : null,
     goals: goals.length ? (
       <Section title="Goals">
-        <ul className="divide-y divide-border">{goals.map((g) => <li key={g.id} className="py-2"><p className="text-sm">{g.title}</p>{g.today ? <p className="mt-1 text-xs text-text-muted">Today: {g.today}</p> : null}<GoalNoteBox goalId={g.id} title={g.title} today={data.today} /></li>)}</ul>
+        <ul className="divide-y divide-border">{goals.map((g) => <li key={g.id} className="py-2"><p className="text-sm">{g.title}</p>{g.today ? <p className="mt-1 text-xs text-text-muted">Today: {g.today}</p> : null}<NoteBox url={`/api/goals/${g.id}/notes`} title={g.title} today={data.today} /></li>)}</ul>
       </Section>
     ) : null,
     measures: measures.length ? (

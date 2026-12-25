@@ -334,6 +334,80 @@ test("tasks: add one for today and finish it", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Renew passport" })).toHaveCount(0);
 });
 
+test("a project: start it, put tasks and goals in it, log it, finish it, and delete only the project", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.goto("/tasks/new");
+  await page.getByLabel("Task", { exact: true }).fill("Measure the wall");
+  await page.getByRole("button", { name: "Add it" }).click();
+  await page.waitForURL("**/tasks");
+  await page.goto("/track");
+  await page.getByRole("link", { name: "Add to Projects" }).click();
+  await page.getByLabel("Project", { exact: true }).fill("Build a bookshelf");
+  await page.getByLabel("Deadline (optional)").fill(today());
+  await page.getByRole("button", { name: "Start project" }).click();
+  await expect(page.getByRole("heading", { name: "Build a bookshelf" })).toBeVisible();
+  await expect(page.getByText("Nothing in it yet")).toBeVisible();
+  await expect(page.getByText(/^By .*, today$/)).toBeVisible();
+
+  await page.getByLabel("Add a task you already have").selectOption({ label: "Measure the wall" });
+  await expect(page.getByRole("button", { name: 'Mark "Measure the wall" done' })).toBeVisible();
+  await page.getByLabel("New task").fill("Buy the wood");
+  await page.getByRole("button", { name: "Add", exact: true }).dblclick();
+  await expect(page.getByRole("button", { name: 'Mark "Buy the wood" done' })).toHaveCount(1);
+  await page.getByRole("link", { name: "New goal" }).click();
+  await page.getByRole("button", { name: "With notes" }).click();
+  await page.getByLabel("Goal", { exact: true }).fill("Get good at joinery");
+  await expect(page.getByLabel("Project (optional)")).toHaveValue(/.{36}/);
+  await page.getByRole("button", { name: "Create goal" }).click();
+  await expect(page.getByRole("heading", { name: "Build a bookshelf" })).toBeVisible();
+  await expect(page.getByText("0 of 3 done")).toBeVisible();
+
+  await page.getByRole("button", { name: 'Mark "Measure the wall" done' }).click();
+  await expect(page.getByText("1 of 3 done")).toBeVisible();
+  await page.getByLabel("Today's note for Build a bookshelf").fill("Two metres by one");
+  await page.getByRole("button", { name: "Add note" }).dblclick();
+  await expect(page.getByText("Two metres by one")).toHaveCount(1);
+
+  await page.goto("/");
+  await expect(card(page, "Projects").getByText("1 of 3 done")).toBeVisible();
+  await expect(card(page, "Projects").getByText("Next: Buy the wood")).toBeVisible();
+  await card(page, "Projects").getByRole("link", { name: /Build a bookshelf/ }).click();
+  await page.waitForURL("**/projects/*");
+
+  // A task opened from its project goes back to it.
+  await page.getByRole("link", { name: "Buy the wood" }).click();
+  await page.getByLabel("Task", { exact: true }).fill("Buy the oak");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.waitForURL("**/projects/*");
+  await page.getByRole("button", { name: 'Mark "Buy the oak" done' }).click();
+  await expect(page.getByText("2 of 3 done")).toBeVisible();
+  await page.getByRole("button", { name: "Take Get good at joinery out of this project" }).click();
+  await expect(page.getByText("Everything here is done.")).toBeVisible();
+  await page.getByRole("button", { name: "Finish project" }).click();
+  await expect(page.getByText(/^Finished /)).toBeVisible();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Project", { exact: true }).fill("Oak bookshelf");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: "Oak bookshelf" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toHaveCount(0);
+
+  await page.goto("/projects");
+  await page.getByText("1 finished").click();
+  await page.getByRole("link", { name: /Oak bookshelf/ }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page.waitForURL("**/projects");
+  await expect(page.getByText("Oak bookshelf")).toHaveCount(0);
+  await page.goto("/goals");
+  await expect(page.getByRole("heading", { name: "Get good at joinery" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Get good at joinery")).toHaveCount(0);
+  await page.goto("/tasks");
+  await expect(page.getByText("Buy the oak")).toBeVisible();
+});
+
 test("hobby time fills a goal, and the goal shows on Home", async ({ page }) => {
   await page.goto("/hobbies");
   await page.getByLabel("New hobby").fill("Guitar");

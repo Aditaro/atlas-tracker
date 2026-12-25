@@ -4,6 +4,7 @@ import { DuelCard } from "@/components/today/duel-card";
 import { HabitsCard } from "@/components/today/habits-card";
 import { MoneyStrip } from "@/components/today/money-strip";
 import { TodayChallenges, TodayGoals } from "@/components/today/plan-card";
+import { TodayProjects } from "@/components/projects/project-card";
 import { FocusCard } from "@/components/today/focus-card";
 import { TodayTasksCard } from "@/components/today/tasks-card";
 import { ScheduleCard } from "@/components/today/schedule-card";
@@ -33,6 +34,7 @@ import { getLoggingStreak, getModuleGlances, type LoggingStreak } from "@/lib/qu
 import { getProgress } from "@/lib/queries/progress";
 import { getChallengeSummaries } from "@/lib/queries/challenges";
 import { getGoalSummaries } from "@/lib/queries/goals";
+import { getProjectSummaries } from "@/lib/queries/projects";
 import { getActiveStudySession } from "@/lib/queries/study";
 import { getWorkouts } from "@/lib/queries/fitness";
 import { getFoodDay } from "@/lib/queries/nutrition";
@@ -47,16 +49,18 @@ export default async function TodayPage() {
   if (process.env.ATLAS_DEVICE === "phone" && !user.name) redirect("/welcome");
   const today = userToday(user.timezone);
 
+  const goalsLoad = getGoalSummaries(user.id, today); // Goals and Projects both need them
   // Each section loads on its own. One failing query shows a placeholder for
   // that section only; it must never take the others down with it.
-  const [streak, days, progression, habits, challenges, goals, money, tasks, study, workouts, food, schedule, glances, regular, steps, doneTasks] =
+  const [streak, days, progression, habits, challenges, goals, projects, money, tasks, study, workouts, food, schedule, glances, regular, steps, doneTasks] =
     await Promise.all([
       settle("streak", getLoggingStreak(user.id, today)),
       settle("spine", getSpineDays(user.id, today, 30)),
       settle("progression", getProgress(user.id)),
       settle("habits", getTodayHabits(user.id, today)),
       settle("challenges", getChallengeSummaries(user.id, today)),
-      settle("goals", getGoalSummaries(user.id, today)),
+      settle("goals", goalsLoad),
+      settle("projects", getProjectSummaries(user.id, goalsLoad)),
       settle("money", getMoneySnapshot(user.id, today, user.currency)),
       settle("tasks", getTodayTasks(user.id, today)),
       // A study session is legitimately null when none is active, so a failed
@@ -101,6 +105,7 @@ export default async function TodayPage() {
       {steps ? <SetupCard done={steps.filter((s) => s.done).length} total={steps.length} next={steps.find((s) => !s.done)?.title ?? null} /> : null}
       <QuickLog today={today} />
       {money ? <SectionBoundary name="Money"><MoneyStrip snapshot={money} today={today} regular={regular} /></SectionBoundary> : <SectionUnavailable name="Money" />}
+      {projects ? <SectionBoundary name="Projects"><TodayProjects projects={projects} today={today} /></SectionBoundary> : <SectionUnavailable name="Projects" />}
       {goals ? <SectionBoundary name="Goals"><TodayGoals goals={goals} today={today} /></SectionBoundary> : <SectionUnavailable name="Goals" />}
 
       <section aria-labelledby="glance">

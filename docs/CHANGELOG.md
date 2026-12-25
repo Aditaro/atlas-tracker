@@ -4,6 +4,13 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.8.0 (2026-12-26)
+
+### New
+
+- **Projects**, in Track and on Home. Give one a name and a deadline, put tasks and goals in it, new or ones you already have, and log what you do. The bar fills as they get done.
+- Atlas can update itself. Switch it on in Settings, Updates: it looks for a new version about once a day, while your phone is idle and on Wi-Fi. "Check now" does it straight away.
+
 ## 0.7.0 (2026-12-25)
 
 ### New

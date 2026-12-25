@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckSquare,
   Flower2,
+  FolderKanban,
   Lightbulb,
   Code2,
   Palette,
@@ -81,6 +82,7 @@ export const FAMILY_ORDER: FamilyKey[] = (
 export type ModuleKey =
   | "habits"
   | "tasks"
+  | "projects"
   | "fitness"
   | "food"
   | "finance"
@@ -125,6 +127,7 @@ export const MODULES: Record<ModuleKey, ModuleDef> = {
     href: "/tasks",
     emptyAction: "Add your first task",
   },
+  projects: { key: "projects", family: "tasks", label: "Projects", icon: FolderKanban, href: "/projects", emptyAction: "Start a project" },
   fitness: {
     key: "fitness",
     family: "body",

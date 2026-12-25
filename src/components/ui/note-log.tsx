@@ -1,16 +1,16 @@
 "use client";
 
-import { useGoalNoteBox } from "@/components/goals/use-goal-note-box";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
 import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { useNoteBox } from "@/components/ui/use-note-box";
 
-/** What you did towards a goal, in your own words. */
-export function GoalNoteBox({ goalId, title, today }: { goalId: string; title: string; today: string }) {
-  const { body, setBody, error, pending, submit } = useGoalNoteBox(goalId, today);
+/** What you did towards a goal or on a project, in your own words. `url` is where its notes live. */
+export function NoteBox({ url, title, today, placeholder = "How did it go today?" }: { url: string; title: string; today: string; placeholder?: string }) {
+  const { body, setBody, error, pending, submit } = useNoteBox(url, today);
   return (
     <form className="mt-3 space-y-2" onSubmit={submit}>
-      <textarea aria-label={`Today's note for ${title}`} rows={2} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="How did it go today?" className={`${INPUT_CLASS} mt-0 h-auto py-2`} />
+      <textarea aria-label={`Today's note for ${title}`} rows={2} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={placeholder} className={`${INPUT_CLASS} mt-0 h-auto py-2`} />
       <Button type="submit" size="sm" className="h-11" disabled={pending || !body.trim()}>{pending ? "Saving…" : "Add note"}</Button>
       <FormError error={error} />
     </form>
@@ -19,11 +19,11 @@ export function GoalNoteBox({ goalId, title, today }: { goalId: string; title: s
 
 const SHOWN = 3;
 
-export function GoalNotes({ goalId, notes }: { goalId: string; notes: { id: string; label: string; body: string }[] }) {
+export function NoteLog({ url, notes }: { url: string; notes: { id: string; label: string; body: string }[] }) {
   const row = (n: (typeof notes)[number]) => (
     <li key={n.id} className="flex items-start justify-between gap-2 py-2">
       <span className="min-w-0 pt-1 text-sm"><span className="block text-xs text-text-muted">{n.label}</span><span className="break-words whitespace-pre-wrap">{n.body}</span></span>
-      <ActButton url={`/api/goals/${goalId}/notes/${n.id}`} method="DELETE" ask="Delete this note?" aria-label={`Delete the note from ${n.label}`}>Delete</ActButton>
+      <ActButton url={`${url}/${n.id}`} method="DELETE" ask="Delete this note?" aria-label={`Delete the note from ${n.label}`}>Delete</ActButton>
     </li>
   );
   if (!notes.length) return null;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { projects, tasks } from "@/db/schema";
 import type { DateString } from "@/lib/dates";
@@ -29,8 +29,6 @@ export type TaskRow = {
 export type ProjectRow = {
   id: string;
   name: string;
-  color: string | null;
-  archived: boolean;
 };
 
 const selection = {
@@ -108,24 +106,25 @@ export async function getTask(
   return row ? withRepeat(row) : null;
 }
 
-export async function getProjects(
-  userId: string,
-  { includeArchived = false } = {},
-): Promise<ProjectRow[]> {
+/** To choose from in a form: what you are still on, and the one already chosen, finished or not. */
+export async function getProjects(userId: string, chosen?: string | null): Promise<ProjectRow[]> {
+  const current = and(eq(projects.archived, false), isNull(projects.finishedOn));
   return db
-    .select({
-      id: projects.id,
-      name: projects.name,
-      color: projects.color,
-      archived: projects.archived,
-    })
+    .select({ id: projects.id, name: projects.name })
     .from(projects)
-    .where(
-      includeArchived
-        ? eq(projects.userId, userId)
-        : and(eq(projects.userId, userId), eq(projects.archived, false)),
-    )
+    .where(and(eq(projects.userId, userId), chosen ? or(current, eq(projects.id, chosen)) : current))
     .orderBy(asc(projects.sort), asc(projects.name));
+}
+
+/** Everything in one project, or in any of them, but what was cancelled. */
+export async function getProjectTasks(userId: string, projectId?: string): Promise<TaskRow[]> {
+  const rows = await db
+    .select(selection)
+    .from(tasks)
+    .innerJoin(projects, eq(projects.id, tasks.projectId))
+    .where(and(eq(tasks.userId, userId), ne(tasks.status, "cancelled"), projectId ? eq(tasks.projectId, projectId) : undefined))
+    .orderBy(asc(tasks.scheduledFor), asc(tasks.sort), asc(tasks.createdAt));
+  return rows.map(withRepeat);
 }
 
 /** True when this project exists and belongs to the user. */

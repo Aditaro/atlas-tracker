@@ -62,6 +62,7 @@ export async function getDone(userId: string, from: DateString, to: DateString, 
   const between = sql`between ${from}::date and ${to}::date`;
   const counted = db.execute<Omit<DoneCounts, "goals">>(sql`
     select
+      (select count(*) from projects where user_id = ${userId} and finished_on ${between})::int as projects,
       (select count(*) from challenge_attempts a join challenges c on c.id = a.challenge_id where c.user_id = ${userId} and a.outcome = 'completed' and a.ended_on ${between})::int as challenges,
       (select count(*) from habit_logs l join habits h on h.id = l.habit_id where h.user_id = ${userId} and h.kind = 'build' and l.date ${between} and l.value >= coalesce(h.target_value, 1))::int as habits,
       (select count(*) from challenge_days d join challenge_attempts a on a.id = d.attempt_id join challenges c on c.id = a.challenge_id where c.user_id = ${userId} and d.status = 'passed' and d.date ${between})::int as "challengeDays",
@@ -74,7 +75,8 @@ export async function getDone(userId: string, from: DateString, to: DateString, 
       (select count(*) from practice_problems where user_id = ${userId} and date ${between})::int as problems,
       (select count(*) from (select date from food_entries where user_id = ${userId} union select date from macro_days where user_id = ${userId}) f where date ${between})::int as food,
       ((select count(*) from notes where user_id = ${userId} and not archived and coalesce(date, (created_at at time zone ${timezone})::date) ${between})
-        + (select count(*) from goal_notes n join goals g on g.id = n.goal_id where g.user_id = ${userId} and n.date ${between}))::int as notes,
+        + (select count(*) from goal_notes n join goals g on g.id = n.goal_id where g.user_id = ${userId} and n.date ${between})
+        + (select count(*) from project_notes n join projects p on p.id = n.project_id where p.user_id = ${userId} and n.date ${between}))::int as notes,
       -- One finished on a day you never gave only counts towards all time.
       (select count(*) from media_items where user_id = ${userId} and status = 'completed' and coalesce(finished_on, ${BEGINNING}::date) ${between})::int as media,
       (select count(*) from daily_photos where user_id = ${userId} and date ${between})::int as photos,

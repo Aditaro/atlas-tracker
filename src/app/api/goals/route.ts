@@ -5,6 +5,7 @@ import { accounts, goalLinks, goals, habits, hobbies, metricSeries, projects, ro
 import { getCurrentUser } from "@/lib/auth";
 import { goalInputSchema, noteGoalInputSchema, type GoalSourceType } from "@/lib/goals-shared";
 import { newId } from "@/lib/ids";
+import { ownsProject } from "@/lib/queries/tasks";
 
 async function sourceExists(userId: string, type: GoalSourceType, id: string) {
   switch (type) {
@@ -43,6 +44,8 @@ async function replay(userId: string, id: string) {
   return mine ? NextResponse.json({ id, replayed: true }) : NextResponse.json({ error: "Could not create goal" }, { status: 409 });
 }
 
+const noProject = () => NextResponse.json({ error: "Project not found" }, { status: 404 });
+
 /** Create a derived goal from one source, or several counted/summed habits. Progress itself is never written here. */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -51,8 +54,9 @@ export async function POST(request: Request) {
   if (body?.track === "notes") {
     const goal = noteGoalInputSchema.safeParse(body);
     if (!goal.success) return NextResponse.json({ error: "Check the goal", detail: goal.error.flatten().fieldErrors }, { status: 400 });
-    const id = goal.data.id ?? newId(), { title, description, startsOn, dueOn } = goal.data;
-    const [row] = await db.insert(goals).values({ id, userId: user.id, title, description: description || null, startsOn, dueOn: dueOn || null }).onConflictDoNothing().returning({ id: goals.id });
+    const id = goal.data.id ?? newId(), { title, description, startsOn, dueOn, projectId } = goal.data;
+    if (projectId && !(await ownsProject(user.id, projectId))) return noProject();
+    const [row] = await db.insert(goals).values({ id, userId: user.id, title, description: description || null, startsOn, dueOn: dueOn || null, projectId: projectId || null }).onConflictDoNothing().returning({ id: goals.id });
     return row ? NextResponse.json({ id }, { status: 201 }) : replay(user.id, id);
   }
   const parsed = goalInputSchema.safeParse(body);
@@ -60,6 +64,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Check the goal", detail: parsed.error.flatten().fieldErrors }, { status: 400 });
   }
   const input = parsed.data;
+  if (input.projectId && !(await ownsProject(user.id, input.projectId))) return noProject();
   if (!(await sourceExists(user.id, input.sourceType, input.sourceId))) {
     // `sourceId` is polymorphic, so foreign keys cannot enforce this. Scope it
     // here rather than letting another person's id become goal context.
@@ -73,7 +78,7 @@ export async function POST(request: Request) {
     const [goal] = await tx.insert(goals).values({
       id, userId: user.id, title: input.title, description: input.description || null,
       targetValue: input.targetValue, unit: input.unit || null, direction: input.direction,
-      startsOn: input.startsOn, dueOn: input.dueOn || null,
+      startsOn: input.startsOn, dueOn: input.dueOn || null, projectId: input.projectId || null,
       cadence: input.cadence ?? null, cadenceTarget: input.cadence ? input.cadenceTarget : null,
     }).onConflictDoNothing().returning({ id: goals.id });
     if (!goal) return false;

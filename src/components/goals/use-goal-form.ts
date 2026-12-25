@@ -10,12 +10,13 @@ import { newId } from "@/lib/ids";
 /** "All tasks" and "all workouts" share an id, so a source is picked by type and id together. */
 export const keyOf = (source: GoalSourceOption) => `${source.type}:${source.id}`;
 
-export function useGoalForm({ sources, today, notes }: { sources: GoalSourceOption[]; today: string; notes: boolean }) {
+export function useGoalForm({ sources, today, notes, project }: { sources: GoalSourceOption[]; today: string; notes: boolean; project?: string }) {
   const router = useRouter();
   const [id] = useState(newId);
   // Nothing to count from yet, so notes are the way in.
   const [byNotes, setByNotes] = useState(notes || sources.length === 0);
   const [title, setTitle] = useState("");
+  const [projectId, setProjectId] = useState(project ?? "");
   const [description, setDescription] = useState("");
   const [targetValue, setTargetValue] = useState("");
   const [unit, setUnit] = useState("");
@@ -56,15 +57,15 @@ export function useGoalForm({ sources, today, notes }: { sources: GoalSourceOpti
     if (!byNotes && !selected) return;
     setPending(true);
     setError(null);
-    const r = await jsonRequest("/api/goals", "POST", byNotes || !selected ? { id, track: "notes", title, description: description || null, startsOn, dueOn: dueOn || null } : {
-      id, title, description: description || null, targetValue: Number(targetValue), unit: unit || null,
+    const r = await jsonRequest("/api/goals", "POST", byNotes || !selected ? { id, projectId: projectId || null, track: "notes", title, description: description || null, startsOn, dueOn: dueOn || null } : {
+      id, projectId: projectId || null, title, description: description || null, targetValue: Number(targetValue), unit: unit || null,
       startsOn, dueOn: dueOn || null, direction, sourceType: selected.type, sourceId: selected.id, aggregation,
       cadence: cadenceAvailable && cadence ? cadence : null,
       cadenceTarget: cadenceAvailable && cadence ? Number(cadenceTarget) : null,
       extraSourceIds: cadenceAvailable ? extras.filter((extra) => combinable.some((c) => c.id === extra)) : [],
     });
     if (r.ok) {
-      router.push("/goals");
+      router.push(project ? `/projects/${project}` : "/goals");
       router.refresh();
       return;
     }
@@ -73,7 +74,7 @@ export function useGoalForm({ sources, today, notes }: { sources: GoalSourceOpti
   }
 
   return {
-    byNotes, setByNotes, title, setTitle, description, setDescription, targetValue, setTargetValue, unit, setUnit,
+    byNotes, setByNotes, title, setTitle, projectId, setProjectId, description, setDescription, targetValue, setTargetValue, unit, setUnit,
     startsOn, setStartsOn, dueOn, setDueOn, sourceKey, selected, chooseSource, direction, setDirection,
     aggregation, chooseAggregation, cadenceAvailable, cadence, setCadence, cadenceTarget, setCadenceTarget,
     combinable, extras,

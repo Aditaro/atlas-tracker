@@ -26,6 +26,7 @@ export async function getLoggedDays(userId: string, today: DateString): Promise<
       union select date from meditation_sessions m, me where m.user_id = me.id
       union select s.date from hobby_sessions s join hobbies h on h.id = s.hobby_id, me where h.user_id = me.id
       union select n.date from goal_notes n join goals g on g.id = n.goal_id, me where g.user_id = me.id
+      union select n.date from project_notes n join projects p on p.id = n.project_id, me where p.user_id = me.id
       union select date from daily_photos p, me where p.user_id = me.id
       union select date from voice_notes v, me where v.user_id = me.id
       union select date from practice_problems p, me where p.user_id = me.id
@@ -54,6 +55,8 @@ export async function getModuleGlances(userId: string, today: DateString): Promi
       (select count(*)::int from habits where user_id = ${userId} and not archived and kind = 'build') as habits,
       (select count(*)::int from challenge_attempts a join challenges c on c.id = a.challenge_id where c.user_id = ${userId} and c.status = 'active' and a.outcome = 'in_progress') as challenges,
       (select count(*)::int from tasks where user_id = ${userId} and completed_at is null and status not in ('done', 'cancelled')) as tasks,
+      (select count(*)::int from projects where user_id = ${userId} and not archived and finished_on is null) as projects,
+      (select count(*)::int from projects where user_id = ${userId}) as all_projects,
       (select max(date)::text from workouts where user_id = ${userId} and ended_at is not null) as fitness,
       (select count(*)::int from food_entries where user_id = ${userId} and date = ${today}::date) as food,
       (select count(*)::int from transactions where user_id = ${userId} and date = ${today}::date) as finance,
@@ -80,6 +83,7 @@ export async function getModuleGlances(userId: string, today: DateString): Promi
   const many = (key: string, one: string, more = `${one}s`) => (n(key) ? `${n(key)} ${n(key) === 1 ? one : more}` : "");
   const all: Record<string, string> = {
     habits: n("habits") ? `${n("habits")} active` : "", challenges: n("challenges") ? `${n("challenges")} running` : "", tasks: n("tasks") ? `${n("tasks")} open` : n("all_tasks") ? "All done" : "", fitness: ago("fitness"),
+    projects: n("projects") ? `${n("projects")} going` : n("all_projects") ? "All finished" : "",
     food: n("food") ? `${n("food")} today` : n("foods") ? "Nothing today" : "", finance: n("finance") ? `${n("finance")} today` : n("accounts") ? "Nothing today" : "", notes: many("notes", "note"),
     study: n("study") ? `${n("study")} min this week` : "", metrics: many("metrics", "measure"), media: n("media") ? `${n("media")} on the go` : "",
     ideas: many("ideas", "idea"), hobbies: n("hobbies") ? `${n("hobbies")} min this week` : "", meditation: ago("meditation"),

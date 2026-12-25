@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, between, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { goals, habitLogs, habits, planOverrides, routineSchedule, routines, specialDays, tasks, users, workouts } from "@/db/schema";
+import { goals, habitLogs, habits, planOverrides, projects, routineSchedule, routines, specialDays, tasks, users, workouts } from "@/db/schema";
 import type { FamilyKey } from "@/config/modules";
 import { gridRange } from "@/lib/calendar/month";
 import { dayOfWeek, eachDay, type DateString } from "@/lib/dates";
@@ -36,7 +36,7 @@ const taskDay = sql<DateString>`coalesce(${tasks.scheduledFor}, (${tasks.dueAt} 
 /** Everything with a day of its own in this month's grid, whichever module it lives in. Worked out, never stored. */
 export async function getPlannedMonth(userId: string, month: DateString, today: DateString): Promise<PlannedItem[]> {
   const { from, to } = gridRange(month), days = eachDay(from, to);
-  const [habitRows, logs, challenges, taskRows, week, moved, trained, regular, goalRows, nudges, special] = await Promise.all([
+  const [habitRows, logs, challenges, taskRows, week, moved, trained, regular, goalRows, projectRows, nudges, special] = await Promise.all([
     db.select({ id: habits.id, name: habits.name, unit: habits.unit, schedule: habits.scheduleJson, target: habits.targetValue, since: sql<DateString>`(${habits.createdAt} at time zone ${users.timezone})::date::text` })
       .from(habits).innerJoin(users, eq(users.id, habits.userId)).where(and(eq(habits.userId, userId), eq(habits.archived, false), eq(habits.kind, "build"))).orderBy(habits.sort),
     db.select({ habitId: habitLogs.habitId, date: habitLogs.date, value: habitLogs.value }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId))
@@ -51,6 +51,7 @@ export async function getPlannedMonth(userId: string, month: DateString, today: 
     db.select({ date: workouts.date }).from(workouts).where(and(eq(workouts.userId, userId), between(workouts.date, from, to), isNotNull(workouts.endedAt))),
     getRegularMoney(userId, today),
     db.select({ id: goals.id, title: goals.title, date: goals.dueOn }).from(goals).where(and(eq(goals.userId, userId), eq(goals.status, "active"), between(goals.dueOn, from, to))),
+    db.select({ id: projects.id, name: projects.name, date: projects.dueOn, finishedOn: projects.finishedOn }).from(projects).where(and(eq(projects.userId, userId), eq(projects.archived, false), between(projects.dueOn, from, to))),
     listReminders(userId),
     db.select().from(specialDays).where(eq(specialDays.userId, userId)),
   ]);
@@ -98,5 +99,6 @@ export async function getPlannedMonth(userId: string, month: DateString, today: 
     }
   }
   for (const g of goalRows) add({ key: `goal:${g.id}`, date: g.date!, family: "life", title: g.title, detail: "Goal deadline", href: "/goals", state: g.date! < today ? "missed" : "open" });
+  for (const p of projectRows) add({ key: `project:${p.id}`, date: p.date!, family: "tasks", title: p.name, detail: "Project deadline", href: `/projects/${p.id}`, state: state(p.date!, Boolean(p.finishedOn)) });
   return out;
 }

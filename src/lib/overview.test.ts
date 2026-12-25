@@ -9,7 +9,7 @@ describe("overview", () => {
     expect(periodFor("month", "2026-12-17")).toMatchObject({ from: "2026-12-01", to: "2026-12-31", prev: "2026-11-01", next: "2027-01-01" });
   });
   it("says what was done and leaves out what wasn't", () => {
-    const none: DoneCounts = { goals: 0, challenges: 0, habits: 0, challengeDays: 0, tasks: 0, workouts: 0, records: 0, focus: 0, meditation: 0, hobbies: 0, problems: 0, food: 0, notes: 0, media: 0, photos: 0, voice: 0, ideas: 0 };
+    const none: DoneCounts = { goals: 0, projects: 0, challenges: 0, habits: 0, challengeDays: 0, tasks: 0, workouts: 0, records: 0, focus: 0, meditation: 0, hobbies: 0, problems: 0, food: 0, notes: 0, media: 0, photos: 0, voice: 0, ideas: 0 };
     expect(doneList(none)).toEqual([]);
     expect(doneList({ ...none, tasks: 1, habits: 1200, focus: 80 }).map((d) => d.value)).toEqual(["1,200", "1", "1 h 20 min"]);
     expect([inHours(45), inHours(60)]).toEqual(["45 min", "1 h"]);

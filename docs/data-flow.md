@@ -42,6 +42,9 @@ correct everywhere on the next page load, with nothing to resync.
 | Add a measure reading or import a CSV | `metric_points` (one per day; re-writing a date replaces it) | Measures, Summary, calendar, goals | — |
 | Set a reminder (habit, task, goal, challenge, hobby, measure or free text) | `reminders` | The page of the thing itself, Settings → Reminders, and the phone's plan (`/api/reminders/plan`). Whatever is already done that day stays quiet | — |
 | Write a note on a goal | `goal_notes` | Goals, Home, the plus, the logging streak, export | XP; a notes-only goal has no number, so it is marked achieved by hand |
+| Log something on a project | `project_notes` | The project, the logging streak, Summary, export with journals | XP |
+| Put a task or goal in a project, or take it out | `project_id` on `tasks` or `goals` | The project and how far along it is (worked out, never stored), Home | The task or goal itself; deleting a project keeps both |
+| Finish a project | `projects.finished_on` | Projects, Summary; its deadline shows as done in the calendar | Tasks and goals still open in it |
 | Rest a habit, or use a free day | `habit_skips`, `free_days` | Habits, streaks, reminders | Strict challenges: neither covers a missed day there |
 | Copy a day's food totals | `macro_days` (replaces that day's logged foods in the totals) | Food, the plus, export | `food_entries` stay as they were |
 | Add meditation, a hobby session, a media item, an idea, a daily photo or a voice note | their own tables (`meditation_sessions`, `hobby_sessions`, `media_items`, `ideas`, `daily_photos`, `voice_notes`; files in `files` + `file_blobs`) | Their own pages and the Summary | **Not** the calendar/spine: by choice (the calendar stays simple); Summary reads them directly |

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getUserPreferences } from "@/lib/queries/settings";
 import { getTwoFactorStatus } from "@/lib/queries/security";
 import { TwoFactorCard } from "@/components/security/two-factor-card";
+import { UpdatesCard } from "@/components/settings/updates-card";
 import { ResetCard } from "@/components/settings/reset-card";
 import { DeviceBackupCard } from "@/components/settings/device-backup-card";
 import { DeviceAccessCard } from "@/components/settings/device-access-card";
@@ -34,7 +35,7 @@ export default async function SettingsPage() {
         </div>
       </header>
       <SettingsForm initial={{ ...user, ...preferences }} />
-      {onPhone ? <DeviceBackupCard /> : (
+      {onPhone ? <><DeviceBackupCard /><UpdatesCard /></> : (
         <>
           <div className="mt-4"><TwoFactorCard initial={twoFactor} /></div>
           <DeviceAccessCard />

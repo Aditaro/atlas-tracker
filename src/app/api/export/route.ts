@@ -5,7 +5,7 @@ import {
   challengeRules, challenges, decisionLinks, decisionReviews, decisions, events,
   exercises, foodEntries, foods, freeDays, macroDays, recipes, rewardClaims, rewards, habitSkips, goalCheckins, goalLinks, goalMilestones, goalNotes, goals, habitLogs, budgets, mediaItems, ideas, hobbies, hobbySessions, meditationSessions, dailyPhotos, voiceNotes, specialDays, practiceProblems, recurringBills, billPayments, wishes, investments, investmentEntries, habitSlips, habits, insights, reminders,
   metricPoints, metricSeries, minimumChecks, noteLinks, notes, nutritionTargets, personalRecords,
-  planOverrides, projects, routineExercises, routineSchedule, routines,
+  planOverrides, projectNotes, projects, routineExercises, routineSchedule, routines,
   studyPresets, studySessions, taggings, tags, tasks, transactions,
   userPreferences, workoutExercises, workoutSets, workouts, xpEvents,
 } from "@/db/schema";
@@ -168,6 +168,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
     ? await db.select().from(goalCheckins).where(inArray(goalCheckins.goalId, goalIds))
     : [];
   const goalNoteRows = includeJournals && goalIds.length ? await db.select().from(goalNotes).where(inArray(goalNotes.goalId, goalIds)) : [];
+  const projectNoteRows = includeJournals && projectRows.length ? await db.select().from(projectNotes).where(inArray(projectNotes.projectId, projectRows.map((row) => row.id))) : [];
   const milestoneRows = goalIds.length
     ? await db.select().from(goalMilestones).where(inArray(goalMilestones.goalId, goalIds))
     : [];
@@ -234,7 +235,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
       accounts: "Financial accounts and opening balances in minor currency units.",
       minimumChecks: "Monthly confirmations that an account kept its minimum balance.",
       transactions: "Signed account-ledger entries; transfers share transferGroupId.",
-      habits: "Habit definitions (build or break), daily logs, and break-habit slips; slips are included only with journals.", tasks: "Tasks, project references, and recurrence lineage.",
+      habits: "Habit definitions (build or break), daily logs, and break-habit slips; slips are included only with journals.", tasks: "Tasks, project references, and recurrence lineage.", projects: "Projects with deadlines and finish dates, and what you logged on them; the log is included only with journals.",
       notes: "Markdown notes; journal rows are included only when requested.", metrics: "Numeric time series and dated points.",
       fitness: "Routines, exercise definitions, workout history, sets, and personal records.",
       nutrition: "Foods, daily food entries, typed-in day totals, recipes, and nutrition targets.", study: "Timer presets and durable session snapshots/check-ins.",
@@ -245,7 +246,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
     },
     data: {
       accounts: accountRows, minimumChecks: minimumCheckRows, categories: categoryRows, transactions: transactionRows, habits: habitRows, habitLogs: habitLogRows, habitSlips: slipRows, reminders: reminderRows, budgets: budgetRows, mediaItems: mediaRows, ideas: ideaRows, hobbies: hobbyRows, hobbySessions: hobbySessionRows, meditationSessions: meditationRows, dailyPhotos: photoRows, specialDays: specialRows, practiceProblems: practiceRows, recurringBills: billRows, billPayments: billPaymentRows, wishes: wishRows, investments: investmentRows, investmentEntries: investmentEntryRows, voiceNotes: voiceRows,
-      projects: projectRows, tasks: taskRows, notes: noteRows, noteLinks: visibleNoteLinkRows, events: eventRows, metricSeries: seriesRows, metricPoints: metricPointRows,
+      projects: projectRows, projectNotes: projectNoteRows, tasks: taskRows, notes: noteRows, noteLinks: visibleNoteLinkRows, events: eventRows, metricSeries: seriesRows, metricPoints: metricPointRows,
       exercises: exerciseRows, routines: routineRows, routineExercises: routineExerciseRows, routineSchedule: scheduleRows, planOverrides: overrideRows,
       workouts: workoutRows, workoutExercises: workoutExerciseRows, workoutSets: workoutSetRows, personalRecords: recordRows,
       recipes: recipeRows, macroDays: macroRows, habitSkips: skipRows, freeDays: freeRows, rewards: rewardRows, rewardClaims: claimRows,

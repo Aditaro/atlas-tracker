@@ -47,6 +47,7 @@ export const goalInputSchema = z
     description: z.string().trim().max(2_000).nullish(),
     targetValue: z.number().finite().positive().max(1_000_000_000),
     unit: z.string().trim().max(32).nullish(),
+    projectId: z.string().uuid().nullish(),
     startsOn: dateField,
     dueOn: dateField.nullish(),
     direction: z.enum(["increase", "decrease"]),
@@ -87,6 +88,7 @@ export const noteGoalInputSchema = z
   .object({
     id: z.string().uuid().optional(),
     track: z.literal("notes"),
+    projectId: z.string().uuid().nullish(),
     title: z.string().trim().min(1, "Give this goal a name").max(160),
     description: z.string().trim().max(2_000).nullish(),
     startsOn: dateField,

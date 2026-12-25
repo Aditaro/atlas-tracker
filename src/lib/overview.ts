@@ -25,6 +25,7 @@ const lens = (key: string) => LENSES.find((l) => l.key === key)!;
 /** What each count is called and the screen it comes from, best news first. */
 const DONE = {
   goals: ["Goals reached", lens("goals")],
+  projects: ["Projects finished", MODULES.projects],
   challenges: ["Challenges finished", lens("challenges")],
   habits: ["Habits done", MODULES.habits],
   challengeDays: ["Challenge days passed", lens("challenges")],

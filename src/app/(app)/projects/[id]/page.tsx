@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CheckSquare, Flag, NotebookPen } from "lucide-react";
+import { ModuleHeader } from "@/components/module-scaffold";
+import { howMany, ProjectBar } from "@/components/projects/project-card";
+import { AddExisting, NewTask, ProjectTasks } from "@/components/projects/project-items";
+import { GoalLine } from "@/components/today/plan-card";
+import { ActButton } from "@/components/ui/act-button";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { NoteBox, NoteLog } from "@/components/ui/note-log";
+import { requireUser } from "@/lib/auth";
+import { shortDate } from "@/lib/dates";
+import { isUuid } from "@/lib/ids";
+import { deadline, goalReached } from "@/lib/projects";
+import { getGoalSummaries } from "@/lib/queries/goals";
+import { getProjectNotes, getProjectSummaries } from "@/lib/queries/projects";
+import { getOpenTasks } from "@/lib/queries/tasks";
+import { userToday } from "@/lib/queries/today";
+
+export const metadata = { title: "Project" };
+
+const count = (done: number, total: number) => (total ? <span data-numeric className="text-xs text-text-muted">{done} of {total}</span> : undefined);
+
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const today = userToday(user.timezone);
+  const goalsLoad = getGoalSummaries(user.id, today);
+  const [[project], allGoals, openTasks] = await Promise.all([getProjectSummaries(user.id, goalsLoad, id), goalsLoad, getOpenTasks(user.id)]);
+  if (!project) notFound();
+  const notes = await getProjectNotes(id);
+
+  const { progress, open, done, goals, finishedOn } = project, api = `/api/projects/${id}`;
+  const reached = goals.filter(goalReached);
+  const looseTasks = openTasks.filter((t) => !t.projectId).map(({ id, title }) => ({ id, title }));
+  const looseGoals = allGoals.filter((g) => !g.projectId && (g.status === "active" || g.status === "paused")).map(({ id, title }) => ({ id, title }));
+  const when = finishedOn ? `Finished ${shortDate(finishedOn, { relativeTo: today })}` : project.dueOn ? deadline(project.dueOn, today) : null;
+
+  return (
+    <div>
+      <ModuleHeader module="projects" title={project.name} back={{ href: "/projects", label: "Projects" }} />
+      {project.description ? <p className="mt-1 text-sm whitespace-pre-wrap text-text-secondary">{project.description}</p> : null}
+
+      <div className="mt-4 space-y-3">
+        <Card>
+          <p className="flex justify-between gap-2 text-sm"><span data-numeric className="font-medium">{howMany(progress)}</span><span data-numeric className="text-text-muted">{when}</span></p>
+          <ProjectBar project={project} />
+          {progress.pct === 100 && !finishedOn ? <p className="mt-3 text-sm text-text-secondary">Everything here is done. Call it finished?</p> : null}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <ActButton key={String(finishedOn)} url={api} method="PATCH" body={{ finished: !finishedOn }} variant={progress.pct === 100 && !finishedOn ? "primary" : "surface"}>{finishedOn ? "Open it again" : "Finish project"}</ActButton>
+            <Link href={`/projects/${id}/edit`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Edit</Link>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Tasks" icon={CheckSquare} accent="tasks" action={count(done.length, open.length + done.length)} />
+          <ProjectTasks open={open} done={done} today={today} />
+          <NewTask projectId={id} />
+          <AddExisting projectId={id} kind="task" options={looseTasks} />
+        </Card>
+
+        <Card>
+          <CardHeader title="Goals" icon={Flag} action={count(reached.length, goals.length)} />
+          <ul className="divide-y divide-border">
+            {goals.map((goal) => (
+              <li key={goal.id} className="flex items-center gap-2 py-2">
+                <div className="min-w-0 flex-1"><GoalLine goal={goal} today={today} /></div>
+                <ActButton url={`${api}/items`} method="PUT" body={{ kind: "goal", id: goal.id, on: false }} aria-label={`Take ${goal.title} out of this project`}>Take out</ActButton>
+              </li>
+            ))}
+          </ul>
+          <Link href={`/goals/new?project=${id}`} className={`${goals.length ? "mt-2 " : ""}${buttonVariants()}`}>New goal</Link>
+          <AddExisting projectId={id} kind="goal" options={looseGoals} />
+        </Card>
+
+        <Card>
+          <CardHeader title="Log" icon={NotebookPen} accent="tasks" />
+          <NoteBox url={`${api}/notes`} title={project.name} today={today} placeholder="What did you do on it?" />
+          <NoteLog url={`${api}/notes`} notes={notes.map((n) => ({ id: n.id, body: n.body, label: shortDate(n.date, { relativeTo: today }) }))} />
+        </Card>
+      </div>
+
+      <div className="mt-6"><ActButton url={api} method="DELETE" goTo="/projects" ask={`Delete “${project.name}”? Its log goes too. Its tasks and goals stay.`}>Delete</ActButton></div>
+    </div>
+  );
+}

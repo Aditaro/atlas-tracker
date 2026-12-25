@@ -2,7 +2,7 @@ import { Card, EmptyState } from "@/components/ui/card";
 import { CheckinForm, Milestones } from "@/components/goals/goal-extras";
 import { GoalActions } from "@/components/goals/goal-actions";
 import type { GoalSummary } from "@/lib/queries/goals";
-import { GoalNoteBox, GoalNotes } from "@/components/goals/goal-notes";
+import { NoteBox, NoteLog } from "@/components/ui/note-log";
 import { RemindMe } from "@/components/reminders/remind-me";
 import type { ReminderRow } from "@/lib/queries/reminders";
 import { LOCALE, shortDate } from "@/lib/dates";
@@ -20,8 +20,8 @@ function GoalCard({ goal, today, reminders }: { goal: GoalSummary; today: string
     <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate font-semibold">{goal.title}</h2>{goal.description ? <p className="mt-1 text-sm text-text-muted">{goal.description}</p> : null}</div><span data-numeric className="shrink-0 text-xs text-text-muted">{progress ? `${formatNumber(progress.current)} / ${formatNumber(goal.targetValue)}${unit}` : goal.byNotes ? (goal.notes.length ? `${goal.notes.length} note${goal.notes.length === 1 ? "" : "s"}` : "") : "Source unavailable"}</span></div>
     {progress ? <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3"><div className="grow-in h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div><p className="mt-1.5 text-xs text-text-muted">{goal.status === "paused" ? "Paused" : goal.status === "abandoned" ? "Abandoned" : goal.status === "achieved" ? "Marked achieved" : progress.complete ? "Achieved" : progress.overdue ? "Past deadline" : progress.onTrack ? "On track" : "Behind pace"}{progress.daysRemaining !== null && !progress.complete ? ` · ${progress.daysRemaining} days left` : ""}</p></> : goal.byNotes ? <>
       {goal.status !== "active" || goal.dueOn ? <p className="mt-1.5 text-xs text-text-muted">{goal.status === "active" ? `By ${shortDate(goal.dueOn!, { relativeTo: today })}` : goal.status === "achieved" ? "Marked achieved" : goal.status === "paused" ? "Paused" : "Abandoned"}</p> : null}
-      {goal.status === "active" ? <GoalNoteBox goalId={goal.id} title={goal.title} today={today} /> : null}
-      <GoalNotes goalId={goal.id} notes={goal.notes.map((n) => ({ id: n.id, body: n.body, label: shortDate(n.date, { relativeTo: today }) }))} />
+      {goal.status === "active" ? <NoteBox url={`/api/goals/${goal.id}/notes`} title={goal.title} today={today} /> : null}
+      <NoteLog url={`/api/goals/${goal.id}/notes`} notes={goal.notes.map((n) => ({ id: n.id, body: n.body, label: shortDate(n.date, { relativeTo: today }) }))} />
     </> : <p className="mt-3 text-xs text-critical">The linked source is no longer available.</p>}
     {goal.cadence ? <div className="mt-3"><div className="flex items-baseline justify-between text-xs text-text-secondary"><span>{goal.cadence.kind === "weekly" ? "This week" : "This month"}</span><span data-numeric>{formatNumber(goal.cadence.progress.current)} / {formatNumber(goal.cadence.progress.target)}{goal.cadence.progress.met ? " · done" : ` · ${goal.cadence.progress.daysLeft} days left`}</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3"><div className="grow-in h-full rounded-full bg-accent" style={{ width: `${Math.round(goal.cadence.progress.pct * 100)}%` }} /></div></div> : null}
     {goal.source ? <p className="mt-3 border-t border-border pt-3 text-xs text-text-muted">From {goal.source.label} · {goal.source.aggregation.replace("_", " ")}</p> : null}

@@ -30,6 +30,7 @@ class Reminders : BroadcastReceiver() {
         // An alarm, a restart, an update, or the clock or time zone changing: all mean "look again".
         show(context)
         schedule(context)
+        Updates.schedule(context)
     }
 
     companion object {

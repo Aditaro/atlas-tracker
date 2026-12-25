@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { createdAt, pk, sourceTypeEnum, updatedAt, users } from "./shared";
+import { projects } from "./tasks";
 
 export const goalStatusEnum = pgEnum("goal_status", [
   "active",
@@ -69,6 +70,7 @@ export const goals = pgTable(
     parentGoalId: uuid().references((): AnyPgColumn => goals.id, {
       onDelete: "set null",
     }),
+    projectId: uuid().references(() => projects.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -78,6 +80,7 @@ export const goals = pgTable(
     index("goals_due_on_idx").on(t.dueOn),
     index("goals_starts_on_idx").on(t.startsOn),
     index("goals_parent_idx").on(t.parentGoalId),
+    index("goals_project_idx").on(t.projectId),
   ],
 );
 

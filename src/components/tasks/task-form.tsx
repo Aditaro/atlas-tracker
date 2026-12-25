@@ -21,12 +21,15 @@ export function TaskForm({
   projects,
   today,
   initial,
+  goTo,
 }: {
   projects: ProjectRow[];
   today: string;
   initial?: TaskFormInitial;
+  /** Where saving takes you. */
+  goTo?: string;
 }) {
-  const { editing, values, set, repeats, repeatNeedsDate, error, pending, onSubmit, cancel } = useTaskForm(initial);
+  const { editing, values, set, repeats, repeatNeedsDate, error, pending, onSubmit, cancel } = useTaskForm(initial, goTo);
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
