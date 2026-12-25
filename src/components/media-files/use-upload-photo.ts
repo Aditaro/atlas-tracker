@@ -22,10 +22,7 @@ export function useUploadPhoto(today: string, last: string | null) {
     return () => { document.documentElement.dataset.unsaved = ""; };
   }, [shot]);
 
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
+  async function onPhoto(f: File) {
     setBusy(true); setMsg(null);
     try { const blob = await shrink(f); setShot({ blob, url: URL.createObjectURL(blob) }); } catch { setMsg("Couldn't read that image. Try another one."); }
     setBusy(false);
@@ -41,5 +38,5 @@ export function useUploadPhoto(today: string, last: string | null) {
     setShot(null); setCaption(""); router.refresh();
   }
 
-  return { shot, date, setDate, series, setSeries, caption, setCaption, msg, busy, onFile, save, retake: () => setShot(null) };
+  return { shot, date, setDate, series, setSeries, caption, setCaption, msg, busy, onPhoto, save, retake: () => setShot(null) };
 }

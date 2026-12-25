@@ -1,27 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PhotoPicker } from "@/components/media-files/photo-picker";
+import { PhotoViewer } from "@/components/media-files/photo-viewer";
 import { useUploadPhoto } from "@/components/media-files/use-upload-photo";
 import { Button } from "@/components/ui/button";
 import { confirmFirst } from "@/components/ui/confirm";
 import { INPUT_CLASS as INPUT } from "@/components/ui/form";
 import { useAct } from "@/components/ui/use-act";
 
-const PICK = "grid min-h-14 cursor-pointer place-items-center rounded-lg px-4 text-sm font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent";
-
 /** Take or choose, look at it, then save. Nothing is stored until you say so. */
 export function UploadPhoto({ today, series, hasToday, last }: { today: string; series: string[]; hasToday: boolean; last: string | null }) {
-  const { shot, date, setDate, series: seriesName, setSeries, caption, setCaption, msg, busy, onFile, save, retake } = useUploadPhoto(today, last);
-  const input = (camera: boolean) => <input type="file" accept="image/*" {...(camera ? { capture: "environment" as const } : {})} disabled={busy} onChange={onFile} className="sr-only" />;
+  const { shot, date, setDate, series: seriesName, setSeries, caption, setCaption, msg, busy, onPhoto, save, retake } = useUploadPhoto(today, last);
 
   if (!shot) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-text-secondary">{hasToday ? "Today's photo is in. A new one replaces it." : "No photo yet today."}</p>
-        <div className="grid grid-cols-2 gap-3">
-          <label className={`${PICK} bg-accent text-accent-ink`}>{busy ? "Opening…" : "Take photo"}{input(true)}</label>
-          <label className={`${PICK} border border-border bg-surface-2`}>Choose photo{input(false)}</label>
-        </div>
+        <PhotoPicker busy={busy} onPhoto={onPhoto} />
         {msg ? <p role="alert" className="text-sm text-critical">{msg}</p> : null}
       </div>
     );
@@ -46,12 +42,25 @@ export function UploadPhoto({ today, series, hasToday, last }: { today: string; 
   );
 }
 
-export function PhotoTile({ id, fileId, date, caption, series }: { id: string; fileId: string; date: string; caption: string | null; series: string | null }) {
+type DailyPhoto = { id: string; fileId: string; date: string; caption: string | null; series: string | null };
+
+/** Every photo, newest first. Tap one to see it full size. */
+export function PhotoGrid({ photos }: { photos: DailyPhoto[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {photos.map((p, i) => <PhotoTile key={p.id} {...p} onOpen={() => setOpen(i)} />)}
+      {open !== null ? <PhotoViewer photos={photos} at={open} onClose={() => setOpen(null)} /> : null}
+    </div>
+  );
+}
+
+function PhotoTile({ id, fileId, date, caption, series, onOpen }: DailyPhoto & { onOpen: () => void }) {
   const { act, error } = useAct();
   return (
     <figure className="overflow-hidden rounded-card border border-border bg-surface">
       {/* eslint-disable-next-line @next/next/no-img-element -- private, authenticated, already resized on upload */}
-      <img src={`/api/files/${fileId}`} alt={caption ?? `Photo from ${date}`} loading="lazy" className="aspect-square w-full object-cover" />
+      <button type="button" onClick={onOpen} aria-label={`Open photo from ${date}`} className="block w-full"><img src={`/api/files/${fileId}`} alt={caption || `Photo from ${date}`} loading="lazy" className="aspect-square w-full object-cover" /></button>
       <figcaption className="flex items-center justify-between gap-1 p-2 text-xs text-text-muted">
         <span>{date}{series ? ` · ${series}` : ""}</span>
         <button type="button" className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-critical" aria-label={`Delete photo from ${date}`} onClick={async () => { if (await confirmFirst("Delete this photo?")) void act(`/api/photos/${id}`, "DELETE"); }}>Delete</button>

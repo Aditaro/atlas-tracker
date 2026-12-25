@@ -10,11 +10,10 @@ import { newId } from "@/lib/ids";
 export function useEventPhotos(eventId: string) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
+  async function onPhoto(f: File) {
+    setBusy(true);
     try {
       const body = new FormData();
       body.set("id", newId());
@@ -22,12 +21,12 @@ export function useEventPhotos(eventId: string) {
       const res = await uploadForm(`/api/events/${eventId}/photos`, body);
       if (!res.ok) return setMsg(res.error ?? "Upload failed");
       setMsg(null); router.refresh();
-    } catch { setMsg("Couldn't read that image."); }
+    } catch { setMsg("Couldn't read that image."); } finally { setBusy(false); }
   }
   async function remove(photoId: string) {
     const res = await jsonRequest(`/api/events/${eventId}/photos/${photoId}`, "DELETE");
     if (res.ok) router.refresh(); else setMsg("Couldn't delete.");
   }
 
-  return { msg, onFile, remove };
+  return { msg, busy, onPhoto, remove };
 }

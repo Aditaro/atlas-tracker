@@ -4,6 +4,17 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.7.0 (2026-12-25)
+
+### New
+
+- Tap a photo to see it full size with its caption, and swipe for the next one.
+
+### Fixed
+
+- On a computer, "Take photo" now opens your camera. It used to open the file picker.
+- Calendar events have the same Take photo and Choose photo buttons as Daily photo.
+
 ## 0.6.0 (2026-12-25)
 
 ### New

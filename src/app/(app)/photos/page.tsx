@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PhotoTile, Timelapse, UploadPhoto } from "@/components/media-files/photo-forms";
+import { PhotoGrid, Timelapse, UploadPhoto } from "@/components/media-files/photo-forms";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
@@ -32,7 +32,7 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
       {shown.length ? (
         <>
           <Card className="mt-4"><Timelapse key={series ?? "all"} frames={[...shown].reverse().map((p) => ({ fileId: p.fileId, date: p.date }))} /></Card>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{shown.map((p) => <PhotoTile key={p.id} {...p} />)}</div>
+          <PhotoGrid photos={shown} />
         </>
       ) : <p className="py-8 text-center text-sm text-text-muted">No photos yet.</p>}
     </div>

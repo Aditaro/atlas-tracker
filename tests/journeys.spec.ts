@@ -436,6 +436,19 @@ test("media: import only the AniList titles you choose", async ({ page }) => {
   await expect(page.getByText("Paper Moon")).toHaveCount(0);
 });
 
+test("daily photo on a computer: Take photo opens the camera itself", async ({ browser }) => {
+  const computer = await browser.newContext({ baseURL: "http://127.0.0.1:43217", storageState: "test-results/phone.json", viewport: { width: 1280, height: 850 }, isMobile: false, hasTouch: false, permissions: ["camera"] });
+  const page = await computer.newPage();
+  await page.goto("/photos");
+  await page.getByText("Take photo").click();
+  await expect.poll(() => page.getByLabel("Camera").evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Take it" }).click();
+  await expect(page.getByAltText("The photo you just took")).toBeVisible();
+  await page.getByRole("button", { name: "Retake" }).click();
+  await expect(page.getByText("Choose photo")).toBeVisible();
+  await computer.close();
+});
+
 test("daily photo: choose, look, retake, save, replace", async ({ page }) => {
   await page.goto("/photos");
   const choose = page.getByLabel("Choose photo");
@@ -448,7 +461,24 @@ test("daily photo: choose, look, retake, save, replace", async ({ page }) => {
   await page.getByLabel("Caption").fill("Desk");
   await page.getByRole("button", { name: "Save photo" }).click();
   await expect(page.getByText("Today's photo is in.")).toBeVisible();
-  await expect(page.getByAltText("Desk")).toBeVisible();
+  await page.getByAltText("Desk").click();
+  const viewer = page.getByRole("dialog", { name: "Photos" });
+  await expect(viewer.getByText("Desk")).toBeVisible();
+  await viewer.getByRole("button", { name: "Close" }).click();
+  await expect(viewer).toHaveCount(0);
+
+  // With a second one, moving along shows its caption.
+  await page.getByLabel("Choose photo").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: photo });
+  await page.getByLabel("Caption").fill("Older");
+  await page.getByLabel("Day", { exact: true }).fill("2026-01-02");
+  await page.getByRole("button", { name: "Save photo" }).click();
+  await page.getByAltText("Older").click();
+  await expect(viewer.getByText("Older")).toBeInViewport();
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer.getByText("Desk")).toBeInViewport();
+  await expect(viewer.getByText("Older")).not.toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
 });
 
 test("voice: record, save once, turn into an idea", async ({ page }) => {
