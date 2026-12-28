@@ -1,13 +1,14 @@
 "use client";
 
 import { useBudgetEditor } from "@/components/finance/use-budget-editor";
+import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
 import { budgetTone } from "@/lib/finance/budgets";
 import { formatMoney, toDecimalString } from "@/lib/money";
 import type { BudgetLine } from "@/lib/queries/budgets";
 
 export function BudgetEditor({ lines, currency }: { lines: BudgetLine[]; currency: string }) {
-  const { decimals, error, save, remove } = useBudgetEditor(currency);
+  const { decimals, error, pending, save } = useBudgetEditor(currency);
 
   if (lines.length === 0) return <p className="py-6 text-center text-sm text-text-muted">Add some expense categories first.</p>;
   return (
@@ -36,8 +37,8 @@ export function BudgetEditor({ lines, currency }: { lines: BudgetLine[]; currenc
             ) : null}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void save(l.categoryId, String(f.get("amount") ?? "")); }}>
               <input key={l.budgetMinor ?? "none"} name="amount" inputMode="decimal" aria-label={`${l.name} monthly budget`} placeholder="Monthly budget" defaultValue={l.budgetMinor ? toDecimalString(l.budgetMinor, decimals) : ""} className="h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm" />
-              <Button type="submit" size="sm">{l.budgetMinor ? "Update" : "Set"}</Button>
-              {l.budgetId ? <Button type="button" size="sm" variant="ghost" onClick={() => remove(l.budgetId!)}>Remove</Button> : null}
+              <Button type="submit" size="sm" disabled={pending !== null}>{pending === l.categoryId ? "Saving…" : l.budgetMinor ? "Update" : "Set"}</Button>
+              {l.budgetId ? <ActButton icon="delete" url={`/api/finance/budgets/${l.budgetId}`} method="DELETE" ask={`Delete “${l.name} budget”? Your entries stay.`} aria-label={`Delete ${l.name} budget`}>Delete</ActButton> : null}
             </form>
           </li>
         ))}

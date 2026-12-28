@@ -29,7 +29,7 @@ export function BankImportForm({ accounts }: { accounts: ImportAccount[] }) {
       <FormError error={error} />
       {result ? <p role="status" className="text-sm">Imported {result.imported} transactions; {result.duplicates} were already there. {result.categorised} were categorised from payee history.</p> : null}
       {file?.parse.unrecognised ? (
-        <p className="text-sm text-critical">Couldn&apos;t find a Date column and an amount (or debit/credit) column in {file.name}.</p>
+        <p className="text-sm text-critical">Couldn&apos;t find a Date column and an amount (or debit/credit) column in {file.name}. Pick the .csv file from your bank.</p>
       ) : file ? (
         <div className="space-y-2 text-sm">
           <p><strong>{rows.length}</strong> rows from {file.name}, {dates[0]} to {dates[dates.length - 1]}.</p>

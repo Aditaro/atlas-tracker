@@ -449,6 +449,24 @@ async function main() {
       assert.ok(!due.ids.includes(habitReminder.body?.id as string), "logged habit silences its reminder");
       assert.equal((await request(`/api/reminders/${rid}`, { method: "PATCH", body: JSON.stringify({ enabled: false }) })).response.status, 200);
       assert.ok(!(await dueIds()).ids.includes(rid), "paused reminder is not due");
+      assert.equal((await request(`/api/reminders/${rid}`, { method: "PATCH", body: JSON.stringify({ weekdays: [5, 1], timeOfDay: "00:01" }) })).response.status, 200);
+      const daysOf = async () => (await sql`select weekdays, time_of_day from reminders where id = ${rid}`)[0];
+      assert.deepEqual(await daysOf(), { weekdays: [1, 5], time_of_day: "00:01" });
+      assert.equal((await request(`/api/reminders/${rid}`, { method: "PATCH", body: JSON.stringify({ weekdays: [0, 1, 2, 3, 4, 5, 6] }) })).response.status, 200);
+      assert.equal((await daysOf()).weekdays, null, "all seven is every day again");
+      // A repeating task's reminder goes on to the next one, or it would only ever come once.
+      const repeating = await request("/api/tasks", { method: "POST", body: JSON.stringify({ title: "Water plants", scheduledFor: due.today, recurrenceRule: "FREQ=DAILY" }) });
+      assert.equal(repeating.response.status, 201);
+      const taskReminder = await request("/api/reminders", { method: "POST", body: JSON.stringify({ kind: "task", taskId: repeating.body?.id, timeOfDay: "08:00" }) });
+      assert.equal(taskReminder.response.status, 201);
+      assert.equal((await request(`/api/tasks/${repeating.body?.id}/complete`, { method: "POST" })).response.status, 200);
+      const [moved] = await sql`select t.scheduled_for::text as day, t.status from reminders r join tasks t on t.id = r.task_id where r.id = ${taskReminder.body?.id as string}`;
+      assert.ok(moved.status === "todo" && moved.day > due.today, "the reminder is about the next one");
+      assert.equal((await request(`/api/tasks/${repeating.body?.id}/complete?undo=1`, { method: "POST" })).response.status, 200);
+      const [back] = await sql`select task_id from reminders where id = ${taskReminder.body?.id as string}`;
+      assert.equal(back.task_id, repeating.body?.id, "undoing the tick brings the reminder back");
+      await sql`delete from xp_events where source_id = ${repeating.body?.id as string}`;
+      await sql`delete from tasks where user_id = ${userId} and title = 'Water plants'`; // later counts start clean
       assert.equal((await fetch(`${baseUrl}/api/reminders/due`)).status, 401);
       assert.equal((await request("/api/reminders/not-a-uuid", { method: "DELETE" })).response.status, 404);
       assert.equal((await request(`/api/reminders/${rid}`, { method: "DELETE" })).response.status, 200);
@@ -618,6 +636,78 @@ async function main() {
       const [{ leftover }] = await sql`select count(*)::int as leftover from file_blobs where file_id in (${p2b.fileId}, ${vrow.file_id})`;
       assert.equal(leftover, 0, "deleting removes the bytes too");
 
+      // Lists: a retry adds one, only the owner gets in, and a picture goes when its item or list does.
+      {
+        const listId = randomUUID(), itemId = randomUUID(), at = `/api/lists/${listId}`;
+        const make = (body: object) => request("/api/lists", { method: "POST", body: JSON.stringify(body) });
+        const patch = (path: string, body: object) => request(path, { method: "PATCH", body: JSON.stringify(body) });
+        assert.deepEqual([(await make({ id: listId, name: " Watches " })).response.status, (await make({ id: listId, name: "Watches" })).response.status, (await make({ name: " " })).response.status], [201, 200, 400]);
+        const [theirList] = await sql`insert into lists (user_id, name) values (${other.id}, 'Theirs') returning id`;
+        const [theirItem] = await sql`insert into list_items (list_id, title) values (${theirList.id}, 'Theirs') returning id`;
+        assert.equal((await make({ id: theirList.id, name: "Mine now" })).response.status, 409);
+        const add = (fields: Record<string, string>, file: Buffer | null = null, list: string = listId) => upload(`/api/lists/${list}/items`, fields, file);
+
+        // A link Atlas must not visit is still kept, under the site's name. The stand-in server hears nothing.
+        let visits = 0;
+        const inside = createServer((_, res) => { visits++; res.setHeader("content-type", "text/html"); res.end("<title>Secret</title>"); });
+        await new Promise<void>((done) => inside.listen(0, "127.0.0.1", done));
+        for (const link of [`http://127.0.0.1:${(inside.address() as AddressInfo).port}/x`, "http://127.0.0.1/x", "http://2130706433/x", "http://[::1]/x", "http://localhost/x"]) {
+          const res = await add({ text: link });
+          assert.equal(res.status, 201, link);
+          const [row] = await sql`select title, url, file_id from list_items where id = ${(await res.json()).id}`;
+          assert.deepEqual([row.title, row.url, row.file_id], [new URL(link).hostname, new URL(link).href, null], link);
+        }
+        assert.equal(visits, 0, "Atlas never visits its own computer for a link");
+        inside.close();
+        await sql`delete from list_items where list_id = ${listId}`;
+
+        const fileOf = async (id: string) => (await sql`select file_id from list_items where id = ${id}`)[0]?.file_id as string | null;
+        const bytesLeft = async (id: string | null) => (await sql`select count(*)::int as n from files f left join file_blobs b on b.file_id = f.id where f.id = ${id}`)[0].n;
+        assert.deepEqual([(await add({ id: itemId, text: "Casio F-91W", note: "Light" }, png)).status, (await add({ id: itemId, text: "Casio F-91W" }, png)).status], [201, 200], "a retry is one item");
+        assert.equal((await sql`select 1 from list_items where list_id = ${listId}`).length, 1);
+        assert.equal((await add({ text: " " })).status, 400);
+        assert.equal((await add({ text: "x" }, Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>"))).status, 415);
+        const [{ named }] = await sql`select file_id as named from list_items where id = ${itemId}`;
+        assert.equal((await add({ text: "Sneaky", fileId: theirFile.id, file_id: theirFile.id })).status, 201);
+        assert.equal((await sql`select file_id from list_items where title = 'Sneaky'`)[0].file_id, null, "a file is never one the browser names");
+        const scriptLink = await (await add({ text: "javascript:alert(1)" })).json();
+        assert.equal((await sql`select url from list_items where id = ${scriptLink.id}`)[0].url, null, "only web links are links");
+
+        const item = `${at}/items/${itemId}`, theirItemAt = `/api/lists/${theirList.id}/items/${theirItem.id}`;
+        assert.deepEqual([(await patch(item, { title: "Casio", url: "https://example.com/w", note: "" })).response.status, (await patch(item, { url: "javascript:alert(1)" })).response.status, (await patch(item, { title: " " })).response.status, (await patch(item, { fileId: theirFile.id })).response.status], [200, 400, 400, 400]);
+        assert.deepEqual([(await add({ text: "x" }, null, theirList.id)).status, (await add({ text: "x" }, null, "nope")).status, (await add({ id: theirItem.id, text: "x" })).status], [404, 404, 409]);
+        assert.equal((await patch(`/api/lists/${theirList.id}`, { name: "x" })).response.status, 404);
+        for (const path of [theirItemAt, `${at}/items/${theirItem.id}`]) {
+          assert.deepEqual([(await patch(path, { title: "x" })).response.status, (await upload(`${path}/photo`, {}, png)).status, (await request(`${path}/photo`, { method: "DELETE" })).response.status, (await request(path, { method: "DELETE" })).response.status], [404, 404, 404, 404], path);
+        }
+        assert.equal((await request(`/api/lists/${theirList.id}`, { method: "DELETE" })).response.status, 404);
+
+        const page = async (path: string) => { const res = await fetch(`${baseUrl}${path}`, { headers: { cookie } }); return { status: res.status, text: await res.text() }; };
+        assert.match((await page("/notes/lists")).text, new RegExp(`/api/files/${named}`));
+        assert.match((await page(`/notes/lists/${listId}`)).text, /href="https:\/\/example.com\/w"[^>]*rel="noopener noreferrer"/);
+        await sql`update list_items set url = 'javascript:alert(1)' where id = ${itemId}`;
+        assert.doesNotMatch((await page(`/notes/lists/${listId}`)).text, /href="javascript:/, "checked again when shown");
+        for (const [path, status] of [[`/notes/lists/${listId}/edit`, 200], [`/notes/lists/${listId}/items/${itemId}`, 200], [`/notes/lists/${listId}?q=casio&q=x`, 200], [`/notes/lists/${theirList.id}`, 404], [`/notes/lists/${theirList.id}/items/${theirItem.id}`, 404], ["/notes/lists/nope", 404]] as const) assert.equal((await page(path)).status, status, path);
+        const out = (await request("/api/export?format=json")).body?.data as { lists: unknown[]; listItems: unknown[] };
+        assert.deepEqual([out.lists.length, out.listItems.length], [1, 3]);
+
+        assert.equal((await upload(`${item}/photo`, {}, png)).status, 200);
+        const second = await fileOf(itemId);
+        assert.notEqual(second, named);
+        assert.equal(await bytesLeft(named), 0, "a replaced picture is deleted");
+        assert.equal((await upload(`${item}/photo`, {}, Buffer.from("<script>alert(1)</script>"))).status, 415);
+        assert.equal(await fileOf(itemId), second, "a refused picture leaves the old one");
+        assert.equal((await request(`${item}/photo`, { method: "DELETE" })).response.status, 200);
+        assert.deepEqual([await fileOf(itemId), await bytesLeft(second)], [null, 0]);
+        await upload(`${item}/photo`, {}, png);
+        const third = await fileOf(itemId);
+        assert.deepEqual([(await request(item, { method: "DELETE" })).response.status, (await request(item, { method: "DELETE" })).response.status, await bytesLeft(third)], [200, 404, 0], "its picture goes with it");
+        const last = await (await add({ text: "Seiko 5" }, png)).json(), fourth = await fileOf(last.id);
+        assert.equal(await bytesLeft(fourth), 1);
+        assert.deepEqual([(await request(at, { method: "DELETE" })).response.status, await bytesLeft(fourth), (await sql`select 1 from list_items where list_id = ${listId}`).length], [200, 0, 0], "a list takes its items and their pictures");
+        assert.equal(await bytesLeft(theirFile.id), 1);
+      }
+
       // Notes: tags (nested), journal mood/energy, wikilinks rendered, graph.
       const alpha = await request("/api/notes", { method: "POST", body: JSON.stringify({ title: "Alpha", bodyMd: "first", tags: "Work/Projects, #Reading" }) });
       assert.equal(alpha.response.status, 201);
@@ -668,6 +758,12 @@ async function main() {
       assert.equal((await sd({ kind: "birthday", name: "asha", month: 1, day: 1 })).response.status, 409, "same name twice");
       assert.equal((await sd({ kind: "birthday", name: "X", month: 4, day: 31 })).response.status, 400);
       assert.equal((await sd({ kind: "birthday", name: "Leap", month: 2, day: 29 })).response.status, 201);
+      assert.equal((await sd({ kind: "birthday", name: "Tomorrow", month: 1, day: 1, year: 2199 })).response.status, 400, "not born yet");
+      const change = (id: unknown, body: object) => request(`/api/special-days/${id}`, { method: "PATCH", body: JSON.stringify({ kind: "birthday", name: "Asha", month: 2, day: 29, year: null, ...body }) });
+      assert.equal((await change(bday.body?.id, {})).response.status, 200);
+      assert.equal((await change(bday.body?.id, { name: "leap" })).response.status, 409, "another one's name");
+      assert.equal((await change(bday.body?.id, { year: 2001 })).response.status, 400, "2001 has no 29 February");
+      assert.equal((await change("00000000-0000-4000-8000-000000000000", {})).response.status, 404);
       assert.match(await (await fetch(`${baseUrl}/calendar/special`, { headers: { cookie } })).text(), /Asha/);
       assert.equal((await fetch(`${baseUrl}/calendar`, { headers: { cookie } })).status, 200);
       assert.equal((await request(`/api/special-days/${bday.body?.id}`, { method: "DELETE" })).response.status, 200);
@@ -1102,9 +1198,38 @@ async function main() {
         assert.equal(xpRows, 1, "finishing twice awards XP once");
         assert.equal((await request(`/api/fitness/workouts/${wid}`)).response.status, 200);
 
+        // A finished workout can be deleted: its records go, a best it was hiding takes their place, and the XP stays.
+        {
+          const bests = async () => (await sql`select value::float as value from personal_records where user_id = ${userId} and exercise_id = ${ex.id} and kind = 'max_weight' order by value`).map((r) => r.value);
+          const lift = async (date: string, weightKg: number, finish = true) => {
+            const id = randomUUID();
+            await post("/api/fitness/workouts", { id, date, name: "Audit lift" });
+            await post(`/api/fitness/workouts/${id}/exercises`, { exerciseId: ex.id, sets: 1 });
+            const [row] = await sql`select id from workout_exercises where workout_id = ${id}`;
+            assert.equal((await post(`/api/fitness/workouts/${id}/sets`, { workoutExerciseId: row.id, setIndex: 0, reps: 5, weightKg, completed: true })).response.status, 200);
+            if (finish) assert.equal((await post(`/api/fitness/workouts/${id}`, { finish: true }, "PATCH")).response.status, 200);
+            return id;
+          };
+          const remove = (id: string) => request(`/api/fitness/workouts/${id}`, { method: "DELETE" });
+          const typo = await lift("2026-12-02", 200), hidden = await lift("2026-12-03", 80);
+          assert.deepEqual(await bests(), [60, 200]);
+          assert.equal((await remove(typo)).response.status, 200);
+          assert.deepEqual(await bests(), [60, 80]);
+          const [{ n: kept }] = await sql`select count(*)::int as n from xp_events where source_id = ${typo}`;
+          assert.equal(kept, 1, "XP earned stays earned");
+          assert.equal((await remove(typo)).response.status, 200, "deleting twice is fine");
+          assert.equal((await remove(hidden)).response.status, 200);
+          assert.deepEqual(await bests(), [60]);
+          const live = await lift("2026-12-04", 50, false);
+          assert.equal((await remove(live)).response.status, 409, "one still running, with sets in it, is not thrown away");
+          await sql`delete from workouts where id = ${live}`;
+        }
+
         const [theirs] = await sql`insert into workouts (user_id, date) values (${stranger}, '2026-12-01') returning id`;
         assert.equal((await request(`/api/fitness/workouts/${theirs.id}`)).response.status, 404);
         assert.equal((await post(`/api/fitness/workouts/${theirs.id}`, { name: "x" }, "PATCH")).response.status, 404);
+        await request(`/api/fitness/workouts/${theirs.id}`, { method: "DELETE" });
+        assert.equal((await sql`select id from workouts where id = ${theirs.id}`).length, 1, "never someone else's");
         assert.equal((await request("/api/fitness/workouts/not-a-uuid")).response.status, 404);
 
         // Routines and the weekly plan.

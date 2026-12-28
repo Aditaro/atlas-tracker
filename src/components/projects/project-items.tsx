@@ -47,7 +47,7 @@ export function NewTask({ projectId }: { projectId: string }) {
     <form onSubmit={submit} className="mt-2">
       <div className="flex items-end gap-2">
         <input aria-label="New task" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task" className={`${INPUT_CLASS} min-w-0 flex-1`} />
-        <Button type="submit" disabled={pending || !title.trim()}>Add</Button>
+        <Button type="submit" disabled={pending || !title.trim()}>{pending ? "Adding…" : "Add"}</Button>
       </div>
       <FormError error={error} />
     </form>

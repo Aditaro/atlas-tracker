@@ -56,7 +56,7 @@ export function SessionLogger({
 }) {
   const {
     entries, performed, volume, effortScale, setEffortScale, picking, setPicking, error,
-    writingEntryId, writeSet, adding, addExercise, removeExercise, finishing, finish, discarding, discard,
+    writingEntryId, writeSet, addSet, adding, addExercise, removeExercise, finishing, finish, discarding, discard,
   } = useSessionLogger({ initial, workoutId });
 
   return (
@@ -123,6 +123,7 @@ export function SessionLogger({
                */
               busy={writingEntryId === entry.id}
               onWrite={(row) => writeSet(entry, row)}
+              onAddSet={() => addSet(entry.id)}
               onRemove={() => removeExercise(entry.id)}
             />
           ))}
@@ -189,12 +190,14 @@ function EntryCard({
   effortScale,
   busy,
   onWrite,
+  onAddSet,
   onRemove,
 }: {
   entry: WorkoutEntryView;
   effortScale: EffortScale;
   busy: boolean;
   onWrite: (row: DraftRow) => void;
+  onAddSet: () => void;
   onRemove: () => void;
 }) {
   const rows = labelSets(entry, effortScale);
@@ -241,6 +244,11 @@ function EntryCard({
           </div>
         ))}
       </ul>
+      {/* Not disabled while a weight you just typed is saving, or this tap would be lost. */}
+      <Button size="sm" className="mt-2 h-11" onClick={onAddSet} aria-label={`Add a set of ${entry.exerciseName}`}>
+        <Plus className="size-4" aria-hidden />
+        Add set
+      </Button>
     </li>
   );
 }

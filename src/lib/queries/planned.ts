@@ -68,7 +68,7 @@ export async function getPlannedMonth(userId: string, month: DateString, today: 
     if (date <= to) add({ key: `special:${s.id}`, date, part: "event", family: "life", title: s.name, detail: s.kind === "birthday" ? "Birthday" : "Anniversary", href: "/calendar/special", state: "open" });
   }
   for (const n of nudges) if (n.kind === "daily" && n.enabled) {
-    for (const date of days) if (date >= today) add({ key: `reminder:${n.id}`, date, family: "life", title: n.label, detail: "Reminder", time: n.timeOfDay, href: "/settings/reminders", state: "open" });
+    for (const date of days) if (date >= today && (!n.weekdays || n.weekdays.includes(dayOfWeek(date)))) add({ key: `reminder:${n.id}`, date, family: "life", title: n.label, detail: "Reminder", time: n.timeOfDay, href: "/settings/reminders", state: "open" });
   }
   for (const h of habitRows) {
     const schedule = (h.schedule ?? { kind: "daily" }) as HabitSchedule;

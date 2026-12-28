@@ -1,6 +1,7 @@
 "use client";
 
 import { del, get, set } from "idb-keyval";
+import { announceSaved } from "@/lib/api-client";
 import { newId } from "@/lib/ids";
 import {
   habitLogKey,
@@ -134,6 +135,7 @@ async function sendHabitLog<T>(payload: QueuedHabitLog["payload"]): Promise<T> {
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw new HabitLogRequestError(response.status);
+  announceSaved(); // a ticked habit's reminder goes quiet on the phone
   return response.json() as Promise<T>;
 }
 

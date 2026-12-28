@@ -7,6 +7,11 @@ The MIT licence covers Atlas's code only. The short quotes in `src/lib/lines.ts`
 credited where they appear. Atlas is not affiliated with or endorsed by AniList, Hevy, Strong, FitNotes, HealthifyMe,
 ExerciseDB or any bank. Their names belong to their owners and are used only to say what Atlas can read.
 
+## Titles and pictures of links you add
+
+When you add a link to a list, Atlas copies that page's title and preview picture to your own device. They belong to the
+site or its authors and are for your own use. Atlas ships none of them and has no link with those sites.
+
 ## Exercise catalogue metadata
 
 Atlas comes with a list of exercises (`drizzle/0038_exercise_list.sql`): names, body parts, equipment and muscles, without
@@ -39,42 +44,6 @@ of this software and associated documentation and data files (the "Software"),
 to deal in the Software without restriction, including without limitation the
 rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
 sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## Muscle map geometry
-
-The body outlines the muscle map is drawn from
-(`src/lib/fitness/body-paths.ts`) are derived from
-[**MuscleMap**](https://github.com/melihcolpan/MuscleMap) by Melih Colpan, used
-under the MIT License reproduced below.
-
-MuscleMap ships its path data as Swift source rather than `.svg` files;
-`scripts/build-body-paths.ts` extracts the `d` strings into a TypeScript
-module. Its sub-group shapes are dropped because they overlap their parents,
-and nothing else about the artwork is changed.
-
-```
-MIT License
-
-Copyright (c) 2026 Melih Colpan
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all

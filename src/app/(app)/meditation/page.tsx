@@ -30,7 +30,7 @@ export default async function MeditationPage() {
                   <p><strong>{r.minutes} min</strong> <span className="text-text-muted">{r.date}{r.kind ? ` · ${r.kind}` : ""}</span></p>
                   {r.note ? <p className="text-text-secondary">{r.note}</p> : null}
                 </div>
-                <DeleteMeditation id={r.id} />
+                <DeleteMeditation id={r.id} minutes={r.minutes} date={r.date} note={r.note} />
               </li>
             ))}
           </ul>

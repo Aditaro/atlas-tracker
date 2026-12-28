@@ -23,6 +23,7 @@ export default async function EditFoodPage({
         module="food"
         title={food.name}
         back={{ href: "/food/foods", label: "My foods" }}
+        actions={<ArchiveFoodButton foodId={food.id} name={food.name} notes={food.notes} archived={food.archived} />}
       />
       {/* Correcting a food fixes every day it ever appeared in — totals are
           computed from the food, never copied onto the entry. */}
@@ -43,9 +44,6 @@ export default async function EditFoodPage({
           notes: food.notes,
         }}
       />
-      <div className="mt-4">
-        <ArchiveFoodButton foodId={food.id} name={food.name} archived={food.archived} />
-      </div>
     </div>
   );
 }

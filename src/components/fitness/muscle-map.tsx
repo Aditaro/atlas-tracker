@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { BODY_PATHS, BODY_VIEW_BOX, SILHOUETTE_PATHS, type BodyView } from "@/lib/fitness/body-paths";
+import { BodyFigures, muscleFill } from "@/components/fitness/body-figures";
 import { cn } from "@/lib/cn";
 import {
   levelsOf,
   MUSCLE_NAME,
   MUSCLES,
+  setsText,
   untrainedMuscles,
   type MuscleSlug,
   type MuscleWeights,
@@ -41,7 +42,7 @@ const READING: Record<
 > = {
   balance: {
     label: "Balance",
-    question: "Where the work went",
+    question: "Where the work went in the last 30 days",
     scale: ["least", "most"],
   },
   fatigue: {
@@ -83,8 +84,6 @@ function levelsFor(reading: Reading, readings: MuscleReadings) {
   ]);
 }
 
-const FILL_OPACITY = [0, 0.22, 0.44, 0.68, 1];
-
 export function MuscleMap({ readings }: { readings: MuscleReadings }) {
   const [reading, setReading] = useState<Reading>("balance");
   const [active, setActive] = useState<MuscleSlug | null>(null);
@@ -94,7 +93,7 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
 
   const neglected = untrainedMuscles(readings.balance);
   const ranked = MUSCLES.filter((slug) => (levels[slug] ?? 0) > 0).sort(
-    (a, b) => (levels[b] ?? 0) - (levels[a] ?? 0),
+    (a, b) => (levels[b] ?? 0) - (levels[a] ?? 0) || (readings.balance[b] ?? 0) - (readings.balance[a] ?? 0),
   );
 
   return (
@@ -120,28 +119,25 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
 
       <p className="mt-2 text-sm text-text-secondary">{spec.question}</p>
 
-      <div className="mt-3 flex gap-2">
-        {(["front", "back"] as BodyView[]).map((view) => (
-          <BodyFigure
-            key={view}
-            view={view}
-            levels={levels}
-            active={active}
-            onHover={setActive}
-          />
-        ))}
-      </div>
+      <BodyFigures
+        detail
+        className="mx-auto mt-3 max-w-lg"
+        levels={levels}
+        label={`${spec.question}. ${ranked.map((slug) => `${MUSCLE_NAME[slug]} ${caption(reading, slug, readings)}`).join(", ") || "Nothing to show"}`}
+        active={active}
+        onHover={setActive}
+      />
 
       {/* A magnitude legend, since the shading is a scale rather than a set of
           categories. */}
       <div className="mt-2 flex items-center gap-2 text-xs text-text-muted">
         <span>{spec.scale[0]}</span>
         <span className="flex flex-1 gap-[2px]">
-          {FILL_OPACITY.slice(1).map((opacity) => (
+          {[1, 2, 3, 4].map((level) => (
             <span
-              key={opacity}
+              key={level}
               className="h-1.5 flex-1 rounded-[1px]"
-              style={{ background: "var(--f-body)", opacity }}
+              style={{ background: muscleFill(level) }}
             />
           ))}
         </span>
@@ -150,8 +146,8 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
 
       {/* The part you act on. Colour never carries meaning alone. */}
       {ranked.length > 0 ? (
-        <ul className="mt-4 space-y-1">
-          {ranked.slice(0, 6).map((slug) => (
+        <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-1.5">
+          {ranked.map((slug) => (
             <li
               key={slug}
               onMouseEnter={() => setActive(slug)}
@@ -161,10 +157,7 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
               <span
                 aria-hidden
                 className="size-2.5 shrink-0 rounded-[2px]"
-                style={{
-                  background: "var(--f-body)",
-                  opacity: FILL_OPACITY[levels[slug] ?? 0],
-                }}
+                style={{ background: muscleFill(levels[slug]) }}
               />
               <span className="min-w-0 flex-1 truncate text-text-secondary">
                 {MUSCLE_NAME[slug]}
@@ -177,13 +170,13 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
         </ul>
       ) : (
         <p className="mt-4 text-sm text-text-muted">
-          Nothing to read yet — log a few sessions and the map fills in.
+          Nothing to show here yet. Log a few workouts and the map fills in.
         </p>
       )}
 
       {reading === "balance" && neglected.length > 0 ? (
         <p className="mt-3 text-xs text-text-muted">
-          Untouched in the last {readings.windowDays >= 30 ? "30 days" : "window"}:{" "}
+          Untouched in the last 30 days:{" "}
           {neglected.map((slug) => MUSCLE_NAME[slug].toLowerCase()).join(", ")}.
         </p>
       ) : null}
@@ -198,8 +191,7 @@ function caption(
   readings: MuscleReadings,
 ): string {
   if (reading === "balance") {
-    const sets = readings.balance[slug] ?? 0;
-    return `${Math.round(sets * 10) / 10} sets`;
+    return setsText(readings.balance[slug] ?? 0);
   }
   if (reading === "fatigue") {
     const days = readings.daysSince[slug];
@@ -207,57 +199,4 @@ function caption(
   }
   const retained = readings.strength[slug];
   return retained == null ? "—" : `${Math.round(retained * 100)}%`;
-}
-
-function BodyFigure({
-  view,
-  levels,
-  active,
-  onHover,
-}: {
-  view: BodyView;
-  levels: Record<string, number>;
-  active: MuscleSlug | null;
-  onHover: (slug: MuscleSlug | null) => void;
-}) {
-  return (
-    <figure className="m-0 min-w-0 flex-1">
-      <svg
-        // Each view is a window onto one shared canvas — the back figure sits
-        // to the right of the front one, so its origin is not zero.
-        viewBox={`${BODY_VIEW_BOX[view].x} ${BODY_VIEW_BOX[view].y} ${BODY_VIEW_BOX[view].width} ${BODY_VIEW_BOX[view].height}`}
-        className="h-auto w-full"
-        role="img"
-        aria-label={`${view === "front" ? "Front" : "Back"} view`}
-      >
-        {/* The silhouette first, so shaded muscles sit on top of it. */}
-        {SILHOUETTE_PATHS[view].map((d, index) => (
-          <path key={`s-${index}`} d={d} fill="var(--surface-3)" />
-        ))}
-
-        {Object.entries(BODY_PATHS[view]).map(([slug, paths]) =>
-          paths.map((d, index) => {
-            const level = levels[slug] ?? 0;
-            return (
-              <path
-                key={`${slug}-${index}`}
-                d={d}
-                onMouseEnter={() => onHover(slug as MuscleSlug)}
-                onMouseLeave={() => onHover(null)}
-                fill={level > 0 ? "var(--f-body)" : "var(--surface-3)"}
-                fillOpacity={level > 0 ? FILL_OPACITY[level] : 1}
-                stroke={active === slug ? "var(--accent)" : "var(--bg)"}
-                strokeWidth={active === slug ? 6 : 2}
-              >
-                <title>{MUSCLE_NAME[slug as MuscleSlug]}</title>
-              </path>
-            );
-          }),
-        )}
-      </svg>
-      <figcaption className="mt-1 text-center text-[11px] text-text-muted">
-        {view === "front" ? "Front" : "Back"}
-      </figcaption>
-    </figure>
-  );
 }

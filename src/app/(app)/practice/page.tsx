@@ -37,7 +37,7 @@ export default async function PracticePage() {
                     <p><strong>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{r.title}</a> : r.title}</strong> <span className="text-xs text-text-muted">{[r.difficulty, r.topic, r.platform].filter(Boolean).join(" · ")}</span></p>
                     {r.note ? <p className="mt-1 whitespace-pre-wrap text-text-secondary">{r.note}</p> : null}
                   </div>
-                  <DeleteProblem id={r.id} title={r.title} />
+                  <DeleteProblem id={r.id} title={r.title} note={r.note} />
                 </li>
               ))}
             </ul></Card>

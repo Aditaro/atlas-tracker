@@ -45,7 +45,7 @@ test("habits: add one, tick it, see the streak, untick it", async ({ page }) => 
   await expect(health).toHaveAttribute("aria-valuenow", "100");
   await row.click();
   await expect(health).toHaveAttribute("aria-valuenow", "0");
-  await expect(page.getByText("Checkmate")).toBeVisible();
+  await expect(page.getByText("Checkmate", { exact: true })).toBeVisible(); // exact: one of the quotes starts with it
   await expect(row).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("All done today")).toBeVisible();
   await page.reload();
@@ -56,6 +56,38 @@ test("habits: add one, tick it, see the streak, untick it", async ({ page }) => 
   await expect(row).toHaveAttribute("aria-pressed", "false");
   await row.click();
   await expect(row).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: /^Checkmate, The \w+ falls/ }).click();
+  await expect(page.getByRole("heading", { name: "Levels" })).toBeVisible();
+});
+
+test("a habit's own page: only the days it has had, edit, archive, restore and delete from the top", async ({ page }) => {
+  await page.goto("/habits");
+  await page.getByRole("link", { name: "New", exact: true }).click();
+  await page.getByLabel("Name").fill("Water the ferns");
+  await page.getByRole("button", { name: "Create habit" }).click();
+  await page.getByRole("link", { name: /^Water the ferns/ }).click();
+  await expect(page.getByRole("heading", { name: "Started today" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show the whole year" })).toHaveCount(0);
+  await page.getByLabel(/^Today's amount/).fill("1");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Done on 1 of 1 day" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit Water the ferns" }).click();
+  await page.getByLabel("Name").fill("Water the plants");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: "Water the plants" })).toBeVisible();
+  const own = page.url();
+  await page.getByRole("button", { name: "Archive Water the plants" }).click();
+  await page.waitForURL("**/habits");
+  await expect(page.getByRole("link", { name: /^Water the plants/ })).toHaveCount(0);
+  await page.goto(own);
+  await page.getByRole("button", { name: "Restore Water the plants" }).click();
+  await page.waitForURL("**/habits");
+  await page.getByRole("link", { name: /^Water the plants/ }).click();
+  await page.getByRole("button", { name: "Delete Water the plants" }).click();
+  await page.getByRole("alertdialog", { name: "Delete “Water the plants” and every day you logged?" }).getByRole("button", { name: "Delete" }).click();
+  await page.waitForURL("**/habits");
+  await expect(page.getByRole("link", { name: /^Water the plants/ })).toHaveCount(0);
 });
 
 test("the setup guide ticks itself and can be sent away", async ({ page }) => {
@@ -266,7 +298,44 @@ test("workout: write it, keep it as a routine, bring it back with a tap", async 
   await expect(page.getByText("Felt strong")).toBeVisible();
   await page.goto("/fitness/new");
   await page.getByRole("button", { name: "Push day" }).click();
-  await expect(page.getByLabel("What did you do?")).toHaveValue(/Bench press 3x8/);
+  await expect(page.getByRole("combobox", { name: "Exercise 1" })).toHaveValue("Bench press");
+  await expect(page.getByLabel(/^Weight in kg, set \d of Bench press/)).toHaveCount(3);
+  await expect(page.getByLabel("How did it go?")).toHaveValue("Felt strong");
+});
+
+test("workout: every set can have its own weight and reps", async ({ page }) => {
+  await page.goto("/fitness/new");
+  await page.getByRole("button", { name: "Add an exercise" }).click();
+  await page.getByRole("combobox", { name: "Exercise 1" }).fill("Squat");
+  await page.getByLabel("Weight in kg, set 1 of Squat").fill("60");
+  await page.getByLabel("Reps, set 1 of Squat").fill("8");
+  const add = page.getByRole("button", { name: "Add a set of Squat" });
+  await add.click(); // the same again
+  await add.click();
+  await add.click();
+  await page.getByLabel("Weight in kg, set 3 of Squat").fill("62.5");
+  await page.getByLabel("Reps, set 3 of Squat").fill("6");
+  await page.getByRole("button", { name: "Remove set 4 of Squat" }).click();
+  // Written by hand works too, and can be turned into rows.
+  await page.getByLabel("How did it go?").fill("Easy day\nDips 10, 8");
+  await page.getByRole("button", { name: "Show the sets you wrote as rows" }).click();
+  await expect(page.getByLabel("Reps, set 2 of Dips")).toHaveValue("8");
+  await expect(page.getByLabel("How did it go?")).toHaveValue("Easy day");
+  await page.getByLabel("Name").fill("Own sets");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await page.waitForURL("**/fitness");
+  const row = page.getByRole("link", { name: /^Own sets/ });
+  await expect(row).toContainText("1,335 kg"); // 2x8x60 and 6x62.5
+  await row.click();
+  await expect(page.getByText("Squat 2x8 60kg, 1x6 62.5kg")).toBeVisible();
+  await expect(page.getByText("total volume")).toBeVisible();
+  const text = await page.getByText("Squat 2x8 60kg").textContent();
+  // Opening it and saving changes nothing.
+  await page.getByRole("link", { name: "Edit Own sets" }).click();
+  await expect(page.getByLabel("Weight in kg, set 3 of Squat")).toHaveValue("62.5");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("total volume")).toBeVisible();
+  expect(await page.getByText("Squat 2x8 60kg").textContent()).toBe(text);
 });
 
 test("routines: exercises are suggested as you type, and what they work is shown", async ({ page }) => {
@@ -287,40 +356,77 @@ test("routines: exercises are suggested as you type, and what they work is shown
   await expect(page.getByText(/^Works Chest/)).toBeVisible();
 });
 
-test("routines: change the sets and reps, do it, remove it", async ({ page }) => {
+test("routines: change the sets and reps, even for one set, do it, remove it", async ({ page }) => {
   await page.goto("/fitness");
   await page.getByRole("link", { name: "Edit Push day" }).click();
-  const sets = page.getByRole("group", { name: "Sets for Bench press" }), reps = page.getByRole("group", { name: "Reps for Bench press" });
-  await expect(sets.getByLabel("Sets", { exact: true })).toHaveValue("3");
-  await sets.getByRole("button", { name: "More sets" }).click();
-  await reps.getByRole("button", { name: "Fewer reps" }).click();
-  await reps.getByRole("button", { name: "Fewer reps" }).click();
+  const reps = page.getByLabel(/^Reps, set \d of Bench press/);
+  await expect(reps).toHaveCount(3);
+  await reps.first().fill("6");
+  await page.getByRole("button", { name: "Make every set of Bench press like set 1" }).click();
+  await page.getByRole("button", { name: "Add a set of Bench press" }).click();
+  await reps.last().fill("5");
   await page.getByRole("button", { name: "Add an exercise" }).click();
   await page.getByLabel("Exercise 3", { exact: true }).fill("Dips");
   await page.getByRole("button", { name: "Save routine" }).click();
   await page.waitForURL("**/fitness");
-  await expect(page.getByText("Bench press 4x6 60kg · Felt strong · Dips 3x8")).toBeVisible();
+  await expect(page.getByText("Bench press 3x6 60kg, 1x5 60kg · Felt strong · Dips 3x8")).toBeVisible();
   await page.getByRole("link", { name: "Do Push day" }).click();
-  await expect(page.getByLabel("What did you do?")).toHaveValue("Bench press 4x6 60kg\nFelt strong\nDips 3x8");
+  await expect(page.getByLabel(/^Reps, set \d of Bench press/)).toHaveCount(4);
+  await expect(page.getByLabel("Reps, set 4 of Bench press")).toHaveValue("5");
+  await expect(page.getByLabel("Reps, set 3 of Dips")).toHaveValue("8");
+  await expect(page.getByLabel("How did it go?")).toHaveValue("Felt strong");
   await page.goto("/fitness/routines/new");
   await page.getByLabel("Routine name").fill("Spare");
   await page.getByLabel("Exercise 1", { exact: true }).fill("Squat");
   await page.getByRole("button", { name: "Save routine" }).dblclick();
   await page.getByRole("link", { name: "Edit Spare" }).click();
   await page.getByRole("button", { name: "Remove routine" }).click();
-  await page.getByRole("alertdialog", { name: /Remove this routine/ }).getByRole("button", { name: "Remove routine" }).click();
+  await page.getByRole("alertdialog", { name: /Remove “Spare”/ }).getByRole("button", { name: "Remove routine" }).click();
   await page.waitForURL("**/fitness");
   await expect(page.getByRole("link", { name: "Edit Spare" })).toHaveCount(0);
+});
+
+test("workout: the body shows what it worked, and a finished one can be deleted", async ({ page }) => {
+  await page.goto("/fitness/new");
+  await page.getByLabel("What did you do?").fill("Bench press 3x8 60kg");
+  await page.getByLabel("Name").fill("Deleted later");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await page.waitForURL("**/fitness");
+  const week = page.getByRole("link", { name: /This week/ });
+  await expect(week.getByRole("img", { name: /chest [\d.]+ sets/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Track workout" })).toBeInViewport();
+  await week.click();
+  await expect(page.getByRole("heading", { name: "Muscle map" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Where the work went.*Chest/ })).toBeVisible();
+  await page.goto("/fitness");
+  await page.getByRole("link", { name: /^Deleted later/ }).click();
+  await expect(page.getByRole("img", { name: /^Chest 3 sets/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit Deleted later" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Deleted later" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Delete “Deleted later” from today?" });
+  await expect(ask.getByText("Bench press 3x8 60kg")).toBeVisible();
+  await ask.getByRole("button", { name: "Delete" }).click();
+  await page.waitForURL("**/fitness");
+  await expect(page.getByRole("link", { name: /^Deleted later/ })).toHaveCount(0);
 });
 
 test("workout: Hevy history comes in", async ({ page }) => {
   await page.goto("/fitness/import");
   const csv = `"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"\n"Leg day","12 Nov 2026, 18:00","12 Nov 2026, 19:00","","Squat (Barbell)","","","0","normal","80","5","","",""\n"Leg day","12 Nov 2026, 18:00","12 Nov 2026, 19:00","","Squat (Barbell)","","","1","normal","80","5","","",""\n`;
-  await page.locator('input[type="file"]').setInputFiles({ name: "hevy.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  // A phone lets you pick any file, and labels a .csv as almost anything.
+  await page.locator('input[type="file"]').setInputFiles({ name: "holiday.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0]) });
+  await expect(page.getByText("holiday.jpg isn't a workout export")).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({ name: "hevy.csv", mimeType: "application/vnd.ms-excel", buffer: Buffer.from(csv) });
+  await expect(page.getByText("looks like Hevy")).toBeVisible();
+  await expect(page.getByText("isn't a workout export")).toHaveCount(0);
   await page.locator("main").getByRole("button", { name: /import/i }).last().click();
   await expect(page.getByText(/imported|added/i).first()).toBeVisible();
   await page.goto("/fitness");
-  await expect(page.getByText("Leg day")).toBeVisible();
+  await page.getByRole("link", { name: /Leg day/ }).first().click();
+  await page.getByRole("link", { name: "Edit Leg day" }).click();
+  // Its sets are kept one by one, so an exercise typed here would never count.
+  await expect(page.getByText("The sets in this workout stay as they were logged.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add an exercise" })).toHaveCount(0);
 });
 
 test("tasks: add one for today and finish it", async ({ page }) => {
@@ -385,7 +491,7 @@ test("a project: start it, put tasks and goals in it, log it, finish it, and del
   await expect(page.getByText("Everything here is done.")).toBeVisible();
   await page.getByRole("button", { name: "Finish project" }).click();
   await expect(page.getByText(/^Finished /)).toBeVisible();
-  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page.getByRole("link", { name: "Edit Build a bookshelf", exact: true }).click();
   await page.getByLabel("Project", { exact: true }).fill("Oak bookshelf");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { name: "Oak bookshelf" })).toBeVisible();
@@ -395,7 +501,7 @@ test("a project: start it, put tasks and goals in it, log it, finish it, and del
   await page.goto("/projects");
   await page.getByText("1 finished").click();
   await page.getByRole("link", { name: /Oak bookshelf/ }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Oak bookshelf", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await page.waitForURL("**/projects");
   await expect(page.getByText("Oak bookshelf")).toHaveCount(0);
@@ -439,10 +545,13 @@ test("a goal kept in notes: write on it, be reminded, fill it in from the plus, 
   const remind = page.locator("details", { has: page.getByLabel("Remind me about Learn to dunk") });
   await page.getByLabel("Remind me about Learn to dunk").click();
   for (const d of ["Tue", "Thu", "Sat", "Sun"]) await remind.getByRole("button", { name: d }).click();
-  await remind.getByLabel("At").fill("17:30");
-  await remind.getByRole("button", { name: "Remind me" }).click();
-  await expect(remind.getByText("Reminds you at 17:30")).toBeVisible();
-  await expect(remind.getByText("Mon, Wed, Fri. Quiet once you've written a note")).toBeVisible();
+  // Picking the time is what sets it: there is no button.
+  await remind.getByLabel("Pick a time and it's set").fill("17:30");
+  await expect(remind.getByText("Mon, Wed, Fri at 5:30 PM").first()).toBeVisible();
+  await expect(remind.getByText("Quiet once you've written a note")).toBeVisible();
+  await remind.getByLabel("Pick a time and it's set").blur();
+  await expect(remind.getByRole("button", { name: "Add another time" })).toBeVisible();
+  await expect(remind.getByRole("switch")).toHaveCount(1);
   await page.goto("/");
   await expect(card(page, "Goals").getByText("Last note today")).toBeVisible();
   await page.getByRole("button", { name: "Fill in today" }).click();
@@ -496,6 +605,20 @@ test("media: search, add, and tap +1 fast without losing count", async ({ page }
   await expect(page.getByRole("heading", { name: /^Anime/ })).toBeVisible();
 });
 
+test("media: add one yourself, choosing what it is before or after the title", async ({ page }) => {
+  await page.goto("/media/new");
+  const add = page.getByRole("button", { name: "Add to your list" }), book = page.getByRole("button", { name: "book", exact: true });
+  await expect(add).toBeDisabled();
+  await expect(page.getByText("Type a title and pick what it is.")).toBeVisible();
+  await book.click();
+  await expect(book).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Type a title to add it.")).toBeVisible();
+  await page.getByLabel("Title").fill("Paper Lanterns");
+  await add.click();
+  await page.waitForURL("**/media?status=planned");
+  await expect(page.getByRole("link", { name: /Paper Lanterns/ })).toHaveCount(1);
+});
+
 test("media: import only the AniList titles you choose", async ({ page }) => {
   await page.goto("/media/import");
   await page.getByLabel("AniList username").fill("asha");
@@ -526,6 +649,8 @@ test("daily photo on a computer: Take photo opens the camera itself", async ({ b
 test("daily photo: choose, look, retake, save, replace", async ({ page }) => {
   await page.goto("/photos");
   const choose = page.getByLabel("Choose photo");
+  await choose.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+  await expect(page.getByText("Couldn't read that image. Try another one.")).toBeVisible();
   await choose.setInputFiles({ name: "a.png", mimeType: "image/png", buffer: photo });
   await expect(page.getByAltText("The photo you just took")).toBeVisible();
   await page.getByRole("button", { name: "Retake" }).click();
@@ -535,6 +660,10 @@ test("daily photo: choose, look, retake, save, replace", async ({ page }) => {
   await page.getByLabel("Caption").fill("Desk");
   await page.getByRole("button", { name: "Save photo" }).click();
   await expect(page.getByText("Today's photo is in.")).toBeVisible();
+  // In the grid at once from memory, and still only once when the server's list has it.
+  await expect(page.getByAltText("Desk")).toHaveAttribute("src", /^blob:/);
+  await expect(page.getByRole("button", { name: `Delete photo from ${today()}` })).toBeVisible();
+  await expect(page.getByAltText("Desk")).toHaveCount(1);
   await page.getByAltText("Desk").click();
   const viewer = page.getByRole("dialog", { name: "Photos" });
   await expect(viewer.getByText("Desk")).toBeVisible();
@@ -553,6 +682,11 @@ test("daily photo: choose, look, retake, save, replace", async ({ page }) => {
   await expect(viewer.getByText("Older")).not.toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete photo from 2026-01-02" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Delete the photo from 2 Jan 2026?");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByAltText("Older")).toHaveCount(0);
+  await expect(page.getByAltText("Desk")).toBeVisible();
 });
 
 test("voice: record, save once, turn into an idea", async ({ page }) => {
@@ -565,8 +699,8 @@ test("voice: record, save once, turn into an idea", async ({ page }) => {
   await expect(page.getByText("Song idea")).toHaveCount(1);
   await page.getByRole("button", { name: "Make it an idea" }).click();
   await expect(page.getByText("Now an idea")).toBeVisible();
-  await page.goto("/ideas");
-  await expect(page.getByText("Song idea")).toBeVisible();
+  await page.goto("/ideas?status=raw");
+  await expect(page.getByRole("heading", { name: "Song idea" })).toBeVisible();
 });
 
 test("notes: write, link, tag, search", async ({ page }) => {
@@ -582,6 +716,119 @@ test("notes: write, link, tag, search", async ({ page }) => {
   await page.getByLabel("Search notes").fill("packing");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByText("Trip plan")).toBeVisible();
+});
+
+test("ideas: capture into a folder, open it, edit, move, delete by name", async ({ page }) => {
+  const folder = (name: string) => page.getByRole("list", { name: "Folders" }).getByRole("link", { name: new RegExp(`^${name} \\d+$`) });
+  const count = async (name: string) => Number((await folder(name).textContent())!.match(/(\d+)$/)![1]);
+  await page.goto("/ideas");
+  await expect(page.getByRole("radio", { name: "Raw" })).toBeChecked();
+  const [exploring, shelved] = [await count("Exploring"), await count("Shelved")];
+  await page.getByLabel("Idea", { exact: true }).fill("Glass chess set");
+  await page.getByLabel("Details (optional)").fill("Clear and smoked pieces");
+  await page.getByRole("radio", { name: "Exploring" }).click();
+  await page.getByRole("button", { name: "Capture" }).dblclick();
+  await expect(folder("Exploring")).toHaveAccessibleName(`Exploring ${exploring + 1}`);
+  await expect(page.getByLabel("Idea", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("radio", { name: "Raw" })).toBeChecked();
+
+  await folder("Exploring").click();
+  await page.waitForURL("**/ideas?status=exploring");
+  await expect(page.getByRole("heading", { name: "Glass chess set" })).toHaveCount(1);
+  await expect(page.getByText(/^Added \d+ \w+, \d+:\d\d [AP]M$/).first()).toBeVisible();
+  const edit = page.getByRole("dialog", { name: "Edit Glass chess set" });
+  await page.getByRole("button", { name: "Edit Glass chess set" }).click();
+  await page.keyboard.press("Escape");
+  await expect(edit).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit Glass chess set" }).click();
+  await edit.getByLabel("Idea", { exact: true }).fill("Resin chess set");
+  await edit.getByRole("radio", { name: "Shelved" }).click();
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Moved to Shelved")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /chess set/ })).toHaveCount(0);
+
+  await page.goBack();
+  await expect(folder("Exploring")).toHaveAccessibleName(`Exploring ${exploring}`);
+  await expect(folder("Shelved")).toHaveAccessibleName(`Shelved ${shelved + 1}`);
+  await folder("Shelved").click();
+  await expect(page.getByText(/^Edited \d+ \w+, \d+:\d\d [AP]M$/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Delete Resin chess set" }).click();
+  const ask = page.getByRole("alertdialog");
+  await expect(ask.getByText("Delete “Resin chess set”?")).toBeVisible();
+  await expect(ask.getByText("Clear and smoked pieces")).toBeVisible();
+  await ask.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { name: "Resin chess set" })).toHaveCount(0);
+});
+
+test("lists: start one, keep a name and a link with a photo, edit, search, delete", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.goto("/notes");
+  await page.getByRole("link", { name: "Lists", exact: true }).click();
+  await page.getByLabel("New list").fill("Watches");
+  await page.getByRole("button", { name: "Create list" }).dblclick();
+  await expect(page.getByRole("heading", { name: "Watches", exact: true })).toBeVisible();
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+
+  const box = page.getByLabel("Paste a link or type a name"), add = page.getByRole("button", { name: "Add", exact: true });
+  await box.fill("Casio F-91W");
+  await page.getByText("Add a note or photo").click();
+  await page.getByLabel("Note (optional)").fill("Light, and never stops");
+  await page.getByLabel("Choose photo").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: photo });
+  await expect(page.getByAltText("The photo you chose")).toBeVisible();
+  await add.dblclick();
+  const casio = page.getByRole("listitem").filter({ hasText: "Casio F-91W" });
+  await expect(casio).toHaveCount(1);
+  await expect(casio.locator("img")).toBeVisible();
+  await expect(box).toHaveValue("");
+
+  // An address Atlas won't visit, so nothing leaves this computer: it is kept under the site's name.
+  await box.fill("http://127.0.0.1/seiko");
+  await add.click();
+  const link = page.getByRole("link", { name: /127\.0\.0\.1/ }).first();
+  await expect(link).toHaveAttribute("href", "http://127.0.0.1/seiko");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await page.getByRole("link", { name: "Edit 127.0.0.1" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Seiko 5");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("link", { name: /Seiko 5/ }).first()).toBeVisible();
+  await expect(page.getByLabel("Search this list")).toHaveCount(0);
+
+  const list = page.url();
+  for (let i = 1; i <= 11; i++) { await box.fill(`Watch number ${i}`); await add.click(); await expect(page.getByRole("link", { name: `Edit Watch number ${i}`, exact: true })).toBeVisible(); }
+  await page.getByLabel("Search this list").fill("never stops");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("Watch number 3")).toHaveCount(0);
+  await expect(casio).toBeVisible();
+  await page.getByRole("button", { name: "Delete Casio F-91W" }).click();
+  await expect(page.getByRole("alertdialog").getByText("Delete “Casio F-91W”?")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Nothing here matches that.")).toBeVisible();
+
+  await page.goto(list);
+  await page.getByRole("link", { name: "Rename Watches" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Good watches");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Good watches" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Good watches" }).click();
+  await expect(page.getByRole("alertdialog").getByText("Delete “Good watches”? 12 items will go with it.")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page.waitForURL("**/notes/lists");
+  await expect(page.getByText("Good watches")).toHaveCount(0);
+});
+
+test("a panel over the page closes with back or a tap outside, and the page stays", async ({ page }) => {
+  await page.goto("/fitness/plan");
+  const day = page.getByRole("button", { name: /Change\.$/ }).first(), panel = page.getByRole("dialog", { name: /^Plan / });
+  await day.click();
+  await expect(panel).toBeVisible();
+  // What the Android app does for its back button.
+  await page.evaluate(() => [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].pop()?.close());
+  await expect(panel).toHaveCount(0);
+  await expect(day).toBeFocused();
+  await day.click();
+  await page.mouse.click(200, 20);
+  await expect(panel).toHaveCount(0);
+  expect(page.url()).toContain("/fitness/plan");
 });
 
 test("the small ones: idea, meditation, practice, measure, birthday", async ({ page }) => {
@@ -606,20 +853,36 @@ test("the small ones: idea, meditation, practice, measure, birthday", async ({ p
   await page.getByLabel("Value", { exact: true }).fill("70.5");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("70.5").first()).toBeVisible();
-  await page.getByRole("button", { name: `Delete ${today()}` }).click();
+  await page.getByRole("button", { name: `Delete Body weight reading from ${today()}` }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).toBeHidden();
-  await expect(page.getByRole("button", { name: `Delete ${today()}` })).toBeFocused();
+  await expect(page.getByRole("button", { name: `Delete Body weight reading from ${today()}` })).toBeFocused();
   await expect(page.getByText("70.5").first()).toBeVisible();
-  await page.getByRole("button", { name: "Delete Body weight" }).click();
+  await page.getByRole("button", { name: "Delete Body weight", exact: true }).click();
   await page.getByRole("button", { name: "Delete this measure" }).click();
   await page.waitForURL("**/metrics");
   await expect(page.getByRole("link", { name: "Sleep" })).toBeVisible();
   await expect(page.getByText("Body weight")).toBeHidden();
   await page.goto("/calendar/special");
   await page.getByLabel("Name").fill("Ravi");
+  await page.getByLabel("Date").fill(`${Number(today().slice(0, 4)) + 1}-03-04`);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("That birthday is still to come. Check the year.")).toBeVisible();
+  await page.getByLabel("Date").fill("2024-02-29");
+  await page.getByLabel("I don't know the year").check();
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Ravi")).toBeVisible();
+  await expect(page.getByText(/turns \d/)).toHaveCount(0);
+  await page.getByRole("link", { name: "Edit Ravi" }).click();
+  await expect(page.getByLabel("Date")).toHaveValue(/-02-29$/);
+  await page.getByLabel("Date").fill("2000-02-29");
+  await page.getByLabel("I don't know the year").uncheck();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.waitForURL("**/calendar/special");
+  await expect(page.getByText(/turns \d/)).toBeVisible();
+  await page.getByRole("button", { name: "Delete Ravi" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Delete “Ravi”?");
+  await page.keyboard.press("Escape");
 });
 
 test("calendar: a day has its events, and everything planned for it", async ({ page }) => {
@@ -637,7 +900,7 @@ test("calendar: a day has its events, and everything planned for it", async ({ p
   await expect(page.getByText("Dinner with Meera")).toHaveCount(2); // here and in Coming up, never a third time
 });
 
-test("reminders: switch one on, change its time, add your own, pause it", async ({ page }) => {
+test("reminders: switch one on, change its time, add your own, change it, switch it off, delete it", async ({ page }) => {
   await page.goto("/settings/reminders");
   const money = page.getByRole("switch", { name: /Money due today/ });
   await money.click();
@@ -647,10 +910,63 @@ test("reminders: switch one on, change its time, add your own, pause it", async 
   await page.waitForTimeout(500); await page.reload();
   await expect(at).toHaveValue("07:15");
   await page.getByLabel("Which one?").selectOption({ label: "Stretch" });
-  await page.getByRole("button", { name: "Add reminder" }).click();
-  await expect(page.getByText("Quiet once you've done it")).toBeVisible();
-  await page.getByRole("button", { name: "Pause the reminder for Stretch" }).click();
-  await expect(page.getByText("Quiet once you've done it, paused")).toBeVisible();
+  const pick = page.getByLabel("Pick a time and it's set");
+  await pick.fill("18:45"); await pick.blur();
+  await expect(page.getByText("Every day at 6:45 PM")).toBeVisible();
+  await expect(page.getByText(/Next: (today|tomorrow)\. Quiet once you've done it/)).toBeVisible();
+  await expect(pick).toHaveValue("");
+  await page.getByRole("button", { name: "Change the reminder for Stretch" }).click();
+  const change = page.getByLabel("Time for Stretch");
+  await change.fill("06:15"); await change.blur();
+  await expect(page.getByText("Every day at 6:15 AM")).toBeVisible();
+  await page.getByRole("switch", { name: "Reminder for Stretch" }).click();
+  await expect(page.getByRole("switch", { name: "Reminder for Stretch" })).not.toBeChecked();
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Reminder for Stretch" })).not.toBeChecked();
+  // As the Android app would say it: the test is offered only when notifications can arrive.
+  await expect(page.getByRole("heading", { name: "Do they reach you?" })).toBeVisible();
+  await page.evaluate(() => { Object.assign(window, { __atlasNotify: "denied" }); dispatchEvent(new Event("atlas-notify")); });
+  await expect(page.getByText("Notifications are blocked")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send a test reminder" })).toHaveCount(0);
+  await page.evaluate(() => { Object.assign(window, { __atlasNotify: "granted" }); dispatchEvent(new Event("atlas-notify")); });
+  await expect(page.getByRole("button", { name: "Send a test reminder" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Delete the reminder for Stretch" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("switch", { name: "Reminder for Stretch" })).toHaveCount(0);
+});
+
+test("updates: one button that says what it does, and a card on Home you can hide", async ({ page }) => {
+  // What the Android app would tell the page. In a plain browser none of this shows.
+  const tell = (more: object) => page.evaluate((u) => { Object.assign(window, { __atlasUpdate: u }); dispatchEvent(new Event("atlas-updates")); }, { auto: "off", version: "0.9.0", phase: "idle", note: "", percent: 0, allowed: true, ...more });
+  const found = { found: "0.9.1", size: 139_224_236 };
+  await page.goto("/settings");
+  await expect(page.getByText("Update by itself")).toBeHidden();
+  await tell({});
+  await expect(page.getByRole("button", { name: "Check for an update" })).toBeEnabled();
+  await expect(page.getByRole("switch", { name: "Update by itself" })).not.toBeChecked();
+  await tell({ ...found, allowed: false });
+  await expect(page.getByRole("button", { name: "Update to 0.9.1" })).toBeEnabled();
+  await expect(page.getByText("You have 0.9.0. The download is 139 MB.")).toBeVisible();
+  await expect(page.getByText(/the update goes on by itself/)).toBeVisible();
+  await tell({ ...found, phase: "downloading", percent: 43 });
+  await expect(page.getByRole("button", { name: "Downloading 43%" })).toBeDisabled();
+  await expect(page.getByRole("progressbar", { name: "Download" })).toHaveAttribute("aria-valuenow", "43");
+
+  await page.goto("/");
+  const ready = page.getByRole("region", { name: "Update", exact: true });
+  await tell(found);
+  await expect(ready).toBeHidden(); // only with automatic updates on
+  await tell({ ...found, auto: "on" });
+  await expect(ready.getByText("Atlas 0.9.1 is ready")).toBeVisible();
+  await expect(ready.getByRole("button", { name: "Update", exact: true })).toBeEnabled();
+  await ready.getByRole("button", { name: "Hide the update to 0.9.1" }).click();
+  await expect(ready).toBeHidden();
+  await page.reload();
+  await tell({ ...found, auto: "on" });
+  await expect(ready).toBeHidden();
+  await tell({ ...found, auto: "on", found: "0.9.2" });
+  await expect(ready.getByText("Atlas 0.9.2 is ready")).toBeVisible();
 });
 
 test("10,000 steps: 8,000 shows as part done, and a rest day keeps the streak", async ({ page }) => {
@@ -752,7 +1068,7 @@ test("food: goals from copied totals, and a recipe kept, cooked from and deleted
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Hit", { exact: true })).toBeVisible();
   await expect(page.getByText(/All goals hit/)).toHaveCount(1);
-  await page.getByRole("link", { name: "Food", exact: true }).first().click();
+  await page.getByRole("link", { name: "Back to Food" }).click();
   await page.waitForURL("**/food");
   await page.getByRole("link", { name: "Add a recipe" }).first().click();
   await page.getByLabel("Name").fill("Dal");
@@ -763,7 +1079,7 @@ test("food: goals from copied totals, and a recipe kept, cooked from and deleted
   await page.getByLabel("Salt").check();
   await expect(page.getByRole("listitem").filter({ hasText: "Temper" })).toBeVisible();
   await page.getByRole("button", { name: "Delete Dal" }).click();
-  await page.getByRole("alertdialog", { name: "Delete this recipe?" }).getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("alertdialog", { name: "Delete “Dal”? Its ingredients and steps go too." }).getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("heading", { name: "Dal", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Delete Dal" }).click();
   await page.goBack(); // the question goes with the page it was about

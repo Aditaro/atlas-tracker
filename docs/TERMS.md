@@ -1,6 +1,6 @@
 # Terms of use
 
-Last updated 24 December 2026. These are the terms (the end user licence agreement, or EULA) between you and Aditaro,
+Last updated 28 December 2026. These are the terms (the end user licence agreement, or EULA) between you and Aditaro,
 the person in India who makes Atlas, for the Atlas app published at
 [github.com/Aditaro/atlas-tracker](https://github.com/Aditaro/atlas-tracker). By using the app you agree to them. If you
 don't agree, uninstall it.
@@ -18,7 +18,8 @@ don't agree, uninstall it.
    keep. If you host Atlas for others, you are responsible for their data.
 5. **You must be 18 or older,** or have a parent or guardian who agrees to these terms for you.
 6. **Other services have their own terms.** If you bring in a file from another app, or switch on a service such as
-   AniList in your own copy, that service's terms apply to you. Atlas is not affiliated with or endorsed by any of them.
+   AniList in your own copy, that service's terms apply to you. The same goes for a website whose link you add to a list:
+   its title and picture belong to whoever made them, and Atlas keeps a copy only for your own use. Atlas is not affiliated with or endorsed by any of them.
 7. **It comes as it is.** Atlas is an early, free project with no warranty of any kind. It may have faults, change or
    stop being updated.
 8. **Liability.** As far as the law allows, we are not liable for any loss from using Atlas or not being able to use it,

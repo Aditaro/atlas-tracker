@@ -5,6 +5,7 @@ import { Pencil, Plus, Search } from "lucide-react";
 import { useFoodList } from "@/components/food/use-food-list";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
+import { Sheet } from "@/components/ui/sheet";
 import { NUTRIENT_SHORT, scaleFood } from "@/lib/nutrition/macros";
 import { describeFood, describeServing } from "@/lib/nutrition/shared";
 import type { FoodRow } from "@/lib/queries/nutrition";
@@ -110,8 +111,8 @@ export function FoodList({
       )}
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-card border border-border bg-surface p-4">
+        <Sheet label={`Log ${open.name}`} onClose={close} className="mb-4">
+          <div className="p-4">
             <p className="text-sm font-medium">{describeFood(open)}</p>
             <p data-numeric className="mt-0.5 text-xs text-text-muted">
               {Math.round(open.kcal)} kcal {describeServing(open)}
@@ -157,7 +158,7 @@ export function FoodList({
               </Button>
             </div>
           </div>
-        </div>
+        </Sheet>
       ) : null}
     </div>
   );

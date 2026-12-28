@@ -9,6 +9,7 @@ import {
   musclesOf,
   SECONDARY_WEIGHT,
   untrainedMuscles,
+  workedText,
 } from "./muscles";
 
 /**
@@ -224,5 +225,12 @@ describe("levelsOf", () => {
     expect(cooked.chest).toBe(4);
     // Same relative shape, very different absolute reading.
     expect(levelsOf({ chest: 0.1 }).chest).toBe(4);
+  });
+});
+
+describe("workedText", () => {
+  it("names each muscle and its sets, most first", () => {
+    expect(workedText({ triceps: 6, chest: 9, "upper-back": 0.4, biceps: 1 })).toBe("Chest 9 sets, triceps 6 sets, biceps 1 set, upper back 0.4 sets");
+    expect(workedText({})).toBe("No muscles worked yet");
   });
 });

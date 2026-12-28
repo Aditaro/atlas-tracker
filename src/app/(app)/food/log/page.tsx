@@ -34,10 +34,7 @@ export default async function TrackFoodPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="food" title="Track food" back={{ href: "/food", label: "Food" }} />
-        <Link href="/food/targets" className={`${buttonVariants({ size: "sm" })} mt-3`}><Target className="size-4" aria-hidden />Goals</Link>
-      </div>
+      <ModuleHeader module="food" title="Track food" back={{ href: "/food", label: "Food" }} actions={<Link href="/food/targets" className={buttonVariants({ size: "sm" })}><Target className="size-4" aria-hidden />Goals</Link>} />
 
       <div className="mt-3">
         <MacroForm

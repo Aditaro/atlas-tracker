@@ -23,7 +23,7 @@ export function NoteLog({ url, notes }: { url: string; notes: { id: string; labe
   const row = (n: (typeof notes)[number]) => (
     <li key={n.id} className="flex items-start justify-between gap-2 py-2">
       <span className="min-w-0 pt-1 text-sm"><span className="block text-xs text-text-muted">{n.label}</span><span className="break-words whitespace-pre-wrap">{n.body}</span></span>
-      <ActButton url={`${url}/${n.id}`} method="DELETE" ask="Delete this note?" aria-label={`Delete the note from ${n.label}`}>Delete</ActButton>
+      <ActButton icon="delete" url={`${url}/${n.id}`} method="DELETE" ask={`Delete the note from ${n.label}?`} preview={n.body} aria-label={`Delete the note from ${n.label}`}>Delete</ActButton>
     </li>
   );
   if (!notes.length) return null;

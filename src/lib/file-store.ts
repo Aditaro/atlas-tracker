@@ -19,7 +19,12 @@ export async function storeUpload(tx: Tx, userId: string, upload: unknown, want:
   const data = Buffer.from(await upload.arrayBuffer());
   const kind = sniffFile(data);
   if (!kind || kind.kind !== want) return { error: want === "photo" ? "That isn't a JPEG, PNG or WebP image" : "That isn't a supported audio file", status: 415 };
-  const [row] = await tx.insert(files).values({ userId, kind: kind.kind, mime: kind.mime, sizeBytes: data.length }).returning({ id: files.id });
+  return { id: await storeBytes(tx, userId, data, kind) };
+}
+
+/** Store bytes whose type `sniffFile` has already worked out. */
+export async function storeBytes(tx: Tx, userId: string, data: Buffer, { kind, mime }: NonNullable<ReturnType<typeof sniffFile>>): Promise<string> {
+  const [row] = await tx.insert(files).values({ userId, kind, mime, sizeBytes: data.length }).returning({ id: files.id });
   await tx.insert(fileBlobs).values({ fileId: row.id, data });
-  return { id: row.id };
+  return row.id;
 }

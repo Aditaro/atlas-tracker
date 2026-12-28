@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  editedLabel,
   hobbyInputSchema,
   hobbySessionSchema,
   IDEA_STATUSES,
@@ -9,6 +10,21 @@ import {
 } from "./mind-shared";
 
 const id = "00000000-0000-4000-8000-000000000001";
+
+describe("editedLabel", () => {
+  const at = new Date("2026-12-26T18:15:00Z");
+  const say = (created: Date, updated: Date, zone: string, today = "2026-12-28") => editedLabel(created, updated, zone, today).replace(/\s/g, " ");
+
+  it("uses the day and the clock of the person's own time zone", () => {
+    expect(say(new Date(0), at, "Asia/Kolkata")).toBe("Edited 26 Dec, 11:45 PM");
+    expect(say(new Date(0), at, "Asia/Tokyo")).toBe("Edited 27 Dec, 3:15 AM");
+  });
+
+  it("says added until something changes, and the year once it is another one", () => {
+    expect(say(at, at, "Asia/Kolkata")).toBe("Added 26 Dec, 11:45 PM");
+    expect(say(new Date(0), at, "Asia/Kolkata", "2027-01-02")).toBe("Edited 26 Dec 2026, 11:45 PM");
+  });
+});
 
 describe("ideaInputSchema", () => {
   it("applies body and status defaults and trims text", () => {

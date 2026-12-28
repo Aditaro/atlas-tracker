@@ -17,7 +17,7 @@ export function useRoutineForm(routine?: { id: string; name: string; text: strin
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    const notes = routineText(values.lines.map((l) => (l.sets === 0 ? { ...l, sets: 1 } : l)));
+    const notes = routineText(values.lines);
     setMissing(!notes);
     if (!notes) return;
     void act(routine ? `/api/fitness/routines/${id}` : "/api/fitness/routines", routine ? "PATCH" : "POST", { ...(routine ? {} : { id }), name: values.name, notes }, () => { clear(); router.push("/fitness"); });
@@ -28,7 +28,7 @@ export function useRoutineForm(routine?: { id: string; name: string; text: strin
     values, restored, discard, pending, save,
     error: missing ? "Add at least one exercise" : error,
     setName: (name: string) => setValues((v) => ({ ...v, name })),
-    edit: (at: number, patch: Partial<RoutineLine>) => setLines((lines) => lines.map((l, i) => (i === at ? { ...l, ...patch } : l))),
+    edit: (at: number, line: RoutineLine) => setLines((lines) => lines.map((l, i) => (i === at ? line : l))),
     add: () => setLines((all) => [...all, NEW_LINE]),
     remove: (at: number) => setLines((all) => all.filter((_, n) => n !== at)),
     moveUp: (at: number) => setLines((all) => all.map((x, n) => (n === at - 1 ? all[at] : n === at ? all[at - 1] : x))),

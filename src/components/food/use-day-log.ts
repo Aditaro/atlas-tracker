@@ -2,18 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getJson, writeJson } from "@/lib/api-client";
 import { newId } from "@/lib/ids";
 import type { FoodDay, FoodRow } from "@/lib/queries/nutrition";
 
 /**
- * One day's food, logging something again and taking an entry off.
+ * One day's food, and logging something again.
  *
  * Same contract as useHabitsCard: the server render seeds the cache so the first
- * paint has no spinner, and every write returns the recomputed day — totals
- * are never guessed on the client, because a number that corrects itself a
- * moment later is worse than one that arrives a moment late.
+ * paint has no spinner, and every write returns or refreshes the recomputed
+ * day — totals are never guessed on the client, because a number that corrects
+ * itself a moment later is worse than one that arrives a moment late.
  */
 export function useDayLog(initial: FoodDay, date: string) {
   const queryClient = useQueryClient();
@@ -26,6 +26,10 @@ export function useDayLog(initial: FoodDay, date: string) {
     queryFn: () => getJson<FoodDay>(`/api/food/day?date=${date}`),
     initialData: initial,
   });
+  // ActButton refreshes the server copy after a delete, so the cache must follow it.
+  useEffect(() => {
+    queryClient.setQueryData(["food", "day", date], initial);
+  }, [date, initial, queryClient]);
 
   const log = useMutation({
     mutationFn: (vars: { food: FoodRow; amount: number }) =>
@@ -38,14 +42,5 @@ export function useDayLog(initial: FoodDay, date: string) {
     onError: (mutationError: Error) => setError(mutationError.message),
   });
 
-  const remove = useMutation({
-    mutationFn: (entryId: string) => writeJson<FoodDay>(`/api/food/entries/${entryId}`, "DELETE", undefined, "Could not remove that"),
-    onSuccess: (day) => {
-      queryClient.setQueryData(queryKey, day);
-      router.refresh();
-    },
-    onError: (mutationError: Error) => setError(mutationError.message),
-  });
-
-  return { day: data, log: log.mutate, logging: log.isPending, remove: remove.mutate, removing: remove.isPending, error };
+  return { day: data, log: log.mutate, logging: log.isPending, error };
 }

@@ -148,8 +148,8 @@ async function* lines(file) {
 }
 
 /**
- * Load a backup into an EMPTY database and prove the result is identical. Never call it on a
- * database that holds data: restore beside the live one, then swap.
+ * Load a backup into an EMPTY database (blank, or migrated with no one in it) and prove the result is
+ * identical. Never call it on a database that holds data: restore beside the live one, then swap.
  */
 export async function restoreBackup(query, file, dir) {
   const input = lines(file);
@@ -158,7 +158,12 @@ export async function restoreBackup(query, file, dir) {
   const known = journal(dir).length;
   if (header.migrations > known) throw new Error("This backup comes from a newer Atlas. Update this device first");
   const [{ n: existing }] = await query("select count(*)::int as n from pg_class c join pg_namespace s on s.oid = c.relnamespace where s.nspname = 'public' and c.relkind = 'r'");
-  if (existing > 0) throw new Error("The target database is not empty");
+  if (existing > 0) {
+    const [{ n: people }] = await query("select count(*)::int as n from users");
+    if (people > 0) throw new Error("The target database is not empty");
+    // Already in a newer shape than this backup: back to blank first.
+    if (await migrationCount(query) > header.migrations) for (const s of ["drop schema drizzle cascade", "drop schema public cascade", "create schema public"]) await query(s);
+  }
 
   // Rebuild the shape the backup was made in, load it, then upgrade.
   await migrateTo(query, dir, header.migrations);

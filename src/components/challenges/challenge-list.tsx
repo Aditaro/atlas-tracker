@@ -57,7 +57,7 @@ export function ChallengeCard({ challenge, today, compact = false, reminders = [
     </div> : null}
     {!compact && challenge.notes.length ? <details className="mt-3 border-t border-border"><summary className="min-h-11 cursor-pointer py-3 text-sm text-text-secondary">Your notes ({challenge.notes.length})</summary><ul className="space-y-3 pb-2">{challenge.notes.map((note, i) => <li key={i} className="text-sm"><span className="block text-xs text-text-muted">{shortDate(note.date, { relativeTo: today })}</span><span className="break-words whitespace-pre-wrap">{note.text}</span></li>)}</ul></details> : null}
     {!compact && challenge.attempt?.outcome === "in_progress" ? <div className="mt-3 border-t border-border pt-1"><RemindMe kind="challenge" targetId={challenge.id} name={challenge.name} reminders={reminders} /></div> : null}
-    {compact ? null : <div className="mt-3 flex border-t border-border pt-3"><ActButton url={`/api/challenges/${challenge.id}`} method="DELETE" ask="Delete this challenge and its whole history?" aria-label={`Delete ${challenge.name}`}>Delete</ActButton></div>}
+    {compact ? null : <div className="mt-3 flex border-t border-border pt-3"><ActButton url={`/api/challenges/${challenge.id}`} method="DELETE" ask={`Delete “${challenge.name}”? Its whole history goes too.`} aria-label={`Delete ${challenge.name}`}>Delete</ActButton></div>}
     {error && !canCheckIn ? <p role="alert" className="mt-3 text-sm text-critical">{error}</p> : null}
   </Card>;
 }

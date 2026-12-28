@@ -32,21 +32,21 @@ export default async function HabitsPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="habits" title="Habits" />
-        <Link
-          href="/habits/new"
-          className={buttonVariants({ variant: "primary", size: "sm" }) + " mt-3"}
-        >
-          <Plus className="size-4" />
-          New
-        </Link>
-      </div>
+      <ModuleHeader
+        module="habits"
+        title="Habits"
+        actions={
+          <Link href="/habits/new" className={buttonVariants({ variant: "primary", size: "sm" })}>
+            <Plus className="size-4" aria-hidden />
+            New
+          </Link>
+        }
+      />
 
       {active.length === 0 ? (
         <Card className="mt-4">
           <EmptyState
-            message="No habits yet. Pick one thing you want to do more often — you can always change it later."
+            message="No habits yet. Pick one thing you want to do more often. You can change it later."
             action={
               <Link
                 href="/habits/new"
@@ -74,6 +74,8 @@ export default async function HabitsPage() {
   );
 }
 
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
 function HabitCard({ habit }: { habit: HabitSummary }) {
   return (
     <li>
@@ -98,7 +100,7 @@ function HabitCard({ habit }: { habit: HabitSummary }) {
                   {habit.currentStreak}
                 </span>
                 <span className="block text-[10px] text-text-muted">
-                  {habit.streakUnit === "week" ? "weeks" : "days"}
+                  {habit.streakUnit}{habit.currentStreak === 1 ? "" : "s"}
                 </span>
               </span>
             ) : null}
@@ -110,14 +112,14 @@ function HabitCard({ habit }: { habit: HabitSummary }) {
           <p className="mt-3 text-xs text-text-secondary">
             {habit.breakStats?.daysSinceLastSlip == null
               ? "No slips yet"
-              : `${habit.breakStats.daysSinceLastSlip} days since last slip`}
-            {" · "}Best {habit.longestStreak} days
+              : `${days(habit.breakStats.daysSinceLastSlip)} since last slip`}
+            {" · "}Best {days(habit.longestStreak)}
             {habit.breakMode === "limit"
               ? ` · Today ${habit.breakStats?.todayCount ?? 0}/${habit.dailyCap}`
               : ""}
           </p>
         ) : (
-          <Heatmap days={habit.recent} className="mt-3" />
+          <Heatmap days={habit.recent.slice(-7)} className="mt-3" />
         )}
       </Link>
     </li>

@@ -1,3 +1,4 @@
+import { Bookmark } from "lucide-react";
 import { LENSES, MODULES } from "@/config/modules";
 import { LOCALE, addDays, addMonths, endOfMonth, endOfWeek, startOfMonth, startOfWeek, type DateString } from "./dates";
 
@@ -42,6 +43,7 @@ const DONE = {
   photos: ["Photos taken", MODULES.photos],
   voice: ["Voice notes", MODULES.voice],
   ideas: ["Ideas saved", MODULES.ideas],
+  kept: ["Added to your lists", { href: "/notes/lists", icon: Bookmark }],
 } as const;
 export type DoneCounts = Record<keyof typeof DONE, number>;
 

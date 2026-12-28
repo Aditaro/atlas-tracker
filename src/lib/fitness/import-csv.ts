@@ -12,6 +12,7 @@
  *   FitNotes 2 (iOS)    Date,Exercise,Category,Weight (kg),Weight (lbs),Reps,…
  *   Strong              Date,Workout Name,Duration,Exercise Name,Set Order,…
  *   Hevy                title,start_time,…,exercise_title,set_index,weight_kg,…
+ *                       (weight_lbs and distance_miles when the app is set to those)
  *
  * Anything else falls through to loose header matching, which covers the
  * spreadsheet round-trips people actually have on disk, as long as the file
@@ -54,7 +55,10 @@ export function parseCSV(text: string): string[][] {
     row = [];
   };
 
-  for (let i = 0; i < text.length; i++) {
+  // Skips a byte order mark: before a quote, it would make the quote part of the first field.
+  // Strong puts semicolons between columns in some countries, where the comma is in the numbers.
+  const top = text.slice(0, text.search(/\n|$/)), comma = top.split(";").length > top.split(",").length ? ";" : ",";
+  for (let i = text.startsWith("\uFEFF") ? 1 : 0; i < text.length; i++) {
     const char = text[i];
 
     if (quoted) {
@@ -74,7 +78,7 @@ export function parseCSV(text: string): string[][] {
     if (char === '"' && !started) {
       quoted = true;
       started = true;
-    } else if (char === ",") {
+    } else if (char === comma) {
       endField();
     } else if (char === "\r") {
       // Swallowed; the \n that follows ends the row.
@@ -97,7 +101,7 @@ export type Source = "hevy" | "strong" | "fitnotes" | "unknown";
 /** Which app wrote this, from the header alone. */
 export function detectSource(header: readonly string[]): Source {
   const keys = new Set(header.map(normalizeHeader));
-  if (keys.has("exercise_title") && keys.has("weight_kg")) return "hevy";
+  if (keys.has("exercise_title") && (keys.has("weight_kg") || keys.has("weight_lbs"))) return "hevy";
   if (keys.has("workout name") && keys.has("set order")) return "strong";
   if (keys.has("exercise") && keys.has("category")) return "fitnotes";
   return "unknown";
@@ -119,10 +123,10 @@ const ALIASES = {
   setIndex: ["set order", "set_index", "set number", "set"],
   setType: ["set_type", "kind", "type"],
   weightKg: ["weight (kg)", "weight_kg", "weight"],
-  weightLb: ["weight (lbs)", "weight_lb", "weight (lb)"],
+  weightLb: ["weight (lbs)", "weight_lbs", "weight_lb", "weight (lb)"],
   weightUnit: ["weight unit", "weight_unit"],
   reps: ["reps", "repetitions", "rep"],
-  distance: ["distance (m)", "distance_km", "distance"],
+  distance: ["distance (m)", "distance_km", "distance_miles", "distance"],
   distanceUnit: ["distance unit", "distance_unit"],
   seconds: ["seconds", "duration_seconds", "time", "duration"],
   rpe: ["rpe"],
@@ -212,6 +216,12 @@ const num = (value: string | undefined): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
+/** Seconds, or a clock: FitNotes writes 0:30:00. */
+const seconds = (value: string | undefined): number | null => {
+  const clock = /^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/.exec(value?.trim() ?? "");
+  return clock ? Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]) : num(value);
+};
+
 /**
  * Which way round a `nn/nn/yyyy` file writes its dates.
  *
@@ -274,12 +284,12 @@ export function parseWhen(value: string, order: DateOrder = "dmy"): string | nul
   return month >= 0 ? checked(`${year}-${String(month + 1).padStart(2, "0")}-${day!.padStart(2, "0")}`) : null;
 }
 
-/** Hevy marks warm-ups; Strong and FitNotes mostly do not. */
+/** Hevy marks warm-ups in words. Strong puts W, D or F where the set's number would be. */
 function setKindOf(value: string | undefined): SetKind {
   const token = (value ?? "").trim().toLowerCase();
-  if (token === "warmup" || token === "warm up" || token === "warm-up") return "warmup";
-  if (token === "drop" || token === "dropset") return "drop";
-  if (token === "failure") return "failure";
+  if (token === "w" || token === "warmup" || token === "warm up" || token === "warm-up") return "warmup";
+  if (token === "d" || token === "drop" || token === "dropset") return "drop";
+  if (token === "f" || token === "failure") return "failure";
   return "normal";
 }
 
@@ -307,6 +317,10 @@ export type ParseResult = {
   skipped: { line: number; reason: string }[];
   /** Distinct exercise names in the file, in first-seen order. */
   exerciseNames: string[];
+  /** True when there is no date and exercise column, so nothing was read. */
+  unrecognised: boolean;
+  /** True when nothing in the file says kg or pounds, so its weights were read as kg. */
+  guessedKg?: boolean;
 };
 
 /**
@@ -320,11 +334,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
   const rows = parseCSV(text);
   const skipped: { line: number; reason: string }[] = [];
 
-  if (rows.length < 2) {
-    return { source: "unknown", sets: [], skipped, exerciseNames: [] };
-  }
-
-  const header = rows[0];
+  const header = rows[0] ?? [];
   const source = detectSource(header);
   const map = columnMap(header);
 
@@ -339,6 +349,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
         },
       ],
       exerciseNames: [],
+      unrecognised: true,
     };
   }
 
@@ -368,7 +379,11 @@ export function parseWorkoutCSV(text: string): ParseResult {
       continue;
     }
 
-    const exerciseName = (at(row, "exercise") ?? "").trim();
+    // Cut to what the server takes: one long name must not refuse the whole file.
+    // Strong gives each rest its own row. It isn't a set.
+    if (/^rest timer$/i.test((at(row, "setIndex") ?? "").trim())) continue;
+
+    const exerciseName = (at(row, "exercise") ?? "").trim().slice(0, 200);
     if (exerciseName === "") {
       skipped.push({ line, reason: "No exercise name" });
       continue;
@@ -395,7 +410,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
       const header = map.distance !== undefined ? normalizeHeader(rows[0][map.distance]) : "";
       const unit = (at(row, "distanceUnit") ?? "").trim().toLowerCase();
       const inKm = header.includes("_km") || header.includes("(km)") || unit === "km" || unit === "kilometres";
-      const inMiles = unit === "miles" || unit === "mi";
+      const inMiles = header.includes("_mi") || header.includes("(mi") || unit === "miles" || unit === "mi";
       /*
        * Strong writes a bare `Distance` column in whatever unit the app is set
        * to, with nothing to say which. Reading it as metres turns a 5.2 km run
@@ -419,9 +434,9 @@ export function parseWorkoutCSV(text: string): ParseResult {
     }
 
     const reps = num(at(row, "reps"));
-    const durationS = num(at(row, "seconds"));
+    const durationS = seconds(at(row, "seconds"));
     const rpe = num(at(row, "rpe"));
-    const kind = setKindOf(at(row, "setType"));
+    const kind = setKindOf(at(row, "setType") ?? at(row, "setIndex"));
 
     // A row with nothing measured is a header repeat or a spacer, not a set.
     if (reps == null && weightKg == null && distanceM == null && durationS == null) {
@@ -438,11 +453,9 @@ export function parseWorkoutCSV(text: string): ParseResult {
      * in a weight column — is exactly how that happens, and this module's
      * contract is that a bad row is reported, not that the file is refused.
      */
+    const outside = (value: number | null, max: number) => value != null && (value < 0 || value > max);
     const outOfRange =
-      (weightKg != null && weightKg > 1000) ||
-      (reps != null && reps > 1000) ||
-      (durationS != null && durationS > 86_400) ||
-      (distanceM != null && distanceM > 1_000_000);
+      outside(weightKg, 1000) || outside(reps, 1000) || outside(durationS, 86_400) || outside(distanceM, 1_000_000) || outside(rpe, 10);
     if (outOfRange) {
       skipped.push({
         line,
@@ -451,7 +464,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
       continue;
     }
 
-    const workout = (at(row, "workout") ?? "").trim() || null;
+    const workout = (at(row, "workout") ?? "").trim().slice(0, 120) || null;
 
     const explicitIndex = num(at(row, "setIndex"));
     const key = `${date}|${workout ?? ""}|${exerciseName}`;
@@ -464,7 +477,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
       exerciseName,
       // Normalised to zero-based. Strong counts from 1, Hevy from 0, and
       // exports with no column at all get their position in the file.
-      setIndex: explicitIndex != null ? Math.max(0, explicitIndex - (source === "hevy" ? 0 : 1)) : next - 1,
+      setIndex: explicitIndex != null ? Math.min(500, Math.max(0, explicitIndex - (source === "hevy" ? 0 : 1))) : next - 1,
       kind,
       reps,
       weightKg,
@@ -479,7 +492,8 @@ export function parseWorkoutCSV(text: string): ParseResult {
     }
   }
 
-  return { source, sets, skipped, exerciseNames: names };
+  const guessedKg = map.weightKg !== undefined && map.weightUnit === undefined && !/kg/.test(normalizeHeader(header[map.weightKg])) && sets.some((s) => s.weightKg);
+  return { source, sets, skipped, exerciseNames: names, unrecognised: false, guessedKg };
 }
 
 /* ---------------------------------------------------------- grouping */

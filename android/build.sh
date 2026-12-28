@@ -14,6 +14,7 @@ unzip -p "$node_zip" bin/arm64-v8a/libnode.so > app/libs/arm64-v8a/libnode.so # 
 files="$(mktemp -d)"
 trap 'rm -rf "$files"' EXIT
 (cd .. && node android/server/build.mjs "$files")
+mv "$files/quotes.txt" app/src/main/assets/quotes.txt
 rm -f app/src/main/assets/atlas.zip
 (cd "$files" && zip -qr9 "$OLDPWD/app/src/main/assets/atlas.zip" .)
 rm -rf app/src/main/assets/opening # PERSONAL=1 adds your own pictures to the opening screen. Never share that copy.

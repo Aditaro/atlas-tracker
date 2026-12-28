@@ -78,7 +78,7 @@ export function useSessionLogger({ initial, workoutId }: { initial: WorkoutDetai
         effort: vars.row.effort,
         effortScale: vars.row.effort == null ? null : effortScale,
         completed: vars.row.completed,
-      }, "Could not save that set"),
+      }, "Could not save that set", false),
 
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey });
@@ -130,9 +130,22 @@ export function useSessionLogger({ initial, workoutId }: { initial: WorkoutDetai
     },
   });
 
+  /**
+   * One more set like the last. Read from the cache, not the screen: a weight typed a moment ago is there already.
+   * Tapping twice before the reply writes the same position, so it can't add two.
+   */
+  function addSet(entryId: string) {
+    const entry = queryClient.getQueryData<WorkoutDetail>(queryKey)?.entries.find((e) => e.id === entryId), last = entry?.sets.at(-1);
+    if (!entry) return;
+    writeSet.mutate({ entry, row: {
+      setIndex: (last?.setIndex ?? -1) + 1, label: "", isWarmup: false, completed: false, effort: null,
+      reps: last?.reps ?? null, weightKg: last?.weightKg ?? null, durationS: last?.durationS ?? null, distanceM: last?.distanceM ?? null,
+    } });
+  }
+
   const addExercise = useMutation({
     mutationFn: (exercise: ExerciseRow) =>
-      writeJson<WorkoutDetail>(`${base}/exercises`, "POST", { exerciseId: exercise.id, sets: 3 }, "Could not add that"),
+      writeJson<WorkoutDetail>(`${base}/exercises`, "POST", { exerciseId: exercise.id, sets: 3 }, "Could not add that", false),
     onSuccess: (payload) => {
       setError(null);
       setPicking(false);
@@ -143,13 +156,13 @@ export function useSessionLogger({ initial, workoutId }: { initial: WorkoutDetai
 
   const removeExercise = useMutation({
     mutationFn: (entryId: string) =>
-      writeJson<WorkoutDetail>(`${base}/exercises/${entryId}`, "DELETE", undefined, "Could not remove that"),
+      writeJson<WorkoutDetail>(`${base}/exercises/${entryId}`, "DELETE", undefined, "Could not remove that", "Removed"),
     onSuccess: (payload) => replaceWith(payload),
     onError: (mutationError: Error) => setError(mutationError.message),
   });
 
   const finish = useMutation({
-    mutationFn: () => writeJson<unknown>(base, "PATCH", { finish: true }, "Could not finish"),
+    mutationFn: () => writeJson<unknown>(base, "PATCH", { finish: true }, "Could not finish", "Workout finished"),
     onSuccess: () => {
       // The finished session is a server-rendered read view. Refreshing hands
       // it back rather than keeping a stale live copy on screen.
@@ -174,6 +187,7 @@ export function useSessionLogger({ initial, workoutId }: { initial: WorkoutDetai
     /** The entry being written, if one is. */
     writingEntryId: writeSet.isPending ? writeSet.variables.entry.id : null,
     writeSet: (entry: WorkoutEntryView, row: DraftRow) => writeSet.mutate({ entry, row }),
+    addSet,
     adding: addExercise.isPending,
     addExercise: (exercise: ExerciseRow) => addExercise.mutate(exercise),
     removeExercise: (entryId: string) => removeExercise.mutate(entryId),

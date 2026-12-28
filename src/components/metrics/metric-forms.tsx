@@ -49,7 +49,7 @@ export function NewSeriesForm({ existing }: { existing: string[] }) {
         <div className="pb-1"><BetterWhen value={direction} onChange={setDirection} /></div>
       </details>
       <FormError error={error} />
-      <Button type="submit" variant="primary" disabled={pending}>Add measure</Button>
+      <Button type="submit" variant="primary" disabled={pending}>{pending ? "Adding…" : "Add measure"}</Button>
     </form>
   );
 }
@@ -61,7 +61,7 @@ export function AddReading({ seriesId, today }: { seriesId: string; today: strin
     <form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
       <label className="text-sm">Date<input type="date" max={today} className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
       <label className="text-sm">Value<input inputMode="decimal" className={INPUT} value={value} onChange={(e) => setValue(e.target.value)} required /></label>
-      <Button type="submit" variant="primary" disabled={pending}>Add</Button>
+      <Button type="submit" variant="primary" disabled={pending}>{pending ? "Adding…" : "Add"}</Button>
       <FormError error={error} />
     </form>
   );
@@ -79,7 +79,7 @@ export function CsvImport({ seriesId }: { seriesId: string }) {
         csv.parse.unrecognised ? <p className="text-sm text-critical">No dated numbers found in {csv.name}.</p> : (
           <div className="space-y-2 text-sm">
             <p>{csv.parse.points.length} readings in {csv.name}{csv.parse.skipped.length ? `, ${csv.parse.skipped.length} lines skipped (${csv.parse.skipped.slice(0, 5).map((s) => s.line).join(", ")}${csv.parse.skipped.length > 5 ? "…" : ""})` : ""}.</p>
-            <Button type="button" variant="primary" size="sm" disabled={pending || csv.parse.points.length === 0} onClick={send}>Import</Button>
+            <Button type="button" variant="primary" size="sm" disabled={pending || csv.parse.points.length === 0} onClick={send}>{pending ? "Importing…" : "Import"}</Button>
           </div>
         )
       ) : null}
@@ -88,12 +88,12 @@ export function CsvImport({ seriesId }: { seriesId: string }) {
   );
 }
 
-export function DeleteReading({ seriesId, date }: { seriesId: string; date: string }) {
-  return <ActButton url={`/api/metrics/${seriesId}/points`} method="DELETE" body={{ date }} ask="Delete this reading?" aria-label={`Delete ${date}`}>Delete</ActButton>;
+export function DeleteReading({ seriesId, name, date }: { seriesId: string; name: string; date: string }) {
+  return <ActButton icon="delete" url={`/api/metrics/${seriesId}/points`} method="DELETE" body={{ date }} ask={`Delete “${name} on ${date}”?`} aria-label={`Delete ${name} reading from ${date}`}>Delete</ActButton>;
 }
 
-export function ArchiveSeries({ id, archived }: { id: string; archived: boolean }) {
-  return <ActButton url={`/api/metrics/${id}`} method="PATCH" body={{ archived: !archived }}>{archived ? "Restore" : "Archive"}</ActButton>;
+export function ArchiveSeries({ id, name, archived }: { id: string; name: string; archived: boolean }) {
+  return <ActButton icon={archived ? "restore" : "archive"} url={`/api/metrics/${id}`} method="PATCH" body={{ archived: !archived }} aria-label={`${archived ? "Restore" : "Archive"} ${name}`}>{archived ? "Restore" : "Archive"}</ActButton>;
 }
 
 export function EditMeasure({ id, name, unit, direction }: { id: string; name: string; unit: string | null; direction: Direction }) {
@@ -108,7 +108,7 @@ export function EditMeasure({ id, name, unit, direction }: { id: string; name: s
       </label>
       <BetterWhen value={form.direction} onChange={form.setDirection} />
       <FormError error={form.error} />
-      <Button type="submit" variant="primary" disabled={form.pending}>Save changes</Button>
+      <Button type="submit" variant="primary" disabled={form.pending}>{form.pending ? "Saving…" : "Save changes"}</Button>
     </form>
   );
 }

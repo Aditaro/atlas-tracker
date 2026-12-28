@@ -77,13 +77,13 @@ object Server {
         if (dir.exists()) return dir
         app.noBackupFilesDir.listFiles { f -> f.name.startsWith("code-") }?.forEach { it.deleteRecursively() }
         val temp = File(app.noBackupFilesDir, "code-partial").apply { deleteRecursively() }
-        ZipInputStream(app.assets.open("atlas.zip").buffered()).use { zip ->
+        ZipInputStream(app.assets.open("atlas.zip").buffered(1 shl 16)).use { zip ->
             generateSequence { zip.nextEntry }.forEach { entry ->
                 val file = File(temp, entry.name)
                 check(file.canonicalPath.startsWith(temp.canonicalPath)) { "Bad path in atlas.zip" }
                 if (entry.isDirectory) file.mkdirs() else {
                     file.parentFile!!.mkdirs()
-                    file.outputStream().use { zip.copyTo(it) }
+                    file.outputStream().use { zip.copyTo(it, 1 shl 16) }
                 }
             }
         }

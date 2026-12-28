@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 25 December 2026. This covers the Atlas app and code published at
+Last updated 28 December 2026. This covers the Atlas app and code published at
 [github.com/Aditaro/atlas-tracker](https://github.com/Aditaro/atlas-tracker) by Aditaro, one person in India.
 
 **In short:** what you write in Atlas stays on your own phone or computer. It is never sent to us. We have no
@@ -9,7 +9,7 @@ server, no accounts, no adverts and no tracking, so we can't see, sell, lose or 
 ## What Atlas keeps, and where
 
 Atlas keeps what you type, record or import: money, habits, goals, health and body measures, workouts, food,
-meditation, journal entries and moods, photos, voice notes, tasks and events. It can include other people, such as a
+meditation, journal entries and moods, photos, voice notes, lists, tasks and events. It can include other people, such as a
 friend's birthday, so add only what they would be fine with.
 
 - **On Android** it is in the app's private storage. Other apps can't read it. It is left out of Google's cloud
@@ -22,9 +22,14 @@ Atlas keeps your data until you delete it. Moving something to Storage only hide
 
 Nothing, unless you choose one of these:
 
-- **You switch on automatic updates** (Settings, Updates; off to begin with). About once a day the Android app asks GitHub
-  for the newest version and downloads it. GitHub sees your internet address, like any website, and nothing you wrote.
+- **You update the Android app** (Settings, Updates). Tapping "Check for an update" asks GitHub for the newest version, and
+  "Update" asks once more and downloads it. If you switch on "Update by itself" (off to begin with), Atlas does both
+  about once a day. Otherwise it never asks. GitHub sees your internet address, like any website, and nothing you wrote.
   [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement) then applies to that.
+- **You add a link to a list** (Notes, Lists). Atlas visits that page once, there and then, and keeps its title and a small
+  picture on your device. The site sees your internet address, the link you pasted and that Atlas asked, like any website
+  you open; the picture may come from another site the page names. Nothing else you wrote is sent, there are no cookies,
+  and Atlas doesn't go back later. To avoid it, type a name in place of the link.
 - **You save a backup or an export.** The file goes where you put it.
 - **You send feedback.** Your phone's share screen opens with the Atlas version, Android version and phone model
   filled in. You see it before you send it, and none of your entries are in it.
@@ -52,9 +57,9 @@ Atlas uses only what it needs to work, so there is no cookie banner. None of it 
 
 | Permission | Why |
 |---|---|
-| Internet | The app's screens talk to its own server inside your phone. Also for AniList and updates, if they are on |
-| Notifications, vibrate, start after a restart | Reminders you set |
-| Install apps, see the kind of connection | Updating Atlas itself over Wi-Fi, only if you switch updates on |
+| Internet | The app's screens talk to its own server inside your phone. Also for updates you ask for, links you add to a list, and AniList if it is on |
+| Notifications, vibrate, exact alarms, start after a restart | Reminders you set, at the minute you chose, and word that Atlas has updated itself |
+| Install apps, see the kind of connection | Updating Atlas itself, only when you tap Update or switch on "Update by itself" |
 | Microphone and audio settings | Voice notes, only while you record |
 
 Taking a photo opens your phone's own camera app. Atlas doesn't read your contacts, location, messages or other files.

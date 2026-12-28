@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useDayLog } from "@/components/food/use-day-log";
+import { ActButton } from "@/components/ui/act-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
-import { cn } from "@/lib/cn";
 import {
   macroSplit,
   NUTRIENT_LABEL,
@@ -33,7 +33,7 @@ export function DayLog({
   frequent: FrequentFood[];
   date: string;
 }) {
-  const { day: data, log, logging, remove, removing, error } = useDayLog(initial, date);
+  const { day: data, log, logging, error } = useDayLog(initial, date);
 
   const progress = progressFor(data.totals, data.targets);
   const kcal = progress.find((p) => p.key === "kcal")!;
@@ -136,12 +136,7 @@ export function DayLog({
       ) : (
         <ul className="mt-2 space-y-2">
           {data.entries.map((entry) => (
-            <EntryItem
-              key={entry.id}
-              entry={entry}
-              onRemove={() => remove(entry.id)}
-              busy={removing}
-            />
+            <EntryItem key={entry.id} entry={entry} />
           ))}
         </ul>
       )}
@@ -205,15 +200,7 @@ function NutrientTile({
   );
 }
 
-function EntryItem({
-  entry,
-  onRemove,
-  busy,
-}: {
-  entry: EntryRow;
-  onRemove: () => void;
-  busy: boolean;
-}) {
+function EntryItem({ entry }: { entry: EntryRow }) {
   const scaled = scaleFood(entry.food, entry.amount);
 
   return (
@@ -237,18 +224,7 @@ function EntryItem({
       <span data-numeric className="shrink-0 text-sm text-text-secondary">
         {Math.round(scaled.kcal)}
       </span>
-      <button
-        type="button"
-        onClick={onRemove}
-        disabled={busy}
-        aria-label={`Remove ${entry.food.name}`}
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          "text-text-muted hover:bg-surface-2 hover:text-text disabled:opacity-60",
-        )}
-      >
-        <Trash2 className="size-4" />
-      </button>
+      <ActButton icon="delete" url={`/api/food/entries/${entry.id}`} method="DELETE" ask={`Delete “${entry.food.name}”? It comes out of this day's food and totals.`} preview={entry.food.notes} aria-label={`Delete ${entry.food.name}`}>Delete</ActButton>
     </li>
   );
 }

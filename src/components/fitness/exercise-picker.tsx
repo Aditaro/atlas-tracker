@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import { useExercisePicker } from "@/components/fitness/use-exercise-picker";
 import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
 import type { ExerciseRow } from "@/lib/queries/fitness";
 
 /**
@@ -28,7 +29,7 @@ export function ExercisePicker({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-bg">
+    <Sheet label="Add an exercise" onClose={onClose} className="m-0 h-dvh max-h-none w-full max-w-none flex-col rounded-none border-0 bg-bg open:flex">
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
@@ -78,6 +79,6 @@ export function ExercisePicker({
           </ul>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 }

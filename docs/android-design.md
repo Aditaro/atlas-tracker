@@ -81,14 +81,21 @@ would overwrite newer data, and backs up first.
 ## Behaving like an Android app
 
 - **Permissions** (microphone, notifications) asked at first use, with everything else working if refused.
-- **Reminders** use inexact alarms, which Google recommends and which need no special permission. They can
-  arrive some minutes late. The app hands Android the next few when it closes and again after a reboot;
-  finishing a habit removes its reminder.
+- **Reminders** use exact alarms (`USE_EXACT_ALARM`): inexact ones could come much too late. The app hands Android
+  the next one after every save, when it is opened or closed, after a reboot or an update, and when the clock or time
+  zone changes; finishing a habit quiets its reminder for the day. Settings, Reminders can send a test the same way.
 - **No permanent background service.** Nothing needs one, and it costs battery and a constant notification.
-- **Back** goes back a page, then leaves. Content stays clear of the camera and gesture bar. Dark mode follows the phone.
+- **Back** closes an open box, goes back a page, goes Home, then leaves. Content stays clear of the camera and gesture bar.
+  Dark mode follows the phone, or the choice in Settings, and so do the date and time pickers.
 - **Photos, CSV import and export** use Android's own pickers, so no storage permission.
-- **Start-up** **[measured on a busy laptop]**: about 5 s, and 17 s on the very first run (creating the
-  database). A splash screen covers the first, with a different picture each time if you put some in `android/opening/`; shipping a ready-made empty database should remove most of the second.
+- **Start-up** **[measured on a busy laptop]**: about 5 s, and 17 s on the very first run, most of it creating the
+  database. So the app now carries an empty one, made at build time with every migration applied (`empty.db`, 3.1 MB,
+  see `android/server/empty.mjs`). It is unpacked beside, put on storage, then renamed into place, so being cut off leaves
+  no half database; if it can't be used, Atlas makes one as before. Until the server is up, that part alone went from about
+  6.7 s to 1.8 s **[measured on a busy laptop, without Next]**; not yet timed on the phone. A reset and a restore use it too.
+- **Opening screen** (`Opening.kt`): the helm where Android's own splash shows it, a quote from `src/lib/lines.ts` that
+  changes every time, and a moving line, still if animations are off. Pictures in `android/opening/` take the helm's place
+  in a personal copy. It lies over the page and fades once the page has drawn. Android's splash, this and the page share one ground colour.
 - Offline page caching is off in the app: the server is always local, and a cache could show old pages after an update.
 
 ## Signing key

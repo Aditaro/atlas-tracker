@@ -4,14 +4,15 @@ import { db } from "@/db";
 import { specialDays } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { newId } from "@/lib/ids";
-import { specialDaySchema } from "@/lib/special-days";
+import { userToday } from "@/lib/queries/today";
+import { checkSpecialDay } from "@/lib/special-days";
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const parsed = specialDaySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Check the form", detail: parsed.error.flatten().fieldErrors }, { status: 400 });
-  const { id: clientId, ...values } = parsed.data;
+  const checked = checkSpecialDay(await request.json().catch(() => null), userToday(user.timezone));
+  if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+  const { id: clientId, ...values } = checked.data;
   const id = clientId ?? newId();
   const [row] = await db.insert(specialDays).values({ ...values, id, userId: user.id }).onConflictDoNothing().returning({ id: specialDays.id });
   if (row) return NextResponse.json({ id: row.id }, { status: 201 });

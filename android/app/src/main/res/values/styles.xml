@@ -3,5 +3,43 @@
     <style name="Atlas" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:alertDialogTheme">@style/AtlasDialog</item>
+        <item name="android:datePickerDialogTheme">@style/AtlasPicker</item>
+        <item name="android:timePickerDialogTheme">@style/AtlasPicker</item>
+        <!-- The clock and the gesture bar stay readable on that ground. -->
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar">@bool/light</item>
+        <!-- Android's own splash, ours (Opening.kt) and the page share one ground, so nothing flashes between them. -->
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:windowSplashScreenBackground">@color/ground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_mark_mono</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
     </style>
+
+    <!-- The date, time and list boxes Android draws for the page. Each parent has a dark twin in values-night. -->
+    <style name="AtlasDialog" parent="AtlasDialogParent">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorForeground">@color/ink</item>
+        <item name="android:colorBackgroundFloating">@color/surface</item>
+        <item name="android:dialogCornerRadius">14dp</item>
+        <item name="android:datePickerStyle">@style/AtlasDate</item>
+        <item name="android:timePickerStyle">@style/AtlasTime</item>
+    </style>
+    <!-- As wide as the calendar or clock in it. Any wider leaves a gap beside the header. -->
+    <style name="AtlasPicker" parent="AtlasDialog">
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+    </style>
+    <style name="AtlasDate" parent="AtlasDateParent">
+        <item name="android:headerBackground">@color/picker_header</item>
+    </style>
+    <style name="AtlasTime" parent="AtlasTimeParent">
+        <item name="android:headerBackground">@color/picker_header</item>
+        <item name="android:numbersBackgroundColor">@color/clock_face</item>
+    </style>
+
+    <style name="AtlasDialogParent" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
+    <style name="AtlasDateParent" parent="@android:style/Widget.Material.Light.DatePicker" />
+    <style name="AtlasTimeParent" parent="@android:style/Widget.Material.Light.TimePicker" />
 </resources>

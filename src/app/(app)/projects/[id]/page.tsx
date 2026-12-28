@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckSquare, Flag, NotebookPen } from "lucide-react";
+import { CheckSquare, Flag, NotebookPen, Pencil } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { howMany, ProjectBar } from "@/components/projects/project-card";
 import { AddExisting, NewTask, ProjectTasks } from "@/components/projects/project-items";
@@ -40,7 +40,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <div>
-      <ModuleHeader module="projects" title={project.name} back={{ href: "/projects", label: "Projects" }} />
+      <ModuleHeader module="projects" title={project.name} back={{ href: "/projects", label: "Projects" }} actions={<><Link href={`/projects/${id}/edit`} className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={`Edit ${project.name}`}><Pencil className="size-[1.125rem]" /></Link><ActButton icon="delete" url={api} method="DELETE" goTo="/projects" ask={`Delete “${project.name}”? Its log goes too. Its tasks and goals stay.`} preview={project.description} aria-label={`Delete ${project.name}`}>Delete</ActButton></>} />
       {project.description ? <p className="mt-1 text-sm whitespace-pre-wrap text-text-secondary">{project.description}</p> : null}
 
       <div className="mt-4 space-y-3">
@@ -48,10 +48,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <p className="flex justify-between gap-2 text-sm"><span data-numeric className="font-medium">{howMany(progress)}</span><span data-numeric className="text-text-muted">{when}</span></p>
           <ProjectBar project={project} />
           {progress.pct === 100 && !finishedOn ? <p className="mt-3 text-sm text-text-secondary">Everything here is done. Call it finished?</p> : null}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <ActButton key={String(finishedOn)} url={api} method="PATCH" body={{ finished: !finishedOn }} variant={progress.pct === 100 && !finishedOn ? "primary" : "surface"}>{finishedOn ? "Open it again" : "Finish project"}</ActButton>
-            <Link href={`/projects/${id}/edit`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Edit</Link>
-          </div>
+          <div className="mt-3"><ActButton key={String(finishedOn)} url={api} method="PATCH" body={{ finished: !finishedOn }} variant={progress.pct === 100 && !finishedOn ? "primary" : "surface"}>{finishedOn ? "Open it again" : "Finish project"}</ActButton></div>
         </Card>
 
         <Card>
@@ -81,8 +78,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <NoteLog url={`${api}/notes`} notes={notes.map((n) => ({ id: n.id, body: n.body, label: shortDate(n.date, { relativeTo: today }) }))} />
         </Card>
       </div>
-
-      <div className="mt-6"><ActButton url={api} method="DELETE" goTo="/projects" ask={`Delete “${project.name}”? Its log goes too. Its tasks and goals stay.`}>Delete</ActButton></div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import { lineFor, type Mood } from "@/lib/lines";
 
 /** A few words from someone who has been through worse. */
-export function Quote({ mood, seed, className }: { mood: Mood; seed: string; className?: string }) {
+export function Quote({ mood, seed, className }: { mood: Mood; seed: string | number; className?: string }) {
   const line = lineFor(mood, seed);
   return (
     <figure className={cn("line-in text-sm", className)}>

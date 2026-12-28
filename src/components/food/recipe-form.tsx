@@ -71,7 +71,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeRow }) {
 
       <FormError error={error} />
       <Button type="submit" variant="primary" size="lg" disabled={pending} className="w-full">
-        {pending ? "Saving..." : "Save recipe"}
+        {pending ? "Saving…" : "Save recipe"}
       </Button>
     </form>
   );

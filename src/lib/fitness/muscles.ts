@@ -195,13 +195,6 @@ export function musclesOf(exercise: ExerciseMuscles): MuscleWeights {
   return fallback ? { ...fallback } : {};
 }
 
-/**
- * The snapshot stored on `workout_exercises.muscle_snapshot_json`, so a custom
- * exercise deleted later still contributes to the map for sessions that
- * already happened.
- */
-export const muscleSnapshot = musclesOf;
-
 /* ----------------------------------------------------------------- load */
 
 /**
@@ -228,6 +221,23 @@ export function loadOf(items: readonly LoadItem[]): MuscleWeights {
     }
   }
   return load;
+}
+
+/** The muscles with any load, most worked first. */
+export function workedMuscles(load: MuscleWeights): MuscleSlug[] {
+  return MUSCLES.filter((slug) => (load[slug] ?? 0) > 0).sort((a, b) => load[b]! - load[a]!);
+}
+
+/** 1 → "1 set", 6.4 → "6.4 sets". */
+export function setsText(sets: number): string {
+  const rounded = Math.round(sets * 10) / 10;
+  return `${rounded} ${rounded === 1 ? "set" : "sets"}`;
+}
+
+/** What a coloured figure shows, in words: "Chest 9 sets, triceps 6 sets". */
+export function workedText(load: MuscleWeights): string {
+  const text = workedMuscles(load).map((slug) => `${MUSCLE_NAME[slug].toLowerCase()} ${setsText(load[slug]!)}`).join(", ");
+  return text ? text[0].toUpperCase() + text.slice(1) : "No muscles worked yet";
 }
 
 /** Muscles with no load at all, in head-to-toe order — "what am I neglecting". */

@@ -21,14 +21,18 @@ export function useBankImport(accounts: ImportAccount[]) {
     const input = event.target;
     const picked = input.files?.[0];
     input.value = "";
+    if (!picked) return;
     setResult(null);
     setError(null);
-    if (!picked) return;
+    setFile(null);
     try {
-      setFile({ name: picked.name, parse: parseBankCSV(await picked.text()) });
+      // The phone lets you pick any file. A film would run the page out of memory.
+      if (picked.size > 24_000_000) return setError(`${picked.name} is too big to be a statement.`);
+      const parse = parseBankCSV(await picked.text());
+      if (parse.rows.length > 20_000) return setError(`${picked.name} has more than 20,000 entries. Export a shorter time at once.`);
+      setFile({ name: picked.name, parse });
     } catch {
-      setFile(null);
-      setError("Could not read that file.");
+      setError(`Couldn't read ${picked.name}. Is it a CSV?`);
     }
   }
 
@@ -36,9 +40,9 @@ export function useBankImport(accounts: ImportAccount[]) {
     if (!file) return;
     setPending(true);
     setError(null);
-    const res = await jsonRequest("/api/finance/import", "POST", { accountId, filename: file.name, rows: file.parse.rows });
+    const res = await jsonRequest("/api/finance/import", "POST", { accountId, filename: file.name, rows: file.parse.rows }, false); // the page says how many came in
     setPending(false);
-    if (!res.ok) return setError("Import failed; nothing was saved. Try again.");
+    if (!res.ok) return setError(res.body?.error ?? "That didn't import. Try again. Nothing comes in twice.");
     setResult(res.body);
     setFile(null);
     router.refresh();

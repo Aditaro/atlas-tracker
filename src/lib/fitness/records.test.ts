@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { paceOf, recordsFor, type RecordKind } from "./records";
+import { paceOf, recordsFor, recordsAfterDelete, type RecordKind } from "./records";
 import type { LoggedEntry, LoggedSet } from "./sets";
 
 const set = (over: Partial<LoggedSet> = {}): LoggedSet => ({
@@ -147,5 +147,36 @@ describe("recordsFor", () => {
       expect(kinds(recordsFor(history, [set({ weightKg: 105, reps: 5 })])))
         .not.toContain("best_pace");
     });
+  });
+});
+
+describe("recordsAfterDelete", () => {
+  const day = (date: string, weightKg: number): LoggedEntry => ({ ...entry([{ weightKg }]), date });
+  const heaviest = (...values: number[]) => values.map((value) => ({ kind: "max_weight" as const, value }));
+
+  it("drops what nothing left reached, and puts back the best it was hiding", () => {
+    // 200 kg was a slip of the finger, and hid the 80 that came after it.
+    expect(recordsAfterDelete([day("2026-08-01", 70), day("2026-08-09", 80), day("2026-08-12", 75)], heaviest(70, 200)))
+      .toEqual({ stale: heaviest(200), restore: [{ kind: "max_weight", value: 80, date: "2026-08-09" }] });
+  });
+
+  it("drops an older record without touching the one that beat it", () => {
+    expect(recordsAfterDelete([day("2026-08-01", 70), day("2026-08-12", 100)], heaviest(70, 90, 100))).toEqual({ stale: heaviest(90), restore: [] });
+  });
+
+  it("leaves nothing behind when it was the only session", () => {
+    expect(recordsAfterDelete([], heaviest(70))).toEqual({ stale: heaviest(70), restore: [] });
+  });
+
+  it("knows a rounded estimate is still the same one", () => {
+    const only = day("2026-08-01", 70);
+    const rows = recordsFor([], only.sets).map(({ kind, value }) => ({ kind, value: Number(value.toFixed(3)) }));
+    expect(recordsAfterDelete([only], rows)).toEqual({ stale: [], restore: [] });
+  });
+
+  it("knows a faster pace is the smaller number", () => {
+    const run = (date: string, durationS: number): LoggedEntry => ({ ...entry([{ weightKg: null, reps: null, distanceM: 1000, durationS }]), date });
+    expect(recordsAfterDelete([run("2026-08-01", 300), run("2026-08-02", 280)], [{ kind: "best_pace", value: 300 }, { kind: "best_pace", value: 100 }]).restore)
+      .toEqual([{ kind: "best_pace", value: 280, date: "2026-08-02" }]);
   });
 });

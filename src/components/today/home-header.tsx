@@ -8,7 +8,7 @@ const LETTER = ["S", "M", "T", "W", "T", "F", "S"];
 const STAR = "M12 0 C13.6 8 16 10.4 24 12 C16 13.6 13.6 16 12 24 C10.4 16 8 13.6 0 12 C8 10.4 10.4 8 12 0 Z";
 
 /** Where you stand, in one glance. A gap is just an empty day: nothing here is red and nothing scolds. */
-export function HomeHeader({ greeting, date, streak, level, mood, seed }: { greeting: string; date: string; mood: Mood; seed: string; streak: LoggingStreak | null; level: { level: number; left: number; title: string; freeDays: number } | null }) {
+export function HomeHeader({ greeting, date, streak, level, mood, seed }: { greeting: string; date: string; mood: Mood; seed: number; streak: LoggingStreak | null; level: { level: number; left: number; title: string; freeDays: number } | null }) {
   const today = streak?.week.at(-1);
   return (
     <header className="pt-2">

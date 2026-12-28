@@ -11,6 +11,7 @@ import {
   parseWhen,
   parseWorkoutCSV,
 } from "./import-csv";
+import { importSchema } from "./shared";
 
 /* Real export headers, verbatim. If one of these changes upstream, the test
    that breaks tells you which app moved. */
@@ -386,5 +387,106 @@ describe("matchExercise", () => {
     expect(matchExercise("Bench Press", catalogue)).toBeNull();
     expect(matchExercise("Front Squat", catalogue)).toBeNull();
     expect(matchExercise("", catalogue)).toBeNull();
+  });
+});
+
+/* Hevy as it really writes: everything quoted, newest first, two date styles, kg/km or lbs/miles. */
+describe("a real Hevy export", () => {
+  const head = (weight = "weight_kg", distance = "distance_km") =>
+    ["title", "start_time", "end_time", "description", "exercise_title", "superset_id", "exercise_notes", "set_index", "set_type", weight, "reps", distance, "duration_seconds", "rpe"].map((h) => `"${h}"`).join(",");
+  type Row = { title?: string; start?: string; exercise?: string; notes?: string; index?: number; type?: string; weight?: string; reps?: string; distance?: string; seconds?: string; rpe?: string };
+  const row = ({ title = "Push", start = "12 Nov 2026, 18:00", exercise = "Bench Press (Barbell)", notes = "", index = 0, type = "normal", weight = "", reps = "", distance = "", seconds = "", rpe = "" }: Row) =>
+    [title, start, start, "", exercise, "", notes, String(index), type, weight, reps, distance, seconds, rpe].map((v) => `"${v.replace(/"/g, '""')}"`).join(",");
+  const file = (rows: Row[], header = head(), eol = "\n") => [header, ...rows.map(row)].join(eol) + eol;
+
+  it("reads both ways it writes a date", () => {
+    const read = parseWorkoutCSV(file([{ reps: "5" }, { start: "Nov 12, 2026, 6:00 PM", reps: "5" }, { start: "Nov 12, 2026, 6:00\u202fPM", reps: "5" }]));
+    expect(read.skipped).toEqual([]);
+    expect(read.sets.map((s) => s.date)).toEqual(["2026-11-12", "2026-11-12", "2026-11-12"]);
+  });
+
+  it("knows the pounds and miles version, and converts it", () => {
+    const read = parseWorkoutCSV(file([
+      { weight: "225", reps: "5", index: 0 }, { weight: "225", reps: "5", index: 1 }, { exercise: "Running", distance: "3.1", seconds: "1500" },
+    ], head("weight_lbs", "distance_miles")));
+    expect(read.source).toBe("hevy");
+    expect(read.sets.map((s) => s.setIndex)).toEqual([0, 1, 0]);
+    expect(read.sets[0].weightKg).toBeCloseTo(102.058, 3);
+    expect(read.sets[2]).toMatchObject({ distanceM: 4989, durationS: 1500, weightKg: null, reps: null });
+  });
+
+  it("is not put off by a byte order mark, Windows line ends, or commas, quotes and new lines in notes", () => {
+    const notes = 'Felt "heavy", slow\r\nelbow, again\n\nnext time 82,5';
+    const read = parseWorkoutCSV("\uFEFF" + file([{ notes, weight: "80", reps: "5" }, { index: 1, weight: "82.5", reps: "4" }], head(), "\r\n"));
+    expect(read.skipped).toEqual([]);
+    expect(read.sets.map((s) => [s.workout, s.weightKg, s.reps])).toEqual([["Push", 80, 5], ["Push", 82.5, 4]]);
+  });
+
+  it("reads a first column that is quoted, has a comma in it, and follows a byte order mark", () => {
+    expect(parseCSV('\uFEFF"a, b",c\n')).toEqual([["a, b", "c"]]);
+  });
+
+  it("keeps every kind of set, with or without a weight", () => {
+    const read = parseWorkoutCSV(file([
+      { type: "warmup", weight: "40", reps: "10" }, { type: "normal", weight: "80", reps: "8" }, { type: "failure", weight: "80", reps: "6" }, { type: "dropset", weight: "60", reps: "9", rpe: "9.5" },
+      { exercise: "Pull Up", reps: "12" }, { exercise: "Plank", seconds: "90" }, { exercise: "Running", distance: "5.02", seconds: "1505" }, { exercise: "Walking", distance: "0", seconds: "600" },
+    ]));
+    expect(read.skipped).toEqual([]);
+    expect(read.sets.map((s) => s.kind)).toEqual(["warmup", "normal", "failure", "drop", "normal", "normal", "normal", "normal"]);
+    expect(read.sets[4]).toMatchObject({ reps: 12, weightKg: null });
+    expect(read.sets[6]).toMatchObject({ distanceM: 5020, durationS: 1505, reps: null });
+  });
+
+  it("keeps several workouts on one day apart, and loses no sets when two share a name", () => {
+    const groups = groupWorkouts(parseWorkoutCSV(file([
+      { title: "Run", start: "12 Nov 2026, 20:00", exercise: "Running", seconds: "900" },
+      { title: "Push", start: "12 Nov 2026, 18:00", reps: "5", weight: "80" }, { title: "Push", start: "12 Nov 2026, 07:00", reps: "6", weight: "70" },
+    ])).sets);
+    expect(groups.map((g) => [g.name, g.exercises.flatMap((e) => e.sets).length])).toEqual([["Run", 1], ["Push", 2]]);
+  });
+
+  it("never sends what the server would refuse the whole file for", () => {
+    const read = parseWorkoutCSV(file([
+      { title: "T".repeat(300), exercise: "E".repeat(300), index: 9999, weight: "80", reps: "5" },
+      { weight: "-20", reps: "5" }, { weight: "80", reps: "-1" }, { weight: "80", reps: "5", rpe: "11" }, { distance: "-3", seconds: "5" },
+    ]));
+    expect(read.skipped.map((s) => s.line)).toEqual([3, 4, 5, 6]);
+    expect(importSchema.safeParse({ source: read.source, workouts: groupWorkouts(read.sets) }).success).toBe(true);
+  });
+
+  it("reads twenty thousand sets, and the server takes them", () => {
+    const rows = Array.from({ length: 20_000 }, (_, i): Row => {
+      const day = new Date(Date.UTC(2020, 0, 1 + Math.floor(i / 20))).toISOString().slice(0, 10);
+      return { start: day, exercise: `Lift ${Math.floor((i % 20) / 4)}`, index: i % 4, weight: "82.5", reps: "8", rpe: "8.5", notes: "slow, steady" };
+    });
+    const read = parseWorkoutCSV(file(rows));
+    expect(read.sets).toHaveLength(20_000);
+    const body = { source: read.source, workouts: groupWorkouts(read.sets) };
+    expect(importSchema.safeParse(body).success).toBe(true);
+    expect(JSON.stringify(body).length).toBeLessThan(24_000_000);
+  });
+
+  it("says when a file isn't a workout export, but not when it is only empty", () => {
+    expect(parseWorkoutCSV("\x89PNG\r\n\x1a\n\0\0\0,\"\0IHDR").unrecognised).toBe(true);
+    expect(parseWorkoutCSV("name,email\nAda,ada@example.com\n").unrecognised).toBe(true);
+    expect(parseWorkoutCSV("").unrecognised).toBe(true);
+    expect(parseWorkoutCSV(head() + "\n").unrecognised).toBe(false);
+  });
+});
+
+describe("the ways Strong and FitNotes differ", () => {
+  it("reads semicolons, warm-ups marked W, and leaves out rest rows", () => {
+    const file = `Date;Workout Name;Exercise Name;Set Order;Weight;Reps;Seconds
+2026-08-02 07:30:00;Push Day;Bench Press;W;40,5;10;
+2026-08-02 07:30:00;Push Day;Bench Press;1;80;8;
+2026-08-02 07:30:00;Push Day;Bench Press;Rest Timer;;;90
+`;
+    const read = parseWorkoutCSV(file);
+    expect(read.sets.map((s) => [s.kind, s.weightKg, s.reps])).toEqual([["warmup", 40.5, 10], ["normal", 80, 8]]);
+    expect([read.source, read.skipped, read.guessedKg]).toEqual(["strong", [], true]);
+  });
+  it("reads a time written as a clock", () => {
+    const read = parseWorkoutCSV("Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment\n2026-08-03,Plank,Abs,,,,,,0:01:30,\n");
+    expect([read.sets[0]?.durationS, read.guessedKg]).toEqual([90, false]);
   });
 });

@@ -19,7 +19,7 @@ function bell() {
 
 /** Countdown with a bell. The end time is a wall-clock instant, so a throttled background tab still finishes on time. */
 export function useMeditationTimer(today: string) {
-  const { act, error } = useAct();
+  const { act, error, pending } = useAct();
   const [minutes, setMinutes] = useState(10);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [left, setLeft] = useState(0);
@@ -47,7 +47,7 @@ export function useMeditationTimer(today: string) {
 
   return {
     minutes, setMinutes: (value: string) => setMinutes(Math.max(1, Math.min(240, Number(value) || 1))),
-    running: endsAt !== null, left, done, kind, setKind, note, setNote, error, save,
+    running: endsAt !== null, left, done, kind, setKind, note, setNote, error, pending, save,
     begin: () => { ran.current = minutes; setEndsAt(Date.now() + minutes * 60000); },
     stop: () => setEndsAt(null),
     discard: () => setDone(null),

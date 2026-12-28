@@ -2,10 +2,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { PGlite } from "@electric-sql/pglite";
+import { pack, unpack } from "../android/server/empty.mjs";
+import { migrateTo, writeBackup } from "../scripts/lib/portable.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "atlas-phone-")), app = join(root, "app");
 const port = 42_000 + Math.floor(Math.random() * 900), origin = `http://127.0.0.1:${port}`;
@@ -18,7 +21,7 @@ async function start(data) {
   for (let i = 0; !existsSync(join(data, "ready")); i++) { assert.ok(child.exitCode === null && i < 600, `did not start:\n${log}`); await new Promise((r) => setTimeout(r, 50)); }
   const call = (path, init = {}, cookie = `atlas_key=${key}`) => fetch(origin + path, { redirect: "manual", ...init, headers: { cookie, ...(init.method && init.method !== "GET" ? { origin } : {}), ...init.headers } });
   const session = (await call("/__start")).headers.get("set-cookie").split(";")[0];
-  return { key, session, call, me: (path, body, method = "POST") => call(path, body ? { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}, `atlas_key=${key}; ${session}`) };
+  return { key, session, call, log: () => log, me: (path, body, method = "POST") => call(path, body ? { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}, `atlas_key=${key}; ${session}`) };
 }
 const kill = () => new Promise((r) => { child.once("exit", r); child.kill("SIGKILL"); });
 const titles = async (a) => (await (await a.me("/notes")).text()).match(/Note (one|two|three)/g)?.filter((t, i, all) => all.indexOf(t) === i).sort() ?? [];
@@ -31,8 +34,49 @@ try {
     for (const mine of [process.cwd(), encodeURIComponent(process.cwd())]) assert.ok(!data.includes(mine), `${f.name} names the folder it was built in`);
     assert.ok(!f.name.startsWith(".env"), "this computer's secrets stay here");
   }
+  assert.match(readFileSync(join(app, "quotes.txt"), "utf8"), /^([^\t\n]+\t[^\t\n]+\n){5,}$/, "quotes for the opening screen, each with its source");
+
+  // The ready-made database: complete, and with nothing in it about anyone or where it was made.
+  const empty = join(app, "empty.db"), whole = readFileSync(empty), look = join(root, "look");
+  await unpack(empty, look);
+  for (const f of readdirSync(look, { recursive: true, withFileTypes: true })) if (f.isFile()) for (const mine of [process.cwd(), homedir(), "atlas-empty-"]) assert.ok(!readFileSync(join(f.parentPath, f.name)).includes(mine), `${f.name} names a folder of this computer`);
+  const runner = (pg) => async (text, params) => (params ? (await pg.query(text, params)).rows : ((await pg.exec(text)).at(-1)?.rows ?? []));
+  const made = await PGlite.create(look), ask = runner(made);
+  assert.deepEqual(await ask("select (select count(*)::int from users) as people, (select count(*)::int from drizzle.__drizzle_migrations) as migrations, current_setting('timezone') as zone"),
+    [{ people: 0, migrations: JSON.parse(readFileSync("src/db/migrations/meta/_journal.json", "utf8")).entries.length, zone: "UTC" }]);
+  await made.close();
+
+  // A backup from an older Atlas, to restore further down.
+  const oldFile = join(root, "old.atlas"), oldPg = await PGlite.create(), old = runner(oldPg);
+  await migrateTo(old, "src/db/migrations", 26);
+  await old("with u as (insert into users (email, password_hash) values ('me@atlas.local', '!') returning id) insert into notes (user_id, title, body_md) select id, 'Note two', 'x' from u");
+  await writeBackup(old, oldFile);
+  await oldPg.close();
+
+  // A first start cut off while unpacking, then one with a damaged file, then a file that is whole but no database.
+  const junk = join(root, "junk"); mkdirSync(junk); writeFileSync(join(junk, "PG_VERSION"), "19\n");
+  for (const [why, spoil, fallsBack] of [
+    ["cut off", (dir) => { mkdirSync(join(dir, "db-partial"), { recursive: true }); writeFileSync(join(dir, "db-partial/PG_VERSION"), "19\n"); }, false],
+    ["damaged", () => { const bad = Buffer.from(whole); bad[bad.length >> 1] ^= 1; writeFileSync(empty, bad); }, true],
+    ["no database", () => pack(junk, empty), true],
+  ]) {
+    const dir = join(root, why.replace(" ", "-"));
+    spoil(dir);
+    const s = await start(dir);
+    writeFileSync(empty, whole);
+    assert.equal(/ready-made database can't be used/.test(s.log()), fallsBack, `${why}: ${s.log()}`);
+    assert.equal((await s.me("/")).headers.get("location"), "/welcome", `${why}: Atlas still starts`);
+    await note(s, "Note one");
+    await kill();
+    const again = await start(dir);
+    assert.deepEqual(await titles(again), ["Note one"], `${why}: and keeps what you save`);
+    assert.ok(!existsSync(join(dir, "db-partial")), `${why}: nothing is left over`);
+    await kill();
+  }
+
   const data = join(root, "data");
   let a = await start(data);
+  assert.doesNotMatch(a.log(), /ready-made database/, "a first start uses the ready-made database");
 
   // Nobody gets in without this launch's key.
   for (const cookie of ["", "atlas_key=x", `atlas_key=${randomBytes(32).toString("hex")}`, a.session]) for (const path of ["/", "/api/health", "/__start", "/__device/backup", "/icon-192.png"]) assert.equal((await a.call(path, {}, cookie)).status, 403, `${path} with "${cookie.slice(0, 12)}"`);
@@ -105,6 +149,12 @@ try {
   assert.equal((await a.call("/__device/restore/confirm", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
   await kill(); a = await start(data);
   assert.deepEqual(await titles(a), ["Note one", "Note three"], "that backup brings everything back");
+  // One from an older Atlas is loaded in its own shape and then brought up to date.
+  const older = await a.call("/__device/restore", { method: "POST", body: readFileSync(oldFile) }, `atlas_key=${a.key}`);
+  assert.equal(older.status, 200, await older.clone().text());
+  assert.equal((await a.call("/__device/restore/confirm", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
+  await kill(); a = await start(data);
+  assert.deepEqual(await titles(a), ["Note two"], "an older backup still restores");
   // The other kind leaves no copy anywhere on the phone.
   assert.equal((await a.call("/__device/reset/wipe", { method: "POST" }, `atlas_key=${a.key}`)).status, 200);
   await kill(); a = await start(data);

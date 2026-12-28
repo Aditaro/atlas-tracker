@@ -8,6 +8,7 @@ import { StarBurst } from "@/components/ui/star-burst";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { MODULES } from "@/config/modules";
+import { lineSeed } from "@/lib/lines";
 import { titleFor } from "@/lib/progress";
 
 /** Habits for today, tappable. */
@@ -81,7 +82,7 @@ export function HabitsCard({
           </span>
           <Link href="/levels" className="shrink-0 text-accent hover:underline">See</Link>
         </div>
-      ) : cheer ? <div role="status"><Quote mood={cheer} seed={today} className="mt-2 px-1" /></div> : null}
+      ) : cheer ? <div role="status"><Quote mood={cheer} seed={lineSeed()} className="mt-2 px-1" /></div> : null}
       {failed ? (
         <p role="alert" className="mt-2 px-1 text-xs text-critical">
           That didn&apos;t save. Check your connection and tap again.

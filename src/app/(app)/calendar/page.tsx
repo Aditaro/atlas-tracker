@@ -59,16 +59,11 @@ export default async function CalendarPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="events" title="Calendar" />
-        <Link
-          href="/calendar/new"
-          className={`mt-3 ${buttonVariants({ variant: "primary", size: "sm" })}`}
-        >
-          <Plus className="size-4" />
-          Event
-        </Link>
-      </div>
+      <ModuleHeader
+        module="events"
+        title="Calendar"
+        actions={<Link href="/calendar/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />Event</Link>}
+      />
 
       <nav
         aria-label="Month"

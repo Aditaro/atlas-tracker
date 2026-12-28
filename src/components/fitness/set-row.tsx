@@ -178,7 +178,7 @@ function NumberField({
   }
 
   const commit = () => {
-    const raw = draft.trim();
+    const raw = draft.trim().replace(",", "."); // some keypads only have a comma
     if (raw === "") {
       if (value !== null) onCommit(null);
       return;

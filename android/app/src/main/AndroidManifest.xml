@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Needed even for the server on this device. Outside sites: AniList, when you search or import, and GitHub, if you switch updates on. -->
+    <!-- Needed even for the server on this device. Outside sites: AniList, when you search or import, and GitHub, for updates you ask for. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Atlas updating itself, only once you switch it on. -->
+    <!-- Reminders at the minute you chose, not whenever Android next wakes up. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Atlas updating itself, only when you tap Update or once you switch it on. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -20,6 +22,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
         android:networkSecurityConfig="@xml/network"
+        android:enableOnBackInvokedCallback="true"
         android:extractNativeLibs="false">
         <!-- The page only ever comes from this phone, so Google's checks and usage figures for it are off. -->
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
@@ -44,7 +47,11 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/camera" />
         </provider>
         <service android:name=".Updates" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
-        <receiver android:name=".Updated" android:exported="false" />
+        <receiver android:name=".Updated" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".Sleep" android:exported="false" />
         <receiver android:name=".Reminders" android:exported="false">
             <intent-filter>

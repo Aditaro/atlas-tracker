@@ -1,98 +1,127 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { Bell, BellRing } from "lucide-react";
-import { useRemindMe } from "@/components/reminders/use-remind-me";
+import { useCallback, useState } from "react";
+import { Bell, BellRing, Pencil, Plus } from "lucide-react";
+import { useNotifications } from "@/components/reminders/use-phone";
+import { useEditReminder, useNewReminder } from "@/components/reminders/use-reminder-time";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
 import { FormError, INPUT_CLASS } from "@/components/ui/form";
 import { useAct } from "@/components/ui/use-act";
-import { daysText, type TargetKind } from "@/lib/reminders";
+import { clock, REMINDER_TARGETS, whenText, type TargetKind } from "@/lib/reminders";
 import type { ReminderRow } from "@/lib/queries/reminders";
 
 const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]] as const;
 const QUIET: Partial<Record<ReminderRow["kind"], string>> = {
-  habit: "Quiet once you've done it", task: "On the day it's planned", goal: "Quiet once you've written a note", challenge: "Quiet once the day is done", hobby: "Quiet once you've logged it", measure: "Quiet once you've logged it",
+  habit: "Quiet once you've done it", goal: "Quiet once you've written a note", challenge: "Quiet once the day is done", hobby: "Quiet once you've logged it", measure: "Quiet once you've logged it",
 };
-
-/* The Android app tells the page through window.__atlasNotify; a browser has its own Notification. */
-const phone = () => (window as { __atlasNotify?: string }).__atlasNotify;
-const watch = (tell: () => void) => { addEventListener("atlas-notify", tell); return () => removeEventListener("atlas-notify", tell); };
-const permission = () => phone() ?? (typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+/** A habit has its own days, and a task its own date. */
+const hasDays = (kind: string) => kind !== "habit" && kind !== "task";
 
 /** Shows only while notifications are off. */
 export function AllowNotifications() {
-  const allowed = useSyncExternalStore(watch, permission, () => "granted");
+  const { allowed, onPhone, ask } = useNotifications();
   if (allowed === "granted" || allowed === "unsupported") return null;
-  const ask = () => { if (phone()) location.href = "atlas://notifications"; else void Notification.requestPermission().then(() => dispatchEvent(new Event("atlas-notify"))); };
+  const blocked = allowed === "denied";
   return (
-    <div className="space-y-3 rounded-card border border-border bg-surface p-4">
-      <p className="flex items-center gap-2 text-sm font-medium"><BellRing className="size-4 text-spark" aria-hidden />Notifications are off</p>
-      <p className="text-sm text-text-secondary">Reminders can only reach you with Atlas closed if notifications are allowed.</p>
-      <Button type="button" variant="primary" onClick={ask}>Allow notifications</Button>
+    <div role="status" className="space-y-3 rounded-card border border-border bg-surface p-4">
+      <p className="flex items-center gap-2 text-sm font-medium"><BellRing className="size-4 text-spark" aria-hidden />{blocked ? "Notifications are blocked" : "Notifications are off"}</p>
+      <p className="text-sm text-text-secondary">
+        {onPhone
+          ? blocked ? "Android isn't letting Atlas remind you. Switch notifications on in Android's settings." : "Reminders can only reach you with Atlas closed if notifications are allowed."
+          : blocked ? "Reminders show only while Atlas is open. To get them as notifications, allow them for this site in your browser's settings." : "Reminders show while Atlas is open. Allow notifications to see them over other windows too."}
+      </p>
+      {blocked && !onPhone ? null : <Button type="button" variant="primary" onClick={ask}>{blocked ? "Open the setting" : "Allow notifications"}</Button>}
     </div>
   );
 }
 
-export function DayPicker({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
+function DayPicker({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
   return (
     <div role="group" aria-label="On which days" className="grid grid-cols-7 gap-1">
       {DAYS.map(([day, label]) => {
-        const on = value.includes(day);
-        return <button key={day} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((d) => d !== day) : [...value, day])} className={`press h-11 rounded-lg border text-xs ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-muted"}`}>{label}</button>;
+        const on = value.includes(day), last = on && value.length === 1; // no days at all would mean never
+        return <button key={day} type="button" aria-pressed={on} onClick={() => { if (!last) onChange(on ? value.filter((d) => d !== day) : [...value, day]); }} className={`press h-11 rounded-lg border text-xs ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-muted"}`}>{label}</button>;
       })}
     </div>
   );
 }
 
-export function TimeField({ row }: { row: ReminderRow }) {
-  const { act, error, pending } = useAct();
+export function EditReminder({ row }: { row: ReminderRow }) {
+  const { field, days, pickDays, saving, error } = useEditReminder(row, row.kind === "daily" || (hasDays(row.kind) && row.targetId !== null));
   return (
-    <>
-      <input type="time" aria-label={`Time for ${row.label}`} defaultValue={row.timeOfDay} disabled={pending} onBlur={(e) => { if (e.target.value && e.target.value !== row.timeOfDay) void act(`/api/reminders/${row.id}`, "PATCH", { timeOfDay: e.target.value }); }} className="h-11 rounded-lg border border-border bg-surface-2 px-2 text-sm text-text" />
+    <div className="space-y-2">
+      {days ? <DayPicker value={days} onChange={pickDays} /> : null}
+      <div className="flex items-center gap-3">
+        <input type="time" aria-label={`Time for ${row.label}`} {...field} className="h-11 rounded-lg border border-border bg-surface-2 px-2 text-sm text-text" />
+        {saving ? <span className="text-xs text-text-muted">Saving…</span> : null}
+      </div>
       <FormError error={error} />
-    </>
+    </div>
   );
 }
 
-export function OwnReminder({ row }: { row: ReminderRow }) {
-  const when = row.kind === "habit" || row.kind === "task" ? null : daysText(row.weekdays);
+/** One that is set: what and when, a switch, and ways to change or delete it. `next` is when it comes again, where that is known. */
+export function OwnReminder({ row, named, next }: { row: ReminderRow; named?: boolean; next?: string }) {
+  const { act, error, pending } = useAct();
+  const [editing, setEditing] = useState(false);
+  const note = [named && row.enabled ? next : null, QUIET[row.kind]].filter(Boolean).join(". ");
   return (
-    <li className="px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className={`min-w-0 flex-1 text-sm font-medium ${row.enabled ? "" : "text-text-muted"}`}>{row.label}</span>
-        <TimeField key={row.timeOfDay} row={row} />
+    <li className="space-y-2 px-4 py-3">
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          {named ? <p className="text-sm font-medium break-words">{row.label}</p> : null}
+          <p className={`text-sm ${named ? "text-text-secondary" : "font-medium"} ${row.enabled ? "" : "text-text-muted line-through"}`}>{whenText(row)}</p>
+          <p className="text-xs text-text-muted">{row.enabled ? note : "Off"}</p>
+        </div>
+        <label className="flex size-11 shrink-0 items-center justify-center">
+          <input type="checkbox" role="switch" aria-label={`Reminder for ${row.label}`} checked={row.enabled} disabled={pending} onChange={() => void act(`/api/reminders/${row.id}`, "PATCH", { enabled: !row.enabled }, undefined, undefined, row.enabled ? "Off" : "Back on")} />
+        </label>
+        <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-expanded={editing} aria-label={`Change the reminder for ${row.label}`} onClick={() => setEditing(!editing)}><Pencil className="size-[1.125rem]" aria-hidden /></Button>
+        <ActButton icon="delete" url={`/api/reminders/${row.id}`} method="DELETE" ask={`Delete the reminder for “${row.label}”?`} preview={whenText(row)} aria-label={`Delete the reminder for ${row.label}`}>Delete</ActButton>
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-text-muted">
-        <span className="mr-auto">{[when, QUIET[row.kind]].filter(Boolean).join(". ")}{row.enabled ? "" : ", paused"}</span>
-        <ActButton url={`/api/reminders/${row.id}`} method="PATCH" body={{ enabled: !row.enabled }} aria-label={`${row.enabled ? "Pause" : "Resume"} the reminder for ${row.label}`}>{row.enabled ? "Pause" : "Resume"}</ActButton>
-        <ActButton url={`/api/reminders/${row.id}`} method="DELETE" ask="Delete it?" aria-label={`Delete the reminder for ${row.label}`}>Delete</ActButton>
-      </div>
+      {editing ? <EditReminder row={row} /> : null}
+      <FormError error={error} />
     </li>
+  );
+}
+
+/** Picking a time is what sets it. `about` says what it is for; without it the time can't be picked yet. */
+export function NewReminder({ about, pickDays, reminders, onStart, onDone }: { about: Record<string, string> | null; pickDays: boolean; reminders: ReminderRow[]; onStart?: () => void; onDone: () => void }) {
+  const { field, days, pickDays: setDays, saving, error } = useNewReminder(about ?? {}, pickDays, reminders, onDone);
+  return (
+    <div className="space-y-3">
+      {days ? <DayPicker value={days} onChange={setDays} /> : null}
+      <label className="block text-xs text-text-secondary">
+        {saving ? "Saving…" : "Pick a time and it's set"}
+        <input type="time" disabled={!about} {...field} onFocus={() => { onStart?.(); field.onFocus(); }} className={`${INPUT_CLASS} disabled:opacity-50`} />
+      </label>
+      <FormError error={error} />
+    </div>
   );
 }
 
 /** An optional nudge, right where the thing itself lives. Pass every reminder; it finds its own. */
 export function RemindMe({ kind, targetId, name, reminders }: { kind: TargetKind; targetId: string; name: string; reminders: ReminderRow[] }) {
-  const { time, setTime, days, setDays, pickDays, error, pending, submit } = useRemindMe(kind, targetId);
-  const mine = reminders.filter((r) => r.kind === kind && r.targetId === targetId);
+  const { allowed, onPhone } = useNotifications();
+  const [adding, setAdding] = useState(false), [round, setRound] = useState(0);
+  const done = useCallback(() => { setAdding(false); setRound((n) => n + 1); }, []);
+  const mine = reminders.filter((r) => r.kind === kind && r.targetId === targetId), on = mine.filter((r) => r.enabled);
   return (
     <details>
       <summary aria-label={`Remind me about ${name}`} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-secondary">
-        <Bell className="size-4" aria-hidden />
-        {mine.length ? `Reminds you at ${mine.map((r) => r.timeOfDay).join(", ")}` : "Remind me"}
+        <Bell className="size-4 shrink-0" aria-hidden />
+        <span className="min-w-0">
+          {on.length === 1 ? whenText(on[0]) : on.length ? `Reminds you at ${on.map((r) => clock(r.timeOfDay)).join(", ")}` : mine.length ? "Reminder is off" : "Remind me"}
+          {on.length && onPhone && allowed !== "granted" ? <span className="block text-xs text-critical">Can&apos;t reach you: notifications are off</span> : null}
+        </span>
       </summary>
       <div className="space-y-3 pt-1 pb-2">
         <AllowNotifications />
         {mine.length ? <ul className="-mx-4 divide-y divide-border">{mine.map((r) => <OwnReminder key={r.id} row={r} />)}</ul> : null}
-        <form className="space-y-3" onSubmit={submit}>
-          {pickDays ? <DayPicker value={days} onChange={setDays} /> : null}
-          <div className="flex items-end gap-2">
-            <label className="flex-1 text-xs text-text-secondary">At<input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={INPUT_CLASS} /></label>
-            <Button type="submit" size="sm" className="h-11" disabled={pending || !days.length}>{mine.length ? "Add another" : "Remind me"}</Button>
-          </div>
-          <FormError error={error} />
-        </form>
+        {adding || !mine.length
+          ? <NewReminder key={round} about={{ kind, [REMINDER_TARGETS[kind]]: targetId }} pickDays={hasDays(kind)} reminders={mine} onStart={() => setAdding(true)} onDone={done} />
+          : <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add another time</Button>}
       </div>
     </details>
   );

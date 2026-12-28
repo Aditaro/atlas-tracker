@@ -46,7 +46,7 @@ export default async function SeriesPage({
   const shown = showAll ? points : points.slice(0, Math.max(10, inWindow.length));
   return (
     <div>
-      <ModuleHeader module="metrics" title={series.name} back={{ href: "/metrics", label: "Measures" }} />
+      <ModuleHeader module="metrics" title={series.name} back={{ href: "/metrics", label: "Measures" }} actions={<><ArchiveSeries id={series.id} name={series.name} archived={series.archived} /><ActButton icon="delete" url={`/api/metrics/${series.id}`} method="DELETE" ask={`Delete “${series.name}”? Every reading goes too. Goals that followed it lose their link.`} goTo="/metrics" aria-label={`Delete ${series.name}`}>Delete this measure</ActButton></>} />
       {points.length > 1 ? <Card className="mt-4"><Trend values={[...points].reverse().map((p) => p.value)} /></Card> : null}
       <Card className="mt-4"><AddReading seriesId={series.id} today={today} /></Card>
       {series.archived ? null : <Card className="mt-4 py-2"><RemindMe kind="measure" targetId={series.id} name={series.name} reminders={reminders} /></Card>}
@@ -58,7 +58,7 @@ export default async function SeriesPage({
               <li key={p.date} className="flex items-center justify-between gap-2 px-4 py-2 text-sm">
                 <span className="text-text-secondary">{p.date}</span>
                 <span><strong>{p.value}</strong> {series.unit ?? ""}</span>
-                <DeleteReading seriesId={series.id} date={p.date} />
+                <DeleteReading seriesId={series.id} name={series.name} date={p.date} />
               </li>
             ))}
           </ul>
@@ -67,10 +67,6 @@ export default async function SeriesPage({
       {!showAll && shown.length < points.length ? <Link href={`/metrics/${series.id}?all=1`} className="mt-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Show all {points.length} readings</Link> : null}
       {showAll ? <Link href={`/metrics/${series.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Show recent readings</Link> : null}
       <Card className="mt-4"><details><summary className={summary}>Edit</summary><div className="pt-3"><EditMeasure id={series.id} name={series.name} unit={series.unit} direction={series.direction} /></div></details></Card>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <ArchiveSeries id={series.id} archived={series.archived} />
-        <ActButton url={`/api/metrics/${series.id}`} method="DELETE" ask={`Delete ${series.name} and every number in it?`} goTo="/metrics" aria-label={`Delete ${series.name}`}>Delete this measure</ActButton>
-      </div>
     </div>
   );
 }

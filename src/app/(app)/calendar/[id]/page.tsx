@@ -52,7 +52,7 @@ export default async function EventPage({
         }}
       />
       <EventPhotos eventId={event.id} photos={photos} />
-      <div className="mt-6"><ActButton url={`/api/events/${event.id}`} method="DELETE" goTo="/calendar" ask="Take this off the calendar?">Delete</ActButton></div>
+      <div className="mt-6"><ActButton url={`/api/events/${event.id}`} method="DELETE" goTo="/calendar" ask={`Delete “${event.title}”?`} preview={event.description} aria-label={`Delete ${event.title}`}>Delete</ActButton></div>
     </div>
   );
 }

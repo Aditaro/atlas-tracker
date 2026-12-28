@@ -3,6 +3,7 @@
 import { useCheckinForm, useMilestones } from "@/components/goals/use-goal-extras";
 import { Button } from "@/components/ui/button";
 import type { GoalSummary } from "@/lib/queries/goals";
+import { confirmFirst } from "@/components/ui/confirm";
 import { FormError } from "@/components/ui/form";
 
 const inputClass = "min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text outline-none placeholder:text-text-muted focus:border-accent";
@@ -42,12 +43,12 @@ export function Milestones({ goal, today }: { goal: GoalSummary; today: string }
         onChange={() => setDone(m.id, m.doneOn === null)} className="size-4" />
       <span className={`min-w-0 flex-1 truncate ${m.status === "done" ? "text-text-muted line-through" : ""}`}>{m.title}</span>
       <span data-numeric className={`shrink-0 text-xs ${m.status === "overdue" ? "text-critical" : "text-text-muted"}`}>{m.status === "overdue" ? "Overdue · " : ""}{m.dueOn}</span>
-      <button type="button" aria-label={`Remove "${m.title}"`} disabled={pending} onClick={() => remove(m.id)} className="shrink-0 rounded px-1.5 text-text-muted hover:bg-surface-2 hover:text-text">×</button>
+      <button type="button" aria-label={`Remove "${m.title}"`} disabled={pending} onClick={async () => { if (await confirmFirst(`Delete “${m.title}”?`)) remove(m.id); }} className="shrink-0 rounded px-1.5 text-text-muted hover:bg-surface-2 hover:text-text">×</button>
     </li>)}</ul> : <p className="mt-1 text-xs text-text-muted">None yet. Break the goal into dated steps.</p>}
     <form onSubmit={add} className="mt-2 flex flex-wrap gap-2">
       <input aria-label="Checkpoint" required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Next checkpoint" className={`${inputClass} min-w-40 flex-1`} />
       <input aria-label="Due date" type="date" required value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={`${inputClass} w-auto`} />
-      <Button type="submit" size="sm" disabled={pending}>Add</Button>
+      <Button type="submit" size="sm" disabled={pending}>{pending ? "Adding…" : "Add"}</Button>
     </form>
     {error ? <p role="alert" className="mt-1 text-sm text-critical">{error}</p> : null}
   </div>;

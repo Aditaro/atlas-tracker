@@ -29,7 +29,7 @@ export function PhotoPicker({ busy, onPhoto }: { busy: boolean; onPhoto: (photo:
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
-        <label className={`${PICK} bg-accent text-accent-ink`}><Camera className="size-4" aria-hidden />{busy ? "Opening…" : "Take photo"}{input(true)}</label>
+        <label className={`${PICK} bg-accent text-accent-ink`}><Camera className="size-4" aria-hidden />{busy ? "Saving…" : "Take photo"}{input(true)}</label>
         <label className={`${PICK} border border-border bg-surface-2`}><ImagePlus className="size-4" aria-hidden />Choose photo{input(false)}</label>
       </div>
       {camera.msg ? <p role="alert" className="text-sm text-critical">{camera.msg}</p> : null}

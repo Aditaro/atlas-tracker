@@ -83,7 +83,7 @@ export function WishCard({ wish, isFirst, accounts, categories, currency, today 
         <form className="mt-2" onSubmit={aside.onSubmit}>
           <span className="flex gap-2">
             <input className={INPUT} inputMode="decimal" aria-label={`Amount to keep for ${wish.name}`} placeholder="Amount" value={aside.text} onChange={(e) => aside.setText(e.target.value)} required />
-            <Button type="submit" className="mt-1 h-11 shrink-0" disabled={aside.pending}>Put aside</Button>
+            <Button type="submit" className="mt-1 h-11 shrink-0" disabled={aside.pending}>{aside.pending ? "Saving…" : "Put aside"}</Button>
           </span>
           <FormError error={aside.error} />
         </form>
@@ -115,7 +115,7 @@ export function WishCard({ wish, isFirst, accounts, categories, currency, today 
       </div>
       <div className="flex flex-wrap gap-1 border-t border-border pt-2">
         {isFirst ? null : <ActButton url={url} method="PATCH" body={{ first: true }} aria-label={`Save for ${wish.name} first`}>Save for this first</ActButton>}
-        <ActButton url={url} method="DELETE" ask="Take it off the list?" aria-label={`Delete ${wish.name}`}>Delete</ActButton>
+        <ActButton icon="delete" url={url} method="DELETE" ask={`Delete “${wish.name}”? Any purchase already recorded stays in Money.`} preview={wish.note} aria-label={`Delete ${wish.name}`}>Delete</ActButton>
       </div>
     </Card>
   );

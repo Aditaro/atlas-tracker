@@ -11,6 +11,7 @@ import { pipeline } from "node:stream/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { SignJWT } from "jose";
+import { unpack } from "./empty.mjs";
 import { migrateTo, restoreBackup, writeBackup } from "./portable.mjs";
 
 const data = process.argv[2];
@@ -40,6 +41,7 @@ const plain = (x) => (x instanceof Error ? [`${x.name}: ${x.message}`.replace(/\
 console.error = (...args) => print(...args.map(plain));
 
 const live = join(data, "db"), restored = join(data, "db-restored"), backups = join(data, "backups"), migrations = join(here, "drizzle");
+const sync = (path) => { const fd = openSync(path, "r"); try { fsyncSync(fd); } finally { closeSync(fd); } };
 const runner = (pg) => async (text, params) => (params ? (await pg.query(text, params)).rows : ((await pg.exec(text)).at(-1)?.rows ?? []));
 
 // A verified restore is waiting: swap it in. The old database is set aside for a week; a reset has just made a backup instead.
@@ -57,11 +59,32 @@ if (swap !== null) {
 if (existsSync(aside) && Date.now() - statSync(aside).ctimeMs > 7 * 86_400_000) rmSync(aside, { recursive: true, force: true });
 rmSync(join(data, "export.atlas"), { force: true }); // already saved where you chose
 rmSync(join(live, "VERIFIED"), { force: true });
-rmSync(restored, { recursive: true, force: true }); // an attempt that never finished
+for (const gone of [restored, `${restored}-partial`, `${live}-partial`]) rmSync(gone, { recursive: true, force: true }); // attempts that never finished
+
+/** Open the database in `dir`. With none there yet, unpack the empty one Atlas carries, or else make one, which takes seconds. */
+async function openDb(dir) {
+  if (!existsSync(dir)) {
+    const partial = `${dir}-partial`;
+    let placed = false;
+    try {
+      await unpack(join(here, "empty.db"), partial);
+      renameSync(partial, dir); // only once whole: being cut off before this leaves no half database
+      placed = true;
+      sync(data);
+      const pg = await PGlite.create(dir);
+      await pg.query("select 1 from drizzle.__drizzle_migrations");
+      return pg;
+    } catch (error) {
+      console.error("the ready-made database can't be used, making one", error);
+      rmSync(placed ? dir : partial, { recursive: true, force: true }); // only ever what was unpacked a moment ago
+    }
+  }
+  return PGlite.create(dir);
+}
 
 mkdirSync(backups, { recursive: true, mode: 0o700 });
 const existed = existsSync(live);
-const db = await PGlite.create(live);
+const db = await openDb(live);
 const query = runner(db);
 
 const KEEP = 7;
@@ -101,7 +124,6 @@ await new PGLiteSocketServer({ db, path: socket, maxConnections: 1 }).start();
 let flushed = 0;
 /** Put every changed file and folder under `root` onto storage. */
 function syncTree(root, since = 0) {
-  const sync = (path) => { const fd = openSync(path, "r"); try { fsyncSync(fd); } finally { closeSync(fd); } };
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
@@ -117,8 +139,8 @@ function flush() {
   syncTree(live, flushed);
   flushed = now - 2_000; // file times are coarse; overlap rather than miss one
 }
-flush();
-setInterval(() => { try { flush(); } catch (error) { console.error("flush failed", error); } }, 15_000).unref();
+const tryFlush = () => { try { flush(); } catch (error) { console.error("flush failed", error); } };
+setInterval(tryFlush, 15_000).unref();
 
 const token = () => new SignJWT({ userId: user.id }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(session));
 const allowed = (req) => {
@@ -168,7 +190,7 @@ async function device(req, res) {
       await pipeline(req, createWriteStream(incoming, { mode: 0o600 }));
       restoreReady = false;
       rmSync(restored, { recursive: true, force: true });
-      next = await PGlite.create(restored);
+      next = await openDb(restored);
       const done = await restoreBackup(runner(next), incoming, migrations);
       const [{ n }] = await runner(next)("select count(*)::int as n from users");
       if (!n) throw new Error("This backup has no one in it");
@@ -265,4 +287,5 @@ writeFileSync(join(data, "ready"), String(process.pid));
 const keepCompiled = () => module.flushCompileCache?.(); // Node 22+; Android never lets the process exit cleanly
 keepCompiled();
 console.log(`Atlas is ready in ${Math.round(performance.now())} ms`);
+setTimeout(tryFlush, 3_000).unref(); // the first one goes through every file, so let the first page go ahead of it
 setTimeout(keepCompiled, 20_000).unref(); // include the pages opened first

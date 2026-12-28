@@ -9,12 +9,14 @@ import {
   Search,
   Trophy,
 } from "lucide-react";
+import { MusclesWorked } from "@/components/fitness/body-figures";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { VolumeChart } from "@/components/fitness/volume-chart";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
+import { startOfWeek } from "@/lib/dates";
 import {
   formatKg,
   formatRecord,
@@ -22,6 +24,7 @@ import {
   PR_LABEL,
 } from "@/lib/fitness/format";
 import {
+  getMuscleSets,
   getRecentPRs,
   getRoutines,
   getWeeklyVolume,
@@ -46,13 +49,14 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
   const { tag: raw } = await searchParams;
   const tag = typeof raw === "string" ? raw : undefined;
   // Independent reads — no reason to make them wait for each other.
-  const [routines, planned, tags, history, volume, records] = await Promise.all([
+  const [routines, planned, tags, history, volume, records, week] = await Promise.all([
     getRoutineTexts(user.id),
     getRoutines(user.id),
     getWorkoutTags(user.id),
     getWorkouts(user.id, { limit: 30, tag }),
     getWeeklyVolume(user.id, today, 12),
     getRecentPRs(user.id, 5),
+    getMuscleSets(user.id, { since: startOfWeek(today, 1) }),
   ]);
 
   const muscles = await getWorkoutMuscles(user.id, history);
@@ -60,10 +64,11 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="fitness" title="Fitness" />
-        <Link href="/fitness/new" className={`${buttonVariants({ variant: "primary", size: "sm" })} mt-3`}><Plus className="size-4" aria-hidden />Track workout</Link>
-      </div>
+      <ModuleHeader module="fitness" title="Fitness" actions={<Link href="/fitness/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" aria-hidden />Track workout</Link>} />
+      <Link href="/fitness/body" className="press mt-3 flex items-center gap-2 rounded-card border border-border bg-surface py-3 pr-3 pl-4 shadow-[var(--shadow)]">
+        <div className="min-w-0 flex-1"><MusclesWorked title="This week" load={week} empty="Nothing to colour in yet. Your next workout starts the picture." /></div>
+        <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
+      </Link>
       <section aria-labelledby="routines" className="mt-6">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 id="routines" className="text-sm font-semibold text-text-secondary">Your routines</h2>

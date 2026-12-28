@@ -39,6 +39,7 @@ export default async function TaskPage({
         module="tasks"
         title={done ? "Done" : "Task"}
         back={back}
+        actions={<ActButton icon="delete" url={`/api/tasks/${task.id}`} method="DELETE" goTo={back.href} ask={`Delete “${task.title}”? Its notes and reminders go too.${task.recurrenceRule ? " Future repeats go too." : ""}`} preview={task.notes} aria-label={`Delete ${task.title}`}>Delete</ActButton>}
       />
 
       {done ? (
@@ -73,7 +74,6 @@ export default async function TaskPage({
       )}
 
       {!done && task.scheduledFor ? <Card className="mt-4 py-2"><RemindMe kind="task" targetId={task.id} name={task.title} reminders={reminders} /></Card> : null}
-      <div className="mt-6"><ActButton url={`/api/tasks/${task.id}`} method="DELETE" goTo={back.href} ask={task.recurrenceRule ? "Delete this and stop it repeating? Future instances go with it." : "Delete this task?"}>Delete</ActButton></div>
     </div>
   );
 }

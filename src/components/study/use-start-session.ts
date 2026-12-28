@@ -43,7 +43,7 @@ export function useStartSession(presets: StudyPreset[]) {
       return;
     }
     setPending(true); setError(null);
-    const { ok, body } = await jsonRequest("/api/study/sessions", "POST", { intention: label, notes: notes.trim() || null, method: method || null, presetId: preset?.id ?? null, plan: buildTimerPlan(selectedShape) });
+    const { ok, body } = await jsonRequest("/api/study/sessions", "POST", { intention: label, notes: notes.trim() || null, method: method || null, presetId: preset?.id ?? null, plan: buildTimerPlan(selectedShape) }, false);
     if (ok && body?.id) { router.push(`/study/${body.id}`); router.refresh(); return; }
     setError(body?.error ?? "That study session did not start."); setPending(false);
   }

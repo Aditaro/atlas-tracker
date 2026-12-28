@@ -49,7 +49,7 @@ export default async function WishesPage() {
               <li key={b.id} className="flex min-h-11 items-center gap-3 py-1 text-sm">
                 <span className="min-w-0 flex-1 truncate">{b.name}<span className="block text-xs text-text-muted">{shortDate(b.date, { relativeTo: today })}</span></span>
                 <Money minor={b.paidMinor} currency={user.currency} tone="plain" />
-                <ActButton url={`/api/finance/wishes/${b.id}/buy`} method="DELETE" ask="Take the purchase back out of Money?" aria-label={`Undo buying ${b.name}`}>Undo</ActButton>
+                <ActButton url={`/api/finance/wishes/${b.id}/buy`} method="DELETE" ask={`Undo buying “${b.name}”? Its Money entry goes too, and the wish returns to your list.`} aria-label={`Undo buying ${b.name}`}>Undo</ActButton>
               </li>
             ))}
           </ul>

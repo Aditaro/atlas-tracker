@@ -11,11 +11,11 @@ export function useAct() {
   const [pending, setPending] = useState(false);
   // A ref, not state: two taps in one frame both see the old state, and would save twice.
   const inFlight = useRef(false);
-  async function act(url: string, method: string, body?: unknown, after?: () => void, conflict?: string) {
+  async function act(url: string, method: string, body?: unknown, after?: () => void, conflict?: string, said?: string | false) {
     if (inFlight.current) return;
     inFlight.current = true;
     setPending(true);
-    const r = await jsonRequest(url, method, body);
+    const r = await jsonRequest(url, method, body, said);
     inFlight.current = false;
     setPending(false);
     if (r.ok) { setError(null); after?.(); router.refresh(); }

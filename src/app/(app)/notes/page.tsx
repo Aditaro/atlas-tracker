@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, Network, Plus, Search, Sun } from "lucide-react";
+import { Bookmark, ClipboardCheck, Network, Plus, Search, Sun } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -30,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           </div>
           <nav aria-label="Notes tools" className="mt-3 flex flex-wrap gap-2">
             <Link href={`/notes/new?kind=journal&date=${today}`} className={buttonVariants({ size: "sm" })}><Sun className="size-4" />Journal</Link>
+            <Link href="/notes/lists" className={buttonVariants({ size: "sm" })}><Bookmark className="size-4" />Lists</Link>
             <Link href="/notes/review" className={buttonVariants({ size: "sm" })}><ClipboardCheck className="size-4" />Weekly review</Link>
             <Link href="/notes/graph" className={buttonVariants({ size: "sm" })}><Network className="size-4" />Links</Link>
           </nav>

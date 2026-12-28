@@ -4,26 +4,26 @@ import { useState } from "react";
 import { useAddMedia } from "@/components/media/use-add-media";
 import { useEditMedia } from "@/components/media/use-edit-media";
 import { listKey, useImportAnilist } from "@/components/media/use-import-anilist";
+import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { confirmFirst } from "@/components/ui/confirm";
 import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
 import { MEDIA_KINDS, MEDIA_STATUSES, STATUS_LABEL } from "@/lib/media-shared";
 
 type Status = (typeof MEDIA_STATUSES)[number];
 const chip = (on: boolean) => `min-h-11 rounded-full border px-3.5 text-sm capitalize ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-secondary"}`;
 
-/** Find it, then say which list it belongs on. Films, shows, books and games are added by name. */
+/** Type the title, say what it is, add it: in any order. Where AniList is on, it can also be looked up there. */
 export function AddMedia({ owned, anilist }: { owned: number[]; anilist: boolean }) {
-  const { words, setWords, hits, mine, busy, saving, error, search, add, byName } = useAddMedia(owned);
+  const { words, setWords, kind, setKind, missing, hits, mine, busy, saving, adding, error, search, add, byName } = useAddMedia(owned);
   return (
-    <div className="mt-4 space-y-5">
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (anilist) void search(); }}>
-        <input aria-label="Title" value={words} onChange={(e) => setWords(e.target.value)} autoFocus maxLength={200} placeholder="Frieren, One Piece…" className={INPUT.replace("mt-1 ", "")} />
-        {anilist ? <Button type="submit" variant="primary" disabled={busy}>{busy ? "Looking…" : "Search"}</Button> : null}
-      </form>
+    <form className="mt-4 space-y-5" onSubmit={(e) => { e.preventDefault(); void (anilist ? search() : byName()); }}>
+      <div className="flex items-end gap-2">
+        <label className="min-w-0 flex-1 text-sm text-text-secondary">Title<input value={words} onChange={(e) => setWords(e.target.value)} autoFocus maxLength={200} placeholder="Frieren, One Piece…" className={INPUT} /></label>
+        {anilist ? <Button type="submit" disabled={busy}>{busy ? "Looking…" : "Search AniList"}</Button> : null}
+      </div>
       {anilist ? <p className="text-xs text-text-muted">Search looks up anime and manga on AniList. AniList gets the words you type and your internet address, as any website would.</p> : null}
       <FormError error={error} />
-      {hits?.length === 0 ? <p className="text-sm text-text-secondary">AniList has nothing by that name. Try fewer words, or add it by name.</p> : null}
+      {hits?.length === 0 ? <p className="text-sm text-text-secondary">AniList has nothing by that name. Try fewer words, or add it yourself below.</p> : null}
       {hits?.length ? (
         <ul className="space-y-4">
           {hits.map((hit) => (
@@ -34,7 +34,7 @@ export function AddMedia({ owned, anilist }: { owned: number[]; anilist: boolean
                 <p className="line-clamp-2 text-sm font-medium">{hit.title}</p>
                 <p className="mt-0.5 text-xs text-text-muted">{[hit.kind === "anime" ? "Anime" : "Manga", hit.format?.replaceAll("_", " ").toLowerCase(), hit.year, hit.total ? `${hit.total} ${hit.kind === "anime" ? "episodes" : "chapters"}` : null].filter(Boolean).join(" · ")}</p>
                 {mine.has(hit.anilistId) ? <p className="mt-3 text-sm text-good">In your list</p> : (
-                  <div className="mt-2 flex flex-wrap gap-2">{([["planned", "Plan"], ["in_progress", hit.kind === "anime" ? "Watching" : "Reading"], ["completed", "Done"]] as const).map(([s, label]) => <button key={s} type="button" onClick={() => add(hit, s)} className={chip(false)}>{label}</button>)}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">{([["planned", "Plan"], ["in_progress", hit.kind === "anime" ? "Watching" : "Reading"], ["completed", "Done"]] as const).map(([s, label]) => <button key={s} type="button" disabled={adding !== null} onClick={() => add(hit, s)} className={`${chip(false)} disabled:opacity-50`}>{label}</button>)}</div>
                 )}
               </div>
             </li>
@@ -42,10 +42,14 @@ export function AddMedia({ owned, anilist }: { owned: number[]; anilist: boolean
         </ul>
       ) : null}
       <fieldset>
-        <legend className="mb-2 text-sm text-text-secondary">{anilist ? "Or add it by name as a" : "Add it as a"}</legend>
-        <div className="flex flex-wrap gap-2">{MEDIA_KINDS.map((k) => <button key={k} type="button" disabled={saving} onClick={() => byName(k)} className={chip(false)}>{k}</button>)}</div>
+        <legend className="mb-2 text-sm text-text-secondary">{anilist ? "Or add it yourself. What is it?" : "What is it?"}</legend>
+        <div className="flex flex-wrap gap-2">{MEDIA_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={chip(kind === k)}>{k}</button>)}</div>
       </fieldset>
-    </div>
+      <div className="space-y-2">
+        <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" disabled={saving || !!missing} aria-describedby="add-missing" onClick={byName}>{saving ? "Saving…" : "Add to your list"}</Button>
+        <p id="add-missing" className="min-h-5 text-sm text-text-muted">{missing}</p>
+      </div>
+    </form>
   );
 }
 
@@ -96,7 +100,7 @@ export function ImportAnilist({ owned }: { owned: number[] }) {
 export type MediaRow = { id: string; kind: string; title: string; status: Status; progress: string | null; done: number; total: number | null; startedOn: string | null; finishedOn: string | null; rating: number | null; comment: string | null };
 
 export function EditMedia({ item }: { item: MediaRow }) {
-  const { status, setStatus, rating, setRating, progressInWords, error, submit, remove } = useEditMedia(item);
+  const { status, setStatus, rating, setRating, progressInWords, error, pending, submit } = useEditMedia(item);
   return (
     <form className="mt-4 space-y-5" onSubmit={submit}>
       <fieldset><legend className="mb-2 text-sm text-text-secondary">List</legend><div className="flex flex-wrap gap-2">{MEDIA_STATUSES.map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={chip(status === s)}>{STATUS_LABEL[s]}</button>)}</div></fieldset>
@@ -111,8 +115,8 @@ export function EditMedia({ item }: { item: MediaRow }) {
       <label className="block text-sm text-text-secondary">What did you think?<textarea name="comment" defaultValue={item.comment ?? ""} maxLength={4000} rows={5} className="mt-1 w-full rounded-lg border border-border bg-surface-2 p-3 text-base text-text" /></label>
       <FormError error={error} />
       <div className="flex gap-2">
-        <Button type="submit" variant="primary" size="lg" className="flex-1 sm:flex-none">Save</Button>
-        <Button type="button" size="lg" variant="ghost" onClick={async () => { if (await confirmFirst(`Delete “${item.title}”?`)) remove(); }}>Delete</Button>
+        <Button type="submit" variant="primary" size="lg" className="flex-1 sm:flex-none" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+        <ActButton icon="delete" url={`/api/media/${item.id}`} method="DELETE" goTo="/media" ask={`Delete “${item.title}”?`} preview={item.comment} aria-label={`Delete ${item.title}`}>Delete</ActButton>
       </div>
     </form>
   );

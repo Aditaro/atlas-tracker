@@ -14,34 +14,42 @@ export function ModuleHeader({
   module,
   title,
   back,
+  actions,
 }: {
   module: ModuleKey | LensDef;
   title?: string;
   back?: { href: string; label: string };
+  /** Buttons for the thing itself, such as Edit, on the same line as its name. */
+  actions?: React.ReactNode;
 }) {
   const def = typeof module === "string" ? MODULES[module] : module;
   const family = "family" in def ? def.family : null;
   const Icon = def.icon;
 
-  return (
-    <header className="pt-2 pb-1">
-      {back ? (
-        <Link
-          href={back.href}
-          className="-mt-1 inline-flex min-h-11 items-center gap-1 pr-3 text-sm text-text-muted hover:text-text"
-        >
-          <ArrowLeft className="size-4" />
-          {back.label}
+  // One line: the way back, the name, and what you can do with it.
+  if (back) {
+    return (
+      <header className="flex items-start gap-1 pb-1">
+        <Link href={back.href} aria-label={`Back to ${back.label}`} className="press -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-text-muted hover:bg-surface-2 hover:text-text">
+          <ArrowLeft className="size-5" aria-hidden />
         </Link>
-      ) : null}
+        <h1 className="min-w-0 flex-1 py-2 font-display text-xl leading-7 font-bold text-pretty break-words">{title ?? def.label}</h1>
+        {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
+      </header>
+    );
+  }
+
+  return (
+    <header className="flex items-start justify-between gap-3 pt-1 pb-1">
       <div className="flex items-center gap-2">
         <Icon
           className={`size-5 shrink-0 ${family ? "" : "text-accent"}`}
           style={family ? { color: `var(--f-${family})` } : undefined}
           aria-hidden
         />
-        <h1 className="font-display text-3xl font-bold">{title ?? def.label}</h1>
+        <h1 className="font-display text-2xl font-bold">{title ?? def.label}</h1>
       </div>
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>
   );
 }

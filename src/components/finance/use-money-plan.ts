@@ -31,6 +31,7 @@ export function useAddRegular({ kind, bankId, newBank, budgets, investments, cur
   const { act, error, pending } = useAct();
   const amount = useAmount("", currency);
   const [name, setName] = useState(""), [day, setDay] = useState("1"), [failed, setFailed] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   // Fixed until it saves, so a second try can't make a second one.
   const [ids, setIds] = useState(() => ({ bill: newId(), fund: newId() }));
   // Another name is another investment, so it gets its own id.
@@ -42,24 +43,29 @@ export function useAddRegular({ kind, bankId, newBank, budgets, investments, cur
     const amountMinor = amount.read();
     if (!amountMinor) return;
     setFailed(null);
-    const called = name.trim() || (kind === "salary" ? "Salary" : "");
-    let accountId = bankId, investmentId: string | null = null;
-    if (!accountId) {
-      const made = await jsonRequest("/api/finance/accounts", "POST", { id: newBank, name: "Bank", type: "checking", openingBalanceMinor: 0 });
-      if (!made.ok) return setFailed(made.body?.error ?? "That didn't save. Try again.");
-      accountId = newBank;
-    }
-    if (kind === "sip") {
-      investmentId = investments.find((i) => i.name.toLowerCase() === called.toLowerCase())?.id ?? null;
-      if (!investmentId) {
-        const made = await jsonRequest("/api/finance/investments", "POST", { id: ids.fund, name: called, kind: "sip" });
+    setSubmitting(true);
+    try {
+      const called = name.trim() || (kind === "salary" ? "Salary" : "");
+      let accountId = bankId, investmentId: string | null = null;
+      if (!accountId) {
+        const made = await jsonRequest("/api/finance/accounts", "POST", { id: newBank, name: "Bank", type: "checking", openingBalanceMinor: 0 }, false);
         if (!made.ok) return setFailed(made.body?.error ?? "That didn't save. Try again.");
-        investmentId = ids.fund;
+        accountId = newBank;
       }
+      if (kind === "sip") {
+        investmentId = investments.find((i) => i.name.toLowerCase() === called.toLowerCase())?.id ?? null;
+        if (!investmentId) {
+          const made = await jsonRequest("/api/finance/investments", "POST", { id: ids.fund, name: called, kind: "sip" }, false);
+          if (!made.ok) return setFailed(made.body?.error ?? "That didn't save. Try again.");
+          investmentId = ids.fund;
+        }
+      }
+      await act("/api/finance/bills", "POST", { id: ids.bill, kind, name: called, amountMinor, cadence: "monthly", dayOfMonth: Number(day), accountId, investmentId, categoryId: kind === "bill" || kind === "subscription" ? budgets.find((b) => b.name.toLowerCase() === called.toLowerCase())?.id ?? null : null }, () => { setName(""); amount.setText(""); setIds({ bill: newId(), fund: newId() }); });
+    } finally {
+      setSubmitting(false);
     }
-    await act("/api/finance/bills", "POST", { id: ids.bill, kind, name: called, amountMinor, cadence: "monthly", dayOfMonth: Number(day), accountId, investmentId, categoryId: kind === "bill" || kind === "subscription" ? budgets.find((b) => b.name.toLowerCase() === called.toLowerCase())?.id ?? null : null }, () => { setName(""); amount.setText(""); setIds({ bill: newId(), fund: newId() }); });
   }
-  return { name, rename, text: amount.text, setText: amount.setText, day, setDay, add, pending, error: amount.bad ?? failed ?? error };
+  return { name, rename, text: amount.text, setText: amount.setText, day, setDay, add, pending: pending || submitting, error: amount.bad ?? failed ?? error };
 }
 
 /** What you keep aside each month for the wish list. Blank clears it. */

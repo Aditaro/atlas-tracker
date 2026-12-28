@@ -71,8 +71,8 @@ function Amount({ item, currency }: { item: RegularItem; currency: string }) {
     <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <span className="min-w-0 flex-1 truncate text-sm">{item.name}<span className="block text-xs text-text-muted">{item.cadence === "yearly" ? "Every year" : `Day ${item.rule.dayOfMonth}`}</span></span>
       <input aria-label={`${item.name} amount`} inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} data-numeric className={`${FIELD} w-28`} />
-      <Button type="submit" size="sm" className="h-11" aria-label={`Save ${item.name}`} disabled={pending}>Save</Button>
-      <ActButton url={`/api/finance/bills/${item.id}`} method="DELETE" ask="Remove it? Past entries stay." aria-label={`Remove ${item.name}`}>Remove</ActButton>
+      <Button type="submit" size="sm" className="h-11" aria-label={`Save ${item.name}`} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+      <ActButton icon="delete" url={`/api/finance/bills/${item.id}`} method="DELETE" ask={`Delete “${item.name}”? Past entries stay.`} aria-label={`Delete ${item.name}`}>Delete</ActButton>
       <FormError error={error} />
     </form>
   );
@@ -85,7 +85,7 @@ function AddRegular({ kind, hint, bankId, newBank, budgets, investments, currenc
       {kind === "salary" ? null : <label className="w-full text-xs text-text-muted">Name<input required maxLength={100} value={name} onChange={(e) => rename(e.target.value)} placeholder={hint} className={`${FIELD} mt-1 w-full`} /></label>}
       <label className="min-w-0 flex-1 text-xs text-text-muted">How much<input required inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} data-numeric className={`${FIELD} mt-1 w-full`} /></label>
       <label className="w-20 text-xs text-text-muted">On day<input required type="number" inputMode="numeric" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} className={`${FIELD} mt-1 w-full`} /></label>
-      <Button type="submit" size="sm" className="h-11" disabled={pending}>Add</Button>
+      <Button type="submit" size="sm" className="h-11" disabled={pending}>{pending ? "Adding…" : "Add"}</Button>
       <FormError error={error} />
     </form>
   );
@@ -96,7 +96,7 @@ function WishAmount({ minor, currency }: { minor: number | null; currency: strin
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <label className="min-w-0 flex-1 text-xs text-text-muted">Keep aside each month<input inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} data-numeric className={`${FIELD} mt-1 w-full`} /></label>
-      <Button type="submit" size="sm" className="h-11" aria-label="Save the wish list amount" disabled={pending}>Save</Button>
+      <Button type="submit" size="sm" className="h-11" aria-label="Save the wish list amount" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
       <FormError error={error} />
     </form>
   );

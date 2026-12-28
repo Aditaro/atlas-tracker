@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useWeekPlan, type PlanChange } from "@/components/fitness/use-week-plan";
+import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import type { PlannedDay, RoutineSummary } from "@/lib/queries/fitness";
 import { LOCALE } from "@/lib/dates";
@@ -213,8 +214,8 @@ function DayEditor({
     );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-card border border-border bg-surface p-4">
+    <Sheet label={`Plan ${dayLabel(day.date)}`} onClose={onClose} className="mb-4">
+      <div className="p-4">
         <p className="font-display text-lg font-bold">{dayLabel(day.date)}</p>
         <p className="mt-0.5 text-xs text-text-muted">{describe(day)}</p>
 
@@ -302,7 +303,7 @@ function DayEditor({
           </button>
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }
 

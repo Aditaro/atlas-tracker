@@ -16,9 +16,10 @@ export function ExerciseField({ label, value, onChange, className }: { label: st
   function type(name: string) { onChange(name); setSearch(name); setAt(-1); setOpen(true); }
   function pick(name: string) { onChange(name); setOpen(false); setAt(-1); }
   function key(e: React.KeyboardEvent) {
+    if (e.key === "Enter") e.preventDefault(); // it picks, and never saves the form around it
     if (!shown.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((n) => (n + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length); }
-    else if (e.key === "Enter" && shown[at]) { e.preventDefault(); pick(shown[at].name); }
+    else if (e.key === "Enter" && shown[at]) pick(shown[at].name);
     else if (e.key === "Escape") setOpen(false);
   }
 

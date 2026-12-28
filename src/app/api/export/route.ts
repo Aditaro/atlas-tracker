@@ -3,7 +3,7 @@ import { db } from "@/db";
 import {
   accounts, categories, challengeAttempts, challengeDays, challengeRuleLogs,
   challengeRules, challenges, decisionLinks, decisionReviews, decisions, events,
-  exercises, foodEntries, foods, freeDays, macroDays, recipes, rewardClaims, rewards, habitSkips, goalCheckins, goalLinks, goalMilestones, goalNotes, goals, habitLogs, budgets, mediaItems, ideas, hobbies, hobbySessions, meditationSessions, dailyPhotos, voiceNotes, specialDays, practiceProblems, recurringBills, billPayments, wishes, investments, investmentEntries, habitSlips, habits, insights, reminders,
+  exercises, foodEntries, foods, freeDays, macroDays, recipes, rewardClaims, rewards, habitSkips, goalCheckins, goalLinks, goalMilestones, goalNotes, goals, habitLogs, budgets, mediaItems, ideas, hobbies, hobbySessions, meditationSessions, dailyPhotos, voiceNotes, specialDays, practiceProblems, recurringBills, billPayments, wishes, investments, investmentEntries, habitSlips, habits, insights, listItems, lists, reminders,
   metricPoints, metricSeries, minimumChecks, noteLinks, notes, nutritionTargets, personalRecords,
   planOverrides, projectNotes, projects, routineExercises, routineSchedule, routines,
   studyPresets, studySessions, taggings, tags, tasks, transactions,
@@ -177,7 +177,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
   // What you sat with is reflective writing, so meditation notes follow the journal opt-in too.
   const [
     budgetRows, mediaRows, ideaRows, hobbyRows, meditationAll, photoRows, voiceRows,
-    specialRows, billRows, investmentRows, practiceRows, reminderRows, wishRows,
+    specialRows, billRows, investmentRows, practiceRows, reminderRows, wishRows, listRows,
   ] = await Promise.all([
     db.select().from(budgets).where(eq(budgets.userId, user.id)),
     db.select().from(mediaItems).where(eq(mediaItems.userId, user.id)),
@@ -192,12 +192,14 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
     db.select().from(practiceProblems).where(eq(practiceProblems.userId, user.id)),
     db.select().from(reminders).where(eq(reminders.userId, user.id)),
     db.select().from(wishes).where(eq(wishes.userId, user.id)),
+    db.select().from(lists).where(eq(lists.userId, user.id)),
   ]);
   const meditationRows = meditationAll.map((m) => (includeJournals ? m : { ...m, note: null }));
-  const [hobbySessionRows, billPaymentRows, investmentEntryRows] = await Promise.all([
+  const [hobbySessionRows, billPaymentRows, investmentEntryRows, listItemRows] = await Promise.all([
     hobbyRows.length ? db.select().from(hobbySessions).where(inArray(hobbySessions.hobbyId, hobbyRows.map((h) => h.id))) : [],
     billRows.length ? db.select().from(billPayments).where(inArray(billPayments.billId, billRows.map((b) => b.id))) : [],
     investmentRows.length ? db.select().from(investmentEntries).where(inArray(investmentEntries.investmentId, investmentRows.map((i) => i.id))) : [],
+    listRows.length ? db.select().from(listItems).where(inArray(listItems.listId, listRows.map((l) => l.id))) : [],
   ]);
   const attemptIds = challengeAttemptRows.map((row) => row.id);
   const workoutExerciseIds = workoutExerciseRows.map((row) => row.id);
@@ -236,7 +238,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
       minimumChecks: "Monthly confirmations that an account kept its minimum balance.",
       transactions: "Signed account-ledger entries; transfers share transferGroupId.",
       habits: "Habit definitions (build or break), daily logs, and break-habit slips; slips are included only with journals.", tasks: "Tasks, project references, and recurrence lineage.", projects: "Projects with deadlines and finish dates, and what you logged on them; the log is included only with journals.",
-      notes: "Markdown notes; journal rows are included only when requested.", metrics: "Numeric time series and dated points.",
+      notes: "Markdown notes; journal rows are included only when requested.", metrics: "Numeric time series and dated points.", lists: "Lists of things worth keeping, and their items with a link, a note and the id of a picture.",
       fitness: "Routines, exercise definitions, workout history, sets, and personal records.",
       nutrition: "Foods, daily food entries, typed-in day totals, recipes, and nutrition targets.", study: "Timer presets and durable session snapshots/check-ins.",
       goals: "Goal definitions (with optional weekly/monthly targets), source links, dated milestones, and weekly check-ins; check-ins are included only with journals.", challenges: "Rules, attempt history, days, and rule logs.",
@@ -245,7 +247,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
       insights: "Cached deterministic insight records, if any exist.",
     },
     data: {
-      accounts: accountRows, minimumChecks: minimumCheckRows, categories: categoryRows, transactions: transactionRows, habits: habitRows, habitLogs: habitLogRows, habitSlips: slipRows, reminders: reminderRows, budgets: budgetRows, mediaItems: mediaRows, ideas: ideaRows, hobbies: hobbyRows, hobbySessions: hobbySessionRows, meditationSessions: meditationRows, dailyPhotos: photoRows, specialDays: specialRows, practiceProblems: practiceRows, recurringBills: billRows, billPayments: billPaymentRows, wishes: wishRows, investments: investmentRows, investmentEntries: investmentEntryRows, voiceNotes: voiceRows,
+      accounts: accountRows, minimumChecks: minimumCheckRows, categories: categoryRows, transactions: transactionRows, habits: habitRows, habitLogs: habitLogRows, habitSlips: slipRows, reminders: reminderRows, budgets: budgetRows, mediaItems: mediaRows, ideas: ideaRows, hobbies: hobbyRows, hobbySessions: hobbySessionRows, meditationSessions: meditationRows, dailyPhotos: photoRows, specialDays: specialRows, practiceProblems: practiceRows, recurringBills: billRows, billPayments: billPaymentRows, wishes: wishRows, lists: listRows, listItems: listItemRows, investments: investmentRows, investmentEntries: investmentEntryRows, voiceNotes: voiceRows,
       projects: projectRows, projectNotes: projectNoteRows, tasks: taskRows, notes: noteRows, noteLinks: visibleNoteLinkRows, events: eventRows, metricSeries: seriesRows, metricPoints: metricPointRows,
       exercises: exerciseRows, routines: routineRows, routineExercises: routineExerciseRows, routineSchedule: scheduleRows, planOverrides: overrideRows,
       workouts: workoutRows, workoutExercises: workoutExerciseRows, workoutSets: workoutSetRows, personalRecords: recordRows,

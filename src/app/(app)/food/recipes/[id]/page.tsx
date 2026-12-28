@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pencil } from "lucide-react";
 import { IngredientChecklist } from "@/components/food/ingredient-checklist";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { ActButton } from "@/components/ui/act-button";
@@ -33,7 +34,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
 
   return (
     <div>
-      <ModuleHeader module="food" title={recipe.name} back={{ href: "/food", label: "Food" }} />
+      <ModuleHeader module="food" title={recipe.name} back={{ href: "/food", label: "Food" }} actions={<><Link href={`/food/recipes/${id}/edit`} className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={`Edit ${recipe.name}`}><Pencil className="size-[1.125rem]" /></Link><ActButton icon="delete" url={`/api/food/recipes/${id}`} method="DELETE" ask={`Delete “${recipe.name}”? Its ingredients and steps go too.`} preview={recipe.method} goTo="/food" aria-label={`Delete ${recipe.name}`}>Delete</ActButton></>} />
 
       {recipe.tags.length > 0 || facts.length > 0 || recipe.favourite ? (
         <p className="mt-1 text-sm text-text-muted">
@@ -71,10 +72,6 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           </a>
         ) : null}
 
-        <Link href={`/food/recipes/${id}/edit`} className={buttonVariants({ variant: "primary" }) + " w-full"}>
-          Edit recipe
-        </Link>
-        <ActButton url={`/api/food/recipes/${id}`} method="DELETE" ask="Delete this recipe?" goTo="/food" aria-label={`Delete ${recipe.name}`}>Delete</ActButton>
       </div>
     </div>
   );

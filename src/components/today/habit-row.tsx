@@ -9,8 +9,8 @@ import { cn } from "@/lib/cn";
 import { amountDone, type HabitRowData } from "@/lib/habits-shared";
 
 /**
- * Streaks are framed against your own best, never against an ideal — "3 from
- * your best" is the sentence that makes someone open the app tomorrow.
+ * Streaks are framed against your own best, never against an ideal: "3 from
+ * your best" is the sentence that makes someone open the app tomorrow. The run itself is the number beside it.
  * A broken streak is stated plainly and without red; nothing here scolds.
  */
 function streakLine(data: HabitRowData) {
@@ -20,22 +20,18 @@ function streakLine(data: HabitRowData) {
 
   if (currentStreak === 0) {
     if (longestStreak > 0) {
-      return `Best run ${longestStreak} ${unit(longestStreak)} — start another`;
+      return `Best run ${longestStreak} ${unit(longestStreak)}, start another`;
     }
     // A weekly-quota habit can have plenty of history and still no completed
     // week. "Not started yet" would be a lie; the quota says more anyway.
     if (weekProgress) {
       return weekProgress.done >= weekProgress.target
-        ? "Quota met — first full week"
+        ? "Your first full week"
         : `${weekProgress.target - weekProgress.done} more for a full week`;
     }
     return "Not started yet";
   }
-  if (currentStreak >= longestStreak) {
-    return `${currentStreak} ${unit(currentStreak)} — your best yet`;
-  }
-  const gap = longestStreak - currentStreak;
-  return `${currentStreak} ${unit(currentStreak)} · ${gap} from your best`;
+  return currentStreak >= longestStreak ? "Your best yet" : `${longestStreak - currentStreak} from your best`;
 }
 
 /** A target above one is an amount to fill in; anything else is simply done or not. */

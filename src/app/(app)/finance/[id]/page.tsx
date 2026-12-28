@@ -56,6 +56,9 @@ export default async function TransactionPage({
    */
   const fromLeg = legs.find((leg) => leg.amountMinor < 0);
   const toLeg = legs.find((leg) => leg.amountMinor > 0);
+  const name = isTransfer
+    ? `${fromLeg?.accountName ?? transaction.accountName} to ${toLeg?.accountName ?? other?.accountName ?? "another account"}`
+    : transaction.payee ?? transaction.categoryName ?? `Transaction on ${transaction.date}`;
 
   return (
     <div>
@@ -63,6 +66,7 @@ export default async function TransactionPage({
         module="finance"
         title={isTransfer ? "Transfer" : "Transaction"}
         back={{ href: "/finance", label: "Money" }}
+        actions={<ActButton icon="delete" url={`/api/finance/transactions/${transaction.id}`} method="DELETE" goTo="/finance" ask={isTransfer ? `Delete “${name}”? Both sides go, and both balances are restored.` : `Delete “${name}”? The balance is restored; any investment entry made with it goes too.`} preview={transaction.note} aria-label={`Delete ${name}`}>Delete</ActButton>}
       />
 
       {isTransfer ? (
@@ -114,8 +118,6 @@ export default async function TransactionPage({
           tags: transaction.tags.join(", "),
         }}
       />
-
-      <div className="mt-6"><ActButton url={`/api/finance/transactions/${transaction.id}`} method="DELETE" goTo="/finance" ask={isTransfer ? "Delete both sides of this transfer? Both balances go back to where they were." : "Delete this? The balance goes back to where it was."}>Delete</ActButton></div>
     </div>
   );
 }

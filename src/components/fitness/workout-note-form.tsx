@@ -1,5 +1,7 @@
 "use client";
 
+import { Plus } from "lucide-react";
+import { ExerciseCard } from "@/components/fitness/exercise-card";
 import { MusclesLine } from "@/components/fitness/muscles-line";
 import { useWorkoutNoteForm, type WorkoutNoteValues } from "@/components/fitness/use-workout-note-form";
 import { Button } from "@/components/ui/button";
@@ -13,14 +15,14 @@ export type { WorkoutNoteValues };
 const FIELD = "h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm text-text";
 const chip = (on: boolean) => `min-h-10 rounded-full border px-3.5 text-sm transition-colors ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-secondary hover:text-text"}`;
 
-/** Write what you did the way you'd say it. A routine is just text you can bring back with one tap. */
-export function WorkoutNoteForm({ initial, id: existingId, routines, knownTags, today }: { initial: WorkoutNoteValues; id?: string; routines: RoutineText[]; knownTags: string[]; today: string }) {
-  const { muscles, values, set, restored, discard, keep, setKeep, tags, toggleTag, choose, busy, error, submit } = useWorkoutNoteForm({ initial, existingId, routines });
+/** Your exercises with a row for each set, and a note for the rest, or just the note: write what you did the way you'd say it. */
+export function WorkoutNoteForm({ initial, id: existingId, logged, routines, knownTags, today }: { initial: WorkoutNoteValues; id?: string; /** Its sets are stored apart from the text, so here there is only the note. */ logged?: boolean; routines: RoutineText[]; knownTags: string[]; today: string }) {
+  const { rows, note, typed, typedToRows, setNote, addExercise, editExercise, removeExercise, muscles, values, set, restored, discard, keep, setKeep, tags, toggleTag, choose, busy, error, submit } = useWorkoutNoteForm({ initial, existingId, logged, routines });
 
   return (
     <form onSubmit={submit} className="mt-4 space-y-5">
       <DraftNotice restored={restored} onDiscard={discard} />
-      {routines.length ? (
+      {routines.length && !logged ? (
         <fieldset>
           <legend className="mb-2 text-sm text-text-secondary">Did a routine? Tap it</legend>
           <div className="flex flex-wrap gap-2">
@@ -29,14 +31,23 @@ export function WorkoutNoteForm({ initial, id: existingId, routines, knownTags, 
         </fieldset>
       ) : null}
 
-      <label className="block text-sm text-text-secondary">
-        <span className="mb-1.5 block">What did you do?</span>
-        <textarea value={values.notes} onChange={(e) => set("notes", e.target.value)} rows={9} maxLength={4000}
-          placeholder={"Bench press 3x8 60kg\nIncline dumbbell 3x10 22kg\n\nShoulder felt better today."}
-          className="min-h-52 w-full resize-y rounded-lg border border-border bg-surface-2 p-3 text-base leading-relaxed text-text" />
-      </label>
+      {logged ? null : <section aria-label="Exercises" className="space-y-2">
+        {rows.length ? <ol className="space-y-2">{rows.map((r, i) => <ExerciseCard key={i} line={r} at={i} onChange={(row) => editExercise(i, row)} onRemove={() => removeExercise(i)} />)}</ol> : null}
+        <Button type="button" className="w-full" onClick={addExercise}><Plus className="size-4" aria-hidden />Add an exercise</Button>
+      </section>}
 
-      <MusclesLine muscles={muscles} />
+      <div>
+        <label className="block text-sm text-text-secondary">
+          <span className="mb-1.5 block">{rows.length || logged ? "How did it go?" : "What did you do?"}</span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={rows.length || logged ? 3 : 7} maxLength={4000}
+            placeholder={rows.length || logged ? "Shoulder felt better today." : "Or just write it:\nBench press 2x8 60kg, 1x6 65kg\nPull ups 10, 8, 6\n\nShoulder felt better today."}
+            className="w-full resize-y rounded-lg border border-border bg-surface-2 p-3 text-base leading-relaxed text-text" />
+        </label>
+        {logged ? <p className="mt-1.5 text-xs text-text-muted">The sets in this workout stay as they were logged.</p> : null}
+        {typed && !logged ? <Button type="button" variant="ghost" size="sm" className="mt-1 h-11" onClick={typedToRows}>Show the sets you wrote as rows</Button> : null}
+      </div>
+
+      {logged ? null : <MusclesLine muscles={muscles} />}
 
       <fieldset>
         <legend className="mb-2 text-sm text-text-secondary">How did it feel?</legend>
@@ -58,7 +69,7 @@ export function WorkoutNoteForm({ initial, id: existingId, routines, knownTags, 
         <label className="block text-sm text-text-secondary"><span className="mb-1.5 block">Date</span><input type="date" required max={today} value={values.date} onChange={(e) => set("date", e.target.value)} className={FIELD} /></label>
       </div>
 
-      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="size-5" />Keep this as a routine I can reuse</label>
+      {logged ? null : <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="size-5" />Keep this as a routine I can reuse</label>}
       <FormError error={error} />
       <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Saving…" : existingId ? "Save changes" : "Save workout"}</Button>
     </form>

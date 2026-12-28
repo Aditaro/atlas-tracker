@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { challenges, goalNotes, goals, habitLogs, habits, hobbies, hobbySessions, metricPoints, metricSeries, reminders, specialDays, tasks } from "@/db/schema";
-import { AUTOMATIC, hhmmNow, timeReached, type AutomaticKind, type TargetKind } from "@/lib/reminders";
+import { AUTOMATIC, HORIZON, hhmmNow, planCovers, timeReached, type AutomaticKind, type PlanItem, type TargetKind } from "@/lib/reminders";
 import { dueDates } from "@/lib/finance/bills";
 import { getLoggingStreak } from "@/lib/queries/home";
 import { getChallengeSummaries } from "@/lib/queries/challenges";
@@ -11,24 +11,31 @@ import { getDaysOff } from "@/lib/queries/rest";
 import { getRegularMoney } from "@/lib/queries/regular-money";
 import { upcoming } from "@/lib/special-days";
 import { isScheduled, type HabitSchedule } from "@/lib/streaks";
-import { addDays, dayOfWeek, type DateString } from "@/lib/dates";
+import { addDays, dayOfWeek, fromEpochDay, type DateString } from "@/lib/dates";
 
 export type ReminderRow = {
   id: string;
   kind: "daily" | TargetKind | AutomaticKind;
   /** The habit, goal or other thing it is about. */
   targetId: string | null;
-  /** 0 = Sunday. Null means every day. */
+  /** 0 = Sunday. Null means every day. For a habit, its own days. */
   weekdays: number[] | null;
   label: string;
   timeOfDay: string;
   enabled: boolean;
 };
 
+/** The weekdays a habit is on, or null for every day. Asks the one place that knows a habit's schedule. */
+function habitDays(schedule: unknown): number[] | null {
+  // Days 3 to 9 after the start of 1970 run from a Sunday to a Saturday.
+  const on = [0, 1, 2, 3, 4, 5, 6].filter((d) => isScheduled((schedule ?? { kind: "daily" }) as HabitSchedule, fromEpochDay(3 + d)));
+  return on.length < 7 ? on : null;
+}
+
 /** All of the user's reminders with a readable label, for the settings page. */
 export async function listReminders(userId: string): Promise<ReminderRow[]> {
   const rows = await db
-    .select({ r: reminders, name: sql<string | null>`coalesce(${habits.name}, ${tasks.title}, ${goals.title}, ${challenges.name}, ${hobbies.name}, ${metricSeries.name}, ${reminders.title})` })
+    .select({ r: reminders, schedule: habits.scheduleJson, name: sql<string | null>`coalesce(${habits.name}, ${tasks.title}, ${goals.title}, ${challenges.name}, ${hobbies.name}, ${metricSeries.name}, ${reminders.title})` })
     .from(reminders)
     .leftJoin(habits, eq(habits.id, reminders.habitId))
     .leftJoin(tasks, eq(tasks.id, reminders.taskId))
@@ -38,8 +45,8 @@ export async function listReminders(userId: string): Promise<ReminderRow[]> {
     .leftJoin(metricSeries, eq(metricSeries.id, reminders.seriesId))
     .where(eq(reminders.userId, userId))
     .orderBy(asc(reminders.timeOfDay), asc(reminders.id));
-  return rows.map(({ r, name }) => ({
-    id: r.id, kind: r.kind, timeOfDay: r.timeOfDay, enabled: r.enabled, weekdays: r.weekdays,
+  return rows.map(({ r, name, schedule }) => ({
+    id: r.id, kind: r.kind, timeOfDay: r.timeOfDay, enabled: r.enabled, weekdays: r.kind === "habit" ? habitDays(schedule) : r.weekdays,
     targetId: r.habitId ?? r.taskId ?? r.goalId ?? r.challengeId ?? r.hobbyId ?? r.seriesId,
     label: name ?? (r.kind in AUTOMATIC ? AUTOMATIC[r.kind as AutomaticKind].label : "Reminder"),
   }));
@@ -57,26 +64,9 @@ export async function getReminderTargets(userId: string, today: DateString) {
   return { habits: habitRows, tasks: taskRows };
 }
 
-export type PlanItem = {
-  id: string;
-  /** "HH:MM" on the phone's own clock. */
-  time: string;
-  text: string;
-  /** Where tapping it goes. */
-  path: string;
-  /** Only on these days; without it, every day (or every one of `weekdays`). */
-  dates?: DateString[];
-  /** 0 = Sunday. */
-  weekdays?: number[];
-  /** Already dealt with today. */
-  skip?: DateString;
-};
-/** How far ahead dated ones are worked out, in case Atlas isn't opened for a while. */
-const HORIZON = 60;
-
 /**
  * Every reminder as something the phone can keep on its own. Whatever is already done is marked to skip
- * today; the phone fetches this again each time you leave Atlas, so it is always as fresh as your last visit.
+ * today; the phone fetches this again after every save and each time you leave Atlas.
  */
 export async function reminderPlan(userId: string, today: DateString): Promise<PlanItem[]> {
   const all = await db.select({ r: reminders, habit: habits, task: tasks, goal: goals, hobby: hobbies, series: metricSeries }).from(reminders)
@@ -126,14 +116,13 @@ export async function reminderPlan(userId: string, today: DateString): Promise<P
       case "habit": {
         if (!habit || habit.archived || habit.kind !== "build") return [];
         const schedule = (habit.scheduleJson ?? { kind: "daily" }) as HabitSchedule;
-        // Ask the one place that knows a habit's schedule, a week at a time.
-        const week = Array.from({ length: 7 }, (_, i) => addDays(today, i)).filter((d) => isScheduled(schedule, d));
+        const week = habitDays(schedule);
         // Resting later on (a holiday, say): the phone keeps the exact days instead, so it stays quiet through it.
         if ([...off(habit.id)].some((d) => d >= today)) {
           const dates = Array.from({ length: HORIZON }, (_, i) => addDays(today, i)).filter((d) => isScheduled(schedule, d) && !off(habit.id).has(d));
           return dates.length ? [{ ...base, text: habit.name, path: "/", dates, ...(done.has(habit.id) ? { skip: today } : {}) }] : [];
         }
-        return week.length ? [{ ...base, text: habit.name, path: "/", ...(week.length < 7 ? { weekdays: week.map(dayOfWeek).sort() } : {}), ...(done.has(habit.id) ? { skip: today } : {}) }] : [];
+        return week?.length === 0 ? [] : [{ ...base, text: habit.name, path: "/", ...(week ? { weekdays: week } : {}), ...(done.has(habit.id) ? { skip: today } : {}) }];
       }
       case "task":
         return task?.scheduledFor && task.scheduledFor >= today && !task.completedAt && task.status !== "done" && task.status !== "cancelled"
@@ -146,13 +135,6 @@ export async function reminderPlan(userId: string, today: DateString): Promise<P
         return [{ ...base, text: streak?.current ? `Log one thing to keep your ${streak.current}-day streak` : "Log one thing to start a streak", path: "/", ...(streak?.week.at(-1)?.logged ? { skip: today } : {}) }];
     }
   });
-}
-
-/** Is this one meant for `date`? The Android app applies the same rule. */
-export function planCovers(item: PlanItem, date: DateString): boolean {
-  if (item.skip === date) return false;
-  if (item.dates) return item.dates.includes(date);
-  return !item.weekdays || item.weekdays.includes(dayOfWeek(date));
 }
 
 /** What should be showing right now while Atlas is open: the same plan, up to this minute. */

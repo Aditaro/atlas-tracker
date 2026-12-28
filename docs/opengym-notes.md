@@ -243,7 +243,8 @@ library, not an animated one.
 
 **Body-map geometry is MIT** — [MuscleMap](https://github.com/melihcolpan/MuscleMap)
 by Melih Colpan, shipped as Swift source. Convert from upstream ourselves rather
-than lifting openGym's converted JSON, and carry the attribution.
+than lifting openGym's converted JSON, and carry the attribution. (Since 0.9.0 Atlas draws its own figure and
+ships none of this.)
 
 Net: a root `NOTICE.md` recording two MIT attributions, and no AGPL exposure.
 

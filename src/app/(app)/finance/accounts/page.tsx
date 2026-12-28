@@ -29,20 +29,12 @@ export default async function AccountsPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader
-          module="finance"
-          title="Accounts"
-          back={{ href: "/finance", label: "Money" }}
-        />
-        <Link
-          href="/finance/accounts/new"
-          className={`mt-3 ${buttonVariants({ variant: "primary", size: "sm" })}`}
-        >
-          <Plus className="size-4" />
-          New
-        </Link>
-      </div>
+      <ModuleHeader
+        module="finance"
+        title="Accounts"
+        back={{ href: "/finance", label: "Money" }}
+        actions={<Link href="/finance/accounts/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link>}
+      />
 
       {open.length === 0 ? (
         <Card className="mt-4">

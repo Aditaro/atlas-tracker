@@ -23,7 +23,7 @@ export function useMediaCounts() {
     while (w.saved < w.count) {
       const done = w.count;
       const finished = item.total !== null && done >= item.total;
-      const res = await jsonRequest(`/api/media/${item.id}`, "PATCH", { done, ...(finished ? { status: "completed" } : item.status === "planned" ? { status: "in_progress" } : {}) });
+      const res = await jsonRequest(`/api/media/${item.id}`, "PATCH", { done, ...(finished ? { status: "completed" } : item.status === "planned" ? { status: "in_progress" } : {}) }, false);
       if (!res.ok) {
         w.count = w.saved;
         setCounts((c) => ({ ...c, [item.id]: w.saved }));

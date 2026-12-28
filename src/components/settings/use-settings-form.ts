@@ -33,7 +33,6 @@ export function useSettingsForm(initial: SettingsValues) {
     const response = await jsonRequest("/api/settings", "PATCH", { name, timezone, currency, theme, weekStartsOn, storageDays });
     setPending(false);
     if (!response.ok) return setMessage(response.body?.error ?? "Settings could not be saved.");
-    setMessage("Saved.");
     router.refresh();
   }
 

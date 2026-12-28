@@ -39,7 +39,7 @@ export function useChallengeCard(challenge: ChallengeSummary, today: string) {
     const r = await jsonRequest(`/api/challenges/${challenge.id}/today`, "POST", {
       date: today,
       logs: Object.entries(changed).map(([ruleId, value]) => (isNote(ruleId) ? { ruleId, note: value.value } : { ruleId, done: value.done, ...(value.value === "" ? {} : { value: Number(value.value) }) })),
-    });
+    }, Object.keys(changed).every((id) => !measured(id)) ? false : "Saved");
     if (!r.ok) {
       setError(r.body?.error ?? "That didn't save. Check your connection.");
       // A tick that didn't save must not look saved. A typed amount stays, to try again.

@@ -329,6 +329,92 @@
     opacity: 1;
   }
 
+  /* Pickers in Atlas's own look, where the browser can. Without support you get the phone's own picker, as before. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    select::picker-icon {
+      content: "";
+      flex-shrink: 0;
+      width: 0.4rem;
+      height: 0.4rem;
+      margin: 0 0.2rem 0.2rem 0.25rem;
+      border: solid var(--text-muted);
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    select:open::picker-icon {
+      transform: translateY(0.2rem) rotate(225deg);
+    }
+
+    ::picker(select) {
+      max-width: calc(100vw - 2rem);
+      max-height: min(22rem, 60vh);
+      margin-block: 0.375rem;
+      padding: 0.375rem;
+      overflow-y: auto;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+      animation: confirm-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    option,
+    select legend {
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9375rem;
+    }
+
+    option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      border-radius: 0.625rem;
+      white-space: normal;
+    }
+
+    option:is(:hover, :focus-visible) {
+      background: var(--surface-2);
+    }
+
+    option:checked {
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+      font-weight: 600;
+    }
+
+    /* The same single cut as a tick box. */
+    option::checkmark {
+      content: "";
+      order: 1;
+      flex-shrink: 0;
+      width: 0.8rem;
+      height: 0.8rem;
+      background: var(--accent);
+      clip-path: polygon(0 52%, 14% 42%, 38% 66%, 100% 0, 42% 100%);
+    }
+
+    option:not(:checked)::checkmark {
+      visibility: hidden;
+    }
+  }
+
   /* Keyboard focus must stay visible — this is a real app used on a laptop. */
   :focus-visible {
     outline: 2px solid var(--accent);
@@ -404,6 +490,11 @@
     animation: confirm-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  /* A folder opening from where it sits. */
+  .folder-in {
+    animation: folder-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   /* Finished: a line drawn through it in one stroke. */
   .cut {
     background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0 1.5px;
@@ -423,9 +514,9 @@
     animation: recoil 300ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
   }
 
+  /* Turned about its own middle, then set down, so it stays inside its square and off the words. */
   .fallen {
-    transform-origin: 80% 90%;
-    transform: rotate(84deg);
+    transform: translateY(5px) rotate(84deg);
   }
 
   .topple {
@@ -477,12 +568,16 @@
 }
 
 @keyframes topple {
-  from { transform: rotate(0); }
+  from { transform: translateY(0) rotate(0); }
 }
 
 @keyframes confirm-in {
   from { transform: scale(0.96); opacity: 0; }
 }
+@keyframes folder-in {
+  from { transform: scale(0.35); opacity: 0; }
+}
+
 @keyframes sheet-in {
   from { transform: translateY(100%); }
 }

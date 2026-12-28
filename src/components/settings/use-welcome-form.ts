@@ -14,7 +14,7 @@ export function useWelcomeForm(known: { timezone: string; theme: string; weekSta
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null);
-    const res = await jsonRequest("/api/settings", "PATCH", { name: name.trim(), timezone: known.timezone, currency, theme: known.theme, weekStartsOn: known.weekStartsOn });
+    const res = await jsonRequest("/api/settings", "PATCH", { name: name.trim(), timezone: known.timezone, currency, theme: known.theme, weekStartsOn: known.weekStartsOn }, false);
     if (!res.ok) { setBusy(false); return setError("That didn't save. Try again."); }
     router.replace("/guide"); router.refresh();
   }

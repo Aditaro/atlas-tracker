@@ -21,20 +21,12 @@ export default async function FoodsPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader
-          module="food"
-          title="My foods"
-          back={{ href: "/food/log", label: "Track food" }}
-        />
-        <Link
-          href="/food/new"
-          className={buttonVariants({ variant: "primary", size: "sm" }) + " mt-3"}
-        >
-          <Plus className="size-4" />
-          New
-        </Link>
-      </div>
+      <ModuleHeader
+        module="food"
+        title="My foods"
+        back={{ href: "/food/log", label: "Track food" }}
+        actions={<Link href="/food/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link>}
+      />
 
       {/* Tapping a food here logs it — this doubles as the "log something"
           screen, which is why it is the destination from /food. */}

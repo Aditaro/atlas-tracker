@@ -19,6 +19,6 @@ export function useQuickCapture(today: string) {
   return {
     text, saved, error, disabled: pending || !text.trim(),
     type: (value: string) => { setText(value); setSaved(""); },
-    capture: (k: (typeof CAPTURE_KINDS)[number]) => void act(k.url, "POST", { id, ...k.body(text.trim(), today) }, () => { setText(""); setId(newId()); setSaved(`Saved as ${k.label === "Idea" ? "an" : "a"} ${k.label.toLowerCase()}`); }),
+    capture: (k: (typeof CAPTURE_KINDS)[number]) => void act(k.url, "POST", { id, ...k.body(text.trim(), today) }, () => { setText(""); setId(newId()); setSaved(`Saved as ${k.label === "Idea" ? "an" : "a"} ${k.label.toLowerCase()}`); }, undefined, false),
   };
 }

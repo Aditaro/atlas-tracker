@@ -78,7 +78,7 @@ export function ImportForm() {
           first, so you can see what it holds.
         </p>
         {error && !preview ? (
-          <p role="alert" className="mt-3 text-sm text-critical">
+          <p role="alert" className="mt-3 text-sm break-words text-critical">
             {error}
           </p>
         ) : null}
@@ -109,6 +109,8 @@ export function ImportForm() {
             </>
           )}
 
+          {preview.guessedKg ? <p className="mt-2 text-sm text-warn">This file doesn&apos;t say kg or pounds, so Atlas reads its weights as kg. If you lift in pounds, switch the app to kg and export again.</p> : null}
+
           {preview.skipped.length > 0 ? (
             <div className="mt-3 rounded-lg border border-border bg-surface-2 p-3">
               <p className="flex items-center gap-1.5 text-xs font-medium text-warn">
@@ -119,7 +121,7 @@ export function ImportForm() {
               <ul className="mt-1.5 space-y-0.5">
                 {preview.skipped.slice(0, 5).map((row) => (
                   <li key={row.line} className="text-xs text-text-muted">
-                    Line {row.line} — {row.reason}
+                    Row {row.line} — {row.reason}
                   </li>
                 ))}
               </ul>
@@ -135,7 +137,7 @@ export function ImportForm() {
           ) : null}
 
           {error ? (
-            <p role="alert" className="mt-3 text-sm text-critical">
+            <p role="alert" className="mt-3 text-sm break-words text-critical">
               {error}
             </p>
           ) : null}

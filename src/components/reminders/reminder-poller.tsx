@@ -2,10 +2,13 @@
 
 import { X } from "lucide-react";
 import { useDueReminders } from "@/components/reminders/use-due-reminders";
+import { usePhonePlan } from "@/components/reminders/use-phone";
+import { clock } from "@/lib/reminders";
 
 /** What `useDueReminders` finds due, in the corner until you dismiss it. */
 export function ReminderPoller() {
   const { shown, dismiss } = useDueReminders();
+  usePhonePlan();
 
   if (shown.length === 0) return null;
   return (
@@ -13,7 +16,7 @@ export function ReminderPoller() {
       {shown.map((d) => (
         <div key={d.id} className="flex items-start gap-2 rounded-card border border-border bg-surface p-3 text-sm shadow-[var(--shadow)]">
           <div className="flex-1">
-            <p className="text-xs text-text-muted">Reminder · {d.timeOfDay}</p>
+            <p className="text-xs text-text-muted">Reminder · {clock(d.timeOfDay)}</p>
             <p>{d.label}</p>
           </div>
           <button type="button" aria-label="Dismiss" className="text-text-muted hover:text-text" onClick={() => dismiss(d.id)}>

@@ -15,7 +15,7 @@ export default async function EditRoutinePage({ params }: { params: Promise<{ id
     <div>
       <ModuleHeader module="fitness" title={routine.name} back={{ href: "/fitness", label: "Fitness" }} />
       <RoutineForm routine={routine} />
-      <div className="mt-4"><ActButton url={`/api/fitness/routines/${id}`} method="DELETE" ask="Remove this routine? Workouts you did with it stay." goTo="/fitness">Remove routine</ActButton></div>
+      <div className="mt-4"><ActButton url={`/api/fitness/routines/${id}`} method="DELETE" ask={`Remove “${routine.name}”? Workouts you did with it stay.`} goTo="/fitness">Remove routine</ActButton></div>
     </div>
   );
 }

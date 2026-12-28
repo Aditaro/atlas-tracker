@@ -39,7 +39,7 @@ export function useActiveStudyTimer(session: ActiveStudySession) {
     inFlight.current = true;
     setSaving(true);
     setError(null);
-    const response = await jsonRequest(`/api/study/sessions/${session.id}`, "PATCH", body);
+    const response = await jsonRequest(`/api/study/sessions/${session.id}`, "PATCH", body, false);
     setSaving(false);
     inFlight.current = false;
     if (!response.ok) {

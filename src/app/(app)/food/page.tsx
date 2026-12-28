@@ -26,13 +26,7 @@ export default async function FoodPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="food" title="Food" />
-        <Link href="/food/log" className={buttonVariants({ variant: "primary", size: "sm" }) + " mt-3"}>
-          <Plus className="size-4" aria-hidden />
-          Track food
-        </Link>
-      </div>
+      <ModuleHeader module="food" title="Food" actions={<Link href="/food/log" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" aria-hidden />Track food</Link>} />
 
       <div className="mt-6 mb-2 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-text-secondary">Your recipes</h2>

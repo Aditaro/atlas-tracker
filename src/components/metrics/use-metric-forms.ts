@@ -44,15 +44,20 @@ export function useAddReading(seriesId: string, today: string) {
 export function useCsvImport(seriesId: string) {
   const { act, error, pending } = useAct();
   const [csv, setCsv] = useState<{ name: string; parse: MetricParse } | null>(null);
+  const [tooBig, setTooBig] = useState<string | null>(null);
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (f) setCsv({ name: f.name, parse: parseMetricCSV(await f.text()) });
+    if (!f) return;
+    // The phone lets you pick any file. A film would run the page out of memory.
+    if (f.size > 24_000_000) return setTooBig(`${f.name} is too big to be a list of readings.`);
+    setTooBig(null);
+    setCsv({ name: f.name, parse: parseMetricCSV(await f.text()) });
   }
   function send() {
     if (csv) void act(`/api/metrics/${seriesId}/points`, "POST", { points: csv.parse.points.slice(0, 5000) }, () => setCsv(null));
   }
-  return { csv, onFile, send, error, pending };
+  return { csv, onFile, send, error: tooBig ?? error, pending };
 }
 
 export function useEditMeasure(id: string, saved: { name: string; unit: string | null; direction: Direction }) {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { tasks, xpEvents } from "@/db/schema";
+import { reminders, tasks, xpEvents } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid, newId } from "@/lib/ids";
 import { userToday } from "@/lib/queries/today";
@@ -58,6 +58,14 @@ export async function POST(
         .update(tasks)
         .set({ status: "todo", completedAt: null, updatedAt: new Date() })
         .where(and(eq(tasks.id, id), eq(tasks.userId, user.id)));
+
+      // Ticking a repeating task moved its reminder on to the next one, so bring it back.
+      if (task.recurrenceRule && task.scheduledFor) {
+        const [next] = await tx.select({ id: tasks.id }).from(tasks)
+          .where(and(eq(tasks.userId, user.id), eq(tasks.parentTaskId, task.parentTaskId ?? id), isNull(tasks.completedAt), gt(tasks.scheduledFor, task.scheduledFor)))
+          .orderBy(tasks.scheduledFor).limit(1);
+        if (next) await tx.update(reminders).set({ taskId: id }).where(and(eq(reminders.taskId, next.id), eq(reminders.userId, user.id)));
+      }
 
       /*
        * The XP goes back with it. Leaving it behind means a tick-untick loop
@@ -178,6 +186,8 @@ export async function POST(
         parentTaskId: rootId,
         sort: nextSort,
       });
+      // The reminder is about the repeating thing, so it goes on to the next one.
+      await tx.update(reminders).set({ taskId: successorId }).where(and(eq(reminders.taskId, id), eq(reminders.userId, user.id)));
     }
   });
 

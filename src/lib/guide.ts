@@ -119,7 +119,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     key: "fitness",
     summary: "Workouts, routines and your week.",
     can: [
-      "Write a workout as a note with the exercises and how it felt. Save the ones you repeat as a routine so you can start from them.",
+      "Log a workout set by set, each with its own weight and reps, or just write it. Save the ones you repeat as a routine.",
       "A day left empty in your week is a rest day. You can also bring a training history in from Hevy, Strong or FitNotes.",
     ],
     examples: [
@@ -206,10 +206,12 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     can: [
       "What you type is kept as a draft, so nothing is lost if the app closes mid-sentence.",
       "Link notes to each other with [[title]]. A journal entry is one per day, for your reflections.",
+      "Keep things you like in lists, such as watches or books. Paste a link and Atlas visits that page once for its title and picture.",
     ],
     examples: [
       { label: "Write a note", href: "/notes/new" },
       { label: "Write today's journal entry", href: "/notes/new?kind=journal" },
+      { label: "Start a list of favourite watches", href: "/notes/lists" },
     ],
   },
   {

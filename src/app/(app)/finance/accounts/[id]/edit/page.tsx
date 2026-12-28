@@ -33,6 +33,7 @@ export default async function EditAccountPage({
         module="finance"
         title={account.name}
         back={{ href: "/finance/accounts", label: "Accounts" }}
+        actions={<ArchiveAccount id={account.id} name={account.name} archived={account.archived} />}
       />
       <AccountForm
         currency={account.currency}
@@ -44,7 +45,7 @@ export default async function EditAccountPage({
           minimum: account.keepMinimumMinor ? toDecimalString(account.keepMinimumMinor, decimalsForCurrency(account.currency)) : "",
         }}
       />
-      <ArchiveAccount id={account.id} name={account.name} archived={account.archived} />
+      <p className="mt-4 text-xs text-text-muted">{account.archived ? "This account is closed. Reopening it counts it towards net worth again." : "Closing an account keeps its history, and takes it out of net worth and the pickers."}</p>
     </div>
   );
 }

@@ -4,6 +4,44 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.9.0 (2026-12-28)
+
+### New
+
+- **Update with one tap.** Settings, Updates has one button: it checks for a new Atlas, shows the download, and installs it. If Android needs your permission first, Atlas takes you there and goes on with the update when you come back. It works with automatic updating off. With "Update by itself" on, Home tells you when a new version is ready.
+- **Lists, inside Notes.** Keep favourite watches, books or anything else, with a link, a picture and a note. Paste a link and Atlas visits that page once to get its title and picture. If it can't, the link is still saved and you can name it yourself.
+- **Every set can have its own weight and reps**, with as many sets as you like. "Add set" copies the last one. You can still just write it: `Bench press 2x8 60kg, 1x6 65kg` or `Pull ups 10, 8, 6` both work, and pounds do too.
+- **See the muscles you trained.** Fitness opens with a picture of your body, coloured by this week's work, and each finished workout shows its own.
+- **Ideas live in folders.** Raw, Exploring, Shelved and Built sit side by side like folders on your home screen. Choose a status as you write an idea down, edit it later, and see when you last changed it.
+- Atlas opens with its helmet, a line that moves while it loads, and a different quote each time.
+- Settings, Reminders can send you a test, says when each reminder comes next, and tells you if Android is blocking them.
+- You can delete a finished workout. Your records are worked out again without it, and you keep the XP.
+
+### Changed
+
+- Picking a time is all it takes to set a reminder. You can see what is set, change it or switch it off.
+- A short message says when something is saved, deleted or went wrong, and buttons grey out while they work.
+- On most pages, edit, archive and delete are icons beside the title. Before deleting, Atlas names the thing and shows the start of what you wrote.
+- Lists to choose from, dates and times match Atlas, in light and dark. Suggestions are buttons you tap, not a see-through list.
+- Page titles are smaller, with less empty space above them.
+- A habit's page shows only the days since you started it.
+- Home has a new line when you open Atlas, not one a day. Tap the day's opponent to open Levels.
+- Adding a book, film or show: pick the type and type the title in any order, then tap Add.
+- Birthdays and anniversaries use one date box, with a tick for when you don't know the year, and you can edit them.
+- Photos show the moment you take them, and appear in your grid as soon as they are saved.
+- Workouts you write count towards the weight you've lifted, on Fitness and in Stats.
+- The very first start is quicker, because Atlas brings its empty database along instead of building it on your phone.
+- The privacy page says what a website sees when you add its link.
+
+### Fixed
+
+- Back works on older Android phones: it closes an open box, goes back a page, then Home, and only then leaves.
+- Reminders come at the minute you chose, with Atlas open or closed. A repeating task keeps its reminder after you tick it off, and one set for certain days shows only on those days in the calendar.
+- You can pick your Hevy, Strong, FitNotes or bank file whatever your phone calls it. Hevy exports in pounds and miles come in right.
+- Strong files that use semicolons come in, warm-ups are marked as warm-ups and rests aren't counted as sets. Times in FitNotes files are read. If a file doesn't say kg or pounds, Atlas tells you.
+- When Atlas can't delete something, it says why.
+- When you beat the day's opponent, the fallen piece no longer covers the words.
+
 ## 0.8.0 (2026-12-26)
 
 ### New

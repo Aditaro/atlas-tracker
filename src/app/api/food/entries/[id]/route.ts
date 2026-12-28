@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { foodEntries } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
-import { getFoodDay } from "@/lib/queries/nutrition";
 
 /**
  * Remove an entry.
@@ -30,11 +29,11 @@ export async function DELETE(
   const [removed] = await db
     .delete(foodEntries)
     .where(and(eq(foodEntries.id, id), eq(foodEntries.userId, user.id)))
-    .returning({ date: foodEntries.date });
+    .returning({ id: foodEntries.id });
 
   if (!removed) {
     return NextResponse.json({ error: "Entry not found" }, { status: 404 });
   }
 
-  return NextResponse.json(await getFoodDay(user.id, removed.date));
+  return NextResponse.json({ ok: true });
 }

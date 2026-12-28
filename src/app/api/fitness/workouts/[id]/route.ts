@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { personalRecords, workouts, xpEvents } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { recordsFor } from "@/lib/fitness/records";
-import { completedWorkSets } from "@/lib/fitness/sets";
+import { recordsAfterDelete, recordsFor } from "@/lib/fitness/records";
+import { completedWorkSets, type LoggedEntry } from "@/lib/fitness/sets";
 import { patchWorkoutSchema } from "@/lib/fitness/shared";
 import { isUuid, newId } from "@/lib/ids";
 import {
@@ -223,11 +223,10 @@ export async function PATCH(
 }
 
 /**
- * Discard a session.
+ * Discard a session nothing was logged in, or delete a finished one.
  *
- * A real delete, unlike a habit — but only while nothing has been logged. Once
- * a set is ticked the session is history, and history is kept: the XP, the
- * records and the calendar row all hang off it.
+ * One still running with sets ticked is refused: finish it first. A finished one takes the records it set with it, and
+ * the best that is left takes their place. XP already earned from it is kept: it was earned.
  */
 export async function DELETE(
   _request: Request,
@@ -253,17 +252,31 @@ export async function DELETE(
     0,
   );
 
-  if (performed > 0) {
+  const { endedAt } = detail.workout;
+  if (!endedAt && performed > 0) {
     return NextResponse.json(
-      { error: "This session has sets logged against it — it can't be discarded." },
+      { error: "This session has sets logged in it. Finish it first, then you can delete it." },
       { status: 409 },
     );
   }
 
-  // workout_exercises and workout_sets cascade.
-  await db
-    .delete(workouts)
-    .where(and(eq(workouts.id, id), eq(workouts.userId, user.id)));
+  const exerciseIds = [...new Set(detail.entries.map((entry) => entry.exerciseId))];
+  const histories = endedAt ? await getExerciseHistories(user.id, exerciseIds, { excludeWorkoutId: id }) : new Map<string, LoggedEntry[]>();
+
+  await db.transaction(async (tx) => {
+    // workout_exercises and workout_sets cascade.
+    await tx.delete(workouts).where(and(eq(workouts.id, id), eq(workouts.userId, user.id)));
+    if (!endedAt || exerciseIds.length === 0) return;
+
+    // A record doesn't say which session set it, so they are checked against the sessions that are left.
+    const rows = await tx.select({ id: personalRecords.id, exerciseId: personalRecords.exerciseId, kind: personalRecords.kind, value: personalRecords.value })
+      .from(personalRecords).where(and(eq(personalRecords.userId, user.id), inArray(personalRecords.exerciseId, exerciseIds)));
+    for (const exerciseId of exerciseIds) {
+      const { stale, restore } = recordsAfterDelete(histories.get(exerciseId) ?? [], rows.filter((row) => row.exerciseId === exerciseId));
+      if (stale.length > 0) await tx.delete(personalRecords).where(inArray(personalRecords.id, stale.map((row) => row.id)));
+      if (restore.length > 0) await tx.insert(personalRecords).values(restore.map(({ kind, value, date }) => ({ id: newId(), userId: user.id, exerciseId, kind, value, achievedAt: new Date(`${date}T12:00:00Z`), workoutSetId: null })));
+    }
+  });
 
   return NextResponse.json({ id });
 }

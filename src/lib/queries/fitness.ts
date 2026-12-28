@@ -1,7 +1,8 @@
 import "server-only";
 
-import { exerciseFinder, exercisesIn, exerciseWords, mostWorked, musclesIn } from "@/lib/fitness/match";
+import { asLogged, exerciseFinder, exercisesIn, exerciseWords, mostWorked, musclesIn, setsInText, volumeInText } from "@/lib/fitness/match";
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { db } from "@/db";
 import {
   exercises,
@@ -134,11 +135,23 @@ export async function getWorkouts(
           )
         : null,
     exerciseCount: row.exerciseCount,
-    setCount: row.setCount,
-    volumeKg: row.volumeKg,
+    ...(row.exerciseCount ? { setCount: row.setCount, volumeKg: row.volumeKg } : writtenTotals(row.notes)),
     notes: row.notes,
     tags: row.tags,
   }));
+}
+
+/** A workout with no exercise rows is its text, so that is what gets added up. */
+const writtenTotals = (notes: string | null) => ({ setCount: setsInText(notes ?? ""), volumeKg: volumeInText(notes ?? "") });
+
+type Scope = { workoutId: string } | { since: DateString };
+const inScope = (scope?: Scope) => scope && ("workoutId" in scope ? eq(workouts.id, scope.workoutId) : gte(workouts.date, scope.since));
+
+/** Workouts that are only text. One with exercise rows is counted from those, and its text is just a note. */
+function getWrittenWorkouts(userId: string, scope?: Scope) {
+  return db.select({ notes: sql<string>`${workouts.notes}`, date: workouts.date, at: workouts.startedAt }).from(workouts)
+    .where(and(eq(workouts.userId, userId), inScope(scope), sql`${workouts.notes} <> ''`, sql`not exists (select 1 from ${workoutExercises} where ${workoutExercises.workoutId} = ${workouts.id})`))
+    .orderBy(asc(workouts.date));
 }
 
 /** Your workout tags, most used first. */
@@ -152,7 +165,10 @@ export async function getWorkoutTags(userId: string): Promise<string[]> {
 export async function getWorkoutNote(userId: string, id: string) {
   const [row] = await db.select({ name: workouts.name, notes: workouts.notes, date: workouts.date, effort: workouts.perceivedEffort, tags: workouts.tags, routineId: workouts.routineId })
     .from(workouts).where(and(eq(workouts.id, id), eq(workouts.userId, userId)));
-  return row ?? null;
+  if (!row) return null;
+  // Its sets are stored one by one, as an import does, so its text is only a note.
+  const [set] = await db.select({ id: workoutExercises.id }).from(workoutExercises).where(eq(workoutExercises.workoutId, id)).limit(1);
+  return { ...row, logged: Boolean(set) };
 }
 
 /**
@@ -173,7 +189,7 @@ export async function getWeeklyVolume(
 ): Promise<{ week: DateString; volumeKg: number; workouts: number }[]> {
   const from = addDays(startOfWeek(today, 1), -(weeks - 1) * 7);
 
-  const rows = await db
+  const [written, rows] = await Promise.all([getWrittenWorkouts(userId, { since: from }), db
     .select({
       week: sql<string>`to_char(date_trunc('week', ${workouts.date}), 'YYYY-MM-DD')`,
       volumeKg: sql<number>`coalesce(sum(
@@ -186,9 +202,13 @@ export async function getWeeklyVolume(
     .leftJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
     .where(and(eq(workouts.userId, userId), gte(workouts.date, from)))
     .groupBy(sql`date_trunc('week', ${workouts.date})`)
-    .orderBy(asc(sql`date_trunc('week', ${workouts.date})`));
+    .orderBy(asc(sql`date_trunc('week', ${workouts.date})`))]);
 
   const byWeek = new Map(rows.map((row) => [row.week, row]));
+  for (const w of written) {
+    const row = byWeek.get(startOfWeek(w.date, 1));
+    if (row) row.volumeKg += volumeInText(w.notes);
+  }
 
   return Array.from({ length: weeks }, (_, index) => {
     const week = addDays(from, index * 7);
@@ -291,12 +311,15 @@ function namedLike(search: string | undefined) {
   return exerciseWords(search ?? "").map((w) => ilike(exercises.name, `%${w}%`));
 }
 
+/** When a workout was. With no time of its own it is midday, but never later than now. */
+const happened = (at: Date | null, date: string) => (at ?? new Date(Math.min(Date.now(), Date.parse(`${date}T12:00:00Z`)))).getTime();
+
 /** What a typed name is matched against: the list, and your own exercises. */
-export async function getExerciseFinder(userId: string) {
+export const getExerciseFinder = cache(async (userId: string) => {
   const rows = await db.select({ name: exercises.name, targetMuscle: exercises.targetMuscle, secondaryMuscles: exercises.secondaryMuscles, bodyPart: exercises.bodyPart })
     .from(exercises).where(or(isNull(exercises.userId), eq(exercises.userId, userId)));
   return exerciseFinder(rows.map((r) => ({ ...r, secondaryMuscles: asStringArray(r.secondaryMuscles) })));
-}
+});
 
 /** What each workout worked most, whether it was logged set by set or written as text. */
 export async function getWorkoutMuscles(userId: string, list: readonly { id: string; notes: string | null }[]): Promise<Map<string, string[]>> {
@@ -474,11 +497,17 @@ export async function getExerciseDetail(
     byEntry.set(set.workoutExerciseId, list);
   }
 
-  const history: LoggedEntry[] = entryRows.map((entry) => ({
+  // From text, only a line that names exactly this exercise. "Press" could be ten of them, and a best must not be a guess.
+  const find = exerciseFinder([{ name: row.name, bodyPart: null, targetMuscle: null, secondaryMuscles: [] }]);
+  const written = (await getWrittenWorkouts(userId)).flatMap((w): LoggedEntry[] => {
+    const sets = asLogged(exercisesIn(w.notes, (name) => find(name, false)));
+    return sets.length ? [{ date: w.date, sets, target: { mode: sets.some((s) => s.durationS) ? "time" : "reps" } }] : [];
+  });
+  const history: LoggedEntry[] = [...written, ...entryRows.map((entry): LoggedEntry => ({
     date: entry.date,
     sets: byEntry.get(entry.id) ?? [],
     target: readTarget(entry.targetJson),
-  }));
+  }))].sort((a, b) => a.date.localeCompare(b.date));
 
   const recordRows = await db
     .select({
@@ -675,8 +704,7 @@ export async function getWorkoutDetail(
       perceivedEffort: workout.perceivedEffort,
     },
     entries,
-    volumeKg,
-    setCount,
+    ...(entries.length ? { volumeKg, setCount } : writtenTotals(workout.notes)),
   };
 }
 
@@ -919,50 +947,6 @@ export async function getRoutines(userId: string): Promise<RoutineSummary[]> {
   }));
 }
 
-/**
- * What is planned for one date: the weekday's routine, unless an override
- * moves it or marks the day rest.
- *
- * A `plan_overrides` row with a null `routine_id` means REST, which is a
- * different answer from having no override at all — only a row can tell them
- * apart, which is why this is a table and not a nullable column.
- */
-export async function getPlannedRoutine(
-  userId: string,
-  date: DateString,
-): Promise<{ routineId: string | null; rest: boolean; overridden: boolean }> {
-  const [override] = await db
-    .select({ routineId: planOverrides.routineId })
-    .from(planOverrides)
-    .where(and(eq(planOverrides.userId, userId), eq(planOverrides.date, date)))
-    .limit(1);
-
-  if (override) {
-    return {
-      routineId: override.routineId,
-      rest: override.routineId === null,
-      overridden: true,
-    };
-  }
-
-  const [scheduled] = await db
-    .select({ routineId: routineSchedule.routineId })
-    .from(routineSchedule)
-    .where(
-      and(
-        eq(routineSchedule.userId, userId),
-        eq(routineSchedule.weekday, dayOfWeek(date)),
-      ),
-    )
-    .limit(1);
-
-  return {
-    routineId: scheduled?.routineId ?? null,
-    rest: false,
-    overridden: false,
-  };
-}
-
 /* ---------------------------------------------------------- weekly plan */
 
 export type PlannedDay = {
@@ -1119,14 +1103,13 @@ export async function getMuscleReadings(
     );
 
   // Workouts written as text count too, for the exercises that can be recognised in them.
-  const texts = await db.select({ notes: workouts.notes, date: workouts.date, at: workouts.startedAt }).from(workouts)
-    .where(and(eq(workouts.userId, userId), gte(workouts.date, addDays(today, -windowDays)), sql`${workouts.notes} <> ''`, sql`not exists (select 1 from ${workoutExercises} where ${workoutExercises.workoutId} = ${workouts.id})`));
+  const texts = await getWrittenWorkouts(userId, { since: addDays(today, -windowDays) });
   const find = texts.length ? await getExerciseFinder(userId) : null;
-  const written = texts.flatMap((w) => exercisesIn(w.notes ?? "", find!).map((t) => ({
+  const written = texts.flatMap((w) => exercisesIn(w.notes, find!).map((t) => ({
     date: w.date,
-    at: (w.at ?? new Date(`${w.date}T12:00:00Z`)).getTime(),
+    at: happened(w.at, w.date),
     muscles: musclesOf(t.exercise),
-    sets: Array.from({ length: t.sets }, (_, setIndex): LoggedSet => ({ setIndex, kind: "normal", reps: t.reps, weightKg: t.kg, distanceM: null, durationS: t.seconds, completed: true })),
+    sets: asLogged([t]),
   })));
 
   if (entryRows.length === 0 && written.length === 0) {
@@ -1170,7 +1153,7 @@ export async function getMuscleReadings(
       // `date` is the day it counts for; `startedAt` is when it happened. The
       // decay curves want the instant, with the day as a fallback for rows
       // that never recorded one.
-      at: (entry.at ?? new Date(`${entry.date}T12:00:00Z`)).getTime(),
+      at: happened(entry.at, entry.date),
       muscles: trained(entry.snapshot, entry),
       sets: byEntry.get(entry.id) ?? [],
     };
@@ -1193,4 +1176,22 @@ export async function getMuscleReadings(
     sessions: new Set([...entryRows, ...written].map((entry) => entry.date)).size,
     windowDays,
   };
+}
+
+/**
+ * Sets per muscle in one workout, or in everything since a day. Counted as the muscle map counts them: a set of each
+ * exercise's own muscle is one, a muscle that only helps gets SECONDARY_WEIGHT of it.
+ */
+export async function getMuscleSets(userId: string, scope: Scope): Promise<MuscleWeights> {
+  const [logged, texts] = await Promise.all([
+    db.select({ snapshot: workoutExercises.muscleSnapshotJson, targetMuscle: exercises.targetMuscle, secondaryMuscles: exercises.secondaryMuscles, bodyPart: exercises.bodyPart, sets: sql<number>`count(${workoutSets.id}) filter (where ${COMPLETED_WORK})::int` })
+      .from(workoutExercises).innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId)).innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId)).leftJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+      .where(and(eq(workouts.userId, userId), inScope(scope))).groupBy(workoutExercises.id, exercises.id),
+    getWrittenWorkouts(userId, scope),
+  ]);
+  const find = texts.length ? await getExerciseFinder(userId) : null;
+  return loadOf([
+    ...logged.map((r) => ({ muscles: trained(r.snapshot, r), sets: r.sets })),
+    ...texts.flatMap((w) => exercisesIn(w.notes, find!).map((t) => ({ muscles: musclesOf(t.exercise), sets: t.sets }))),
+  ]);
 }

@@ -18,7 +18,7 @@ export default async function EditWorkoutPage({ params }: { params: Promise<{ id
   return (
     <div>
       <ModuleHeader module="fitness" title="Edit workout" back={{ href: `/fitness/${id}`, label: "Workout" }} />
-      <WorkoutNoteForm id={id} initial={{ name: workout.name ?? "", notes: workout.notes ?? "", date: workout.date, effort: workout.effort, tags: workout.tags.join(", "), routineId: workout.routineId }} routines={routines} knownTags={tags.slice(0, 8)} today={userToday(user.timezone)} />
+      <WorkoutNoteForm id={id} logged={workout.logged} initial={{ name: workout.name ?? "", notes: workout.notes ?? "", date: workout.date, effort: workout.effort, tags: workout.tags.join(", "), routineId: workout.routineId }} routines={routines} knownTags={tags.slice(0, 8)} today={userToday(user.timezone)} />
     </div>
   );
 }

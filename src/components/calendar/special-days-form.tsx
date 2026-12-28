@@ -1,29 +1,25 @@
 "use client";
 
-import { useSpecialDayForm } from "@/components/calendar/use-special-day-form";
-import { ActButton } from "@/components/ui/act-button";
+import { useSpecialDayForm, type SpecialDay } from "@/components/calendar/use-special-day-form";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/form";
+import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
 
-const INPUT = "mt-1 h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm text-text";
-
-export function AddSpecialDay() {
-  const { kind, setKind, name, setName, month, setMonth, day, setDay, year, setYear, error, submit } = useSpecialDayForm();
+/** Add one, or change `initial`. */
+export function SpecialDayForm({ today, initial }: { today: string; initial?: SpecialDay }) {
+  const { kind, setKind, name, setName, date, setDate, noYear, setNoYear, error, pending, submit } = useSpecialDayForm(today, initial);
   return (
-    <form className="space-y-2" onSubmit={submit}>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="text-sm">Type<select className={INPUT} value={kind} onChange={(e) => setKind(e.target.value)}><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option></select></label>
-        <label className="text-sm">Name<input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></label>
-        <label className="text-sm">Month<input type="number" min={1} max={12} className={INPUT} value={month} onChange={(e) => setMonth(Number(e.target.value))} required /></label>
-        <label className="text-sm">Day<input type="number" min={1} max={31} className={INPUT} value={day} onChange={(e) => setDay(Number(e.target.value))} required /></label>
-        <label className="col-span-2 text-sm">Year <span className="text-text-muted">(optional, shows the age)</span><input type="number" min={1900} max={2200} className={INPUT} value={year} onChange={(e) => setYear(e.target.value)} /></label>
+    <form className="space-y-3" onSubmit={submit}>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-sm text-text-secondary">Type<select className={INPUT} value={kind} onChange={(e) => setKind(e.target.value)}><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option></select></label>
+        <label className="text-sm text-text-secondary">Name<input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></label>
+      </div>
+      <label className="block text-sm text-text-secondary">Date<input type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+      <div>
+        <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5" checked={noYear} onChange={(e) => setNoYear(e.target.checked)} />I don&apos;t know the year</label>
+        <p className="text-xs text-text-muted">{noYear ? "Only the day and month are kept, so pick any year." : kind === "birthday" ? "With the year, Atlas shows the age they turn." : "With the year, Atlas counts the years."}</p>
       </div>
       <FormError error={error} />
-      <Button type="submit" variant="primary" size="sm">Add</Button>
+      <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : initial ? "Save changes" : "Add"}</Button>
     </form>
   );
-}
-
-export function DeleteSpecialDay({ id, name }: { id: string; name: string }) {
-  return <ActButton url={`/api/special-days/${id}`} method="DELETE" ask={`Remove ${name}?`} aria-label={`Delete ${name}`}>Delete</ActButton>;
 }

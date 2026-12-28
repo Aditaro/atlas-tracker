@@ -48,6 +48,7 @@ correct everywhere on the next page load, with nothing to resync.
 | Rest a habit, or use a free day | `habit_skips`, `free_days` | Habits, streaks, reminders | Strict challenges: neither covers a missed day there |
 | Copy a day's food totals | `macro_days` (replaces that day's logged foods in the totals) | Food, the plus, export | `food_entries` stay as they were |
 | Add meditation, a hobby session, a media item, an idea, a daily photo or a voice note | their own tables (`meditation_sessions`, `hobby_sessions`, `media_items`, `ideas`, `daily_photos`, `voice_notes`; files in `files` + `file_blobs`) | Their own pages and the Summary | **Not** the calendar/spine: by choice (the calendar stays simple); Summary reads them directly |
+| Add something to a list | `list_items` (and `lists.updated_at`); its picture in `files` + `file_blobs`. For a link, Atlas first saves it, then visits the page once for its title and picture (`lib/link-preview.ts`) | Notes → Lists, Summary, the logging streak, export | XP, the calendar. Deleting an item or a list deletes its pictures |
 | Add a voice note to the journal | that day's journal `notes` row (created or appended to), its `note_links`, `voice_notes.promoted_note_id` | Notes, calendar, export with journals | The recording itself; a second press is refused |
 | Import a bank CSV | `transactions`, `csv_imports`; each row takes the category you last used for the same payee, if any | Finance, budgets, Stats, calendar, account goals | Existing transactions are never re-categorised |
 | Add event who/rating/photos, or a birthday | `events` columns, `event_photos`, `special_days` | Calendar event page; birthdays strip on Calendar | — |
@@ -83,7 +84,7 @@ Very little, on purpose:
 - **Reminders** are polled once a minute by the open page
   (`/api/reminders/due`); each shows once a day per browser. In a browser
   nothing fires while Atlas is closed. The Android app keeps the plan from
-  `/api/reminders/plan` and shows them itself, without starting the server.
+  `/api/reminders/plan`, fetched again after every save, and shows them itself, open or closed, without starting the server.
 - **No cron jobs, no push sender, no worker.**
 
 ## Failure isolation
@@ -115,7 +116,7 @@ Very little, on purpose:
 4. **Rate limiting is in memory** and resets on restart. Deliberate for one user
    (see `lib/rate-limit.ts`).
 5. **Newer modules aren't on `calendar_items`** (meditation, hobbies, media,
-   practice, photos, voice, ideas, bills). Deliberate, to keep the calendar
+   practice, photos, voice, ideas, lists, bills). Deliberate, to keep the calendar
    simple; the Summary page reads them directly. Add a view branch only if you
    want one on the calendar/spine.
 6. **Files live in Postgres** (`bytea`). Fine at personal scale; large video

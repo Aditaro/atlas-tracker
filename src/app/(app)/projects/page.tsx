@@ -18,10 +18,7 @@ export default async function ProjectsPage() {
   const going = projects.filter((p) => !p.finishedOn), finished = projects.filter((p) => p.finishedOn);
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="projects" />
-        <Link href="/projects/new" className={`mt-3 ${buttonVariants({ variant: "primary", size: "sm" })}`}><Plus className="size-4" />New</Link>
-      </div>
+      <ModuleHeader module="projects" actions={<Link href="/projects/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link>} />
       <div className="mt-4 space-y-3">
         {going.map((p) => <Card key={p.id} className="py-3"><ProjectLine project={p} today={today} /></Card>)}
         {going.length ? null : <Card><EmptyState message={finished.length ? "Nothing on the go." : "Something bigger than one task? Give it a project, and put its tasks, goals and notes in one place."} action={<Link href="/projects/new" className={buttonVariants({ variant: "primary" })}>Start a project</Link>} /></Card>}

@@ -1,19 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { jsonRequest } from "@/lib/api-client";
+import { useAct } from "@/components/ui/use-act";
 
 export function useGoalActions(id: string) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  async function call(method: string, body?: unknown) {
-    const r = await jsonRequest(`/api/goals/${id}`, method, body);
-    if (r.ok) { setError(null); router.refresh(); } else setError("That didn't save. Try again.");
-  }
+  const { act, error, pending } = useAct();
   return {
-    error,
-    setStatus: (status: string) => void call("PATCH", { status }),
-    remove: () => void call("DELETE"),
+    error, pending,
+    setStatus: (status: string) => void act(`/api/goals/${id}`, "PATCH", { status }),
+    remove: () => void act(`/api/goals/${id}`, "DELETE"),
   };
 }

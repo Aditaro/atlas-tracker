@@ -7,6 +7,11 @@ export const announceSaved = () => window.dispatchEvent(new Event(SAVED_EVENT));
  * and `npm run architecture:check` keeps it that way.
  */
 
+/** A line that shows for a moment at the bottom of whatever screen you are on. `ToastHost` draws it. */
+export const TOAST_EVENT = "atlas:toast";
+export type Toast = { text: string; bad: boolean };
+export const toast = (text: string, bad = false) => window.dispatchEvent(new CustomEvent<Toast>(TOAST_EVENT, { detail: { text, bad } }));
+
 type Reply = { ok: boolean; status: number; body: any }; // eslint-disable-line @typescript-eslint/no-explicit-any -- each caller knows its own answer
 
 /**
@@ -25,10 +30,18 @@ export async function quietRequest(url: string, method: string, body?: unknown):
   return { ok: !!res?.ok, status: res?.status ?? 0, body: res ? await res.json().catch(() => null) : null };
 }
 
-/** One request from the browser. The same, and it tells the rest of the screen when something was saved. */
-export async function jsonRequest(url: string, method: string, body?: unknown): Promise<Reply> {
+/**
+ * One request from the browser. The same, and it tells the rest of the screen when something was saved, and you too.
+ * `said` is what the toast says when it worked, if "Saved" or "Deleted" is wrong. Give `false` where the screen already
+ * shows it, like a tick, or where more requests follow. A failure is always said.
+ */
+export async function jsonRequest(url: string, method: string, body?: unknown, said: string | false = method === "DELETE" ? "Deleted" : "Saved"): Promise<Reply> {
   const reply = await quietRequest(url, method, body);
-  if (reply.ok && method !== "GET") announceSaved();
+  if (method === "GET") return reply;
+  if (reply.ok) announceSaved();
+  // A 409 is the server saying why not, such as an account that still has entries.
+  if (!reply.ok) toast((reply.status === 409 && reply.body?.error) || (method === "DELETE" ? "That didn't delete" : "That didn't save"), true);
+  else if (said) toast(said);
   return reply;
 }
 
@@ -40,8 +53,8 @@ export async function getJson<T>(url: string): Promise<T> {
 }
 
 /** The same for a write whose reply is what the screen shows next, so an empty reply counts as a failure too. */
-export async function writeJson<T>(url: string, method: string, body: unknown, failed: string): Promise<T> {
-  const r = await jsonRequest(url, method, body);
+export async function writeJson<T>(url: string, method: string, body: unknown, failed: string, said?: string | false): Promise<T> {
+  const r = await jsonRequest(url, method, body, said);
   if (!r.ok || r.body === null) throw new Error(r.body?.error ?? failed);
   return r.body as T;
 }
@@ -50,5 +63,7 @@ export async function writeJson<T>(url: string, method: string, body: unknown, f
 export async function uploadForm(url: string, body: FormData) {
   const send = () => fetch(url, { method: "POST", body }).catch(() => null);
   const res = (await send()) ?? (await send());
-  return { ok: !!res?.ok, error: res && !res.ok ? ((await res.json().catch(() => null))?.error as string | undefined) : undefined };
+  toast(res?.ok ? "Saved" : "That didn't save", !res?.ok);
+  const reply = res ? await res.json().catch(() => null) : null;
+  return { ok: !!res?.ok, error: res?.ok ? undefined : (reply?.error as string | undefined), body: reply };
 }

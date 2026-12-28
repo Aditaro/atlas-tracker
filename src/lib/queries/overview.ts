@@ -81,7 +81,8 @@ export async function getDone(userId: string, from: DateString, to: DateString, 
       (select count(*) from media_items where user_id = ${userId} and status = 'completed' and coalesce(finished_on, ${BEGINNING}::date) ${between})::int as media,
       (select count(*) from daily_photos where user_id = ${userId} and date ${between})::int as photos,
       (select count(*) from voice_notes where user_id = ${userId} and date ${between})::int as voice,
-      (select count(*) from ideas where user_id = ${userId} and ${day(sql`created_at`)})::int as ideas`);
+      (select count(*) from ideas where user_id = ${userId} and ${day(sql`created_at`)})::int as ideas,
+      (select count(*) from list_items i join lists l on l.id = i.list_id where l.user_id = ${userId} and ${day(sql`i.created_at`)})::int as kept`);
   // ponytail: a goal marked by hand keeps no date of its own, so a later edit moves it. Add achieved_on if that matters.
   const marked = db.execute<{ id: string; on: DateString }>(sql`select id, (updated_at at time zone ${timezone})::date::text as on from goals where user_id = ${userId} and status = 'achieved'`);
   const [[row], markedRows, goals, challenges] = await Promise.all([counted, marked, getGoalSummaries(userId, to), getChallengeSummaries(userId, to)]);

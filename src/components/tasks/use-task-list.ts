@@ -23,7 +23,7 @@ export function useTaskList(tasks: TaskRow[], today: string) {
     setTicked((current) => new Set(current).add(id));
     setFailed(null);
 
-    const r = await jsonRequest(`/api/tasks/${id}/complete`, "POST");
+    const r = await jsonRequest(`/api/tasks/${id}/complete`, "POST", undefined, false);
 
     if (!r.ok) {
       // Put it back. A task that looks done and isn't is the worst outcome

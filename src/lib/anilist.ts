@@ -5,7 +5,7 @@ import { isValidDateString } from "@/lib/dates";
 import type { AnilistEntry, AnilistHit } from "@/lib/media-shared";
 
 /**
- * The only outside service Atlas talks to, and only when you search or import. It is sent the
+ * An outside service, asked only when you search or import. It is sent the
  * words you type or the username you give, and its picture host is asked for the covers shown; never anything else from Atlas.
  */
 const API = process.env.ANILIST_URL;

@@ -25,13 +25,10 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="media" title="Media" />
-        <div className="mt-3 flex gap-2">
-          {anilistOn() ? <Link href="/media/import" className={buttonVariants({ size: "sm" })}><Download className="size-4" />Import</Link> : null}
-          <Link href="/media/new" className={buttonVariants({ size: "sm", variant: "primary" })}><Plus className="size-4" />Add</Link>
-        </div>
-      </div>
+      <ModuleHeader module="media" title="Media" actions={<>
+        {anilistOn() ? <Link href="/media/import" className={buttonVariants({ size: "sm" })}><Download className="size-4" />Import</Link> : null}
+        <Link href="/media/new" className={buttonVariants({ size: "sm", variant: "primary" })}><Plus className="size-4" />Add</Link>
+      </>} />
       {tally.length === 0 ? (
         <Card className="mt-4"><EmptyState message="Keep a list of what you watch, read and play, with your progress and score." action={<span className="flex justify-center gap-2"><Link href="/media/new" className={buttonVariants({ size: "sm", variant: "primary" })}>Add something</Link>{anilistOn() ? <Link href="/media/import" className={buttonVariants({ size: "sm" })}>Import from AniList</Link> : null}</span>} /></Card>
       ) : (

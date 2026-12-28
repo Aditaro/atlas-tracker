@@ -17,6 +17,7 @@ type Preview = {
   exerciseNames: string[];
   skipped: { line: number; reason: string }[];
   fileName: string;
+  guessedKg?: boolean;
 };
 
 type Result = {
@@ -46,9 +47,13 @@ export function useImportForm() {
 
     setError(null);
     setResult(null);
+    setPreview(null);
 
     try {
+      // The phone lets you pick any file. A film would run the page out of memory.
+      if (file.size > 24_000_000) return setError(`${file.name} is too big to be a workout export.`);
       const parsed = parseWorkoutCSV(await file.text());
+      if (parsed.unrecognised) return setError(`${file.name} isn't a workout export. Pick the .csv file that Hevy, Strong or FitNotes made.`);
       setPreview({
         source: parsed.source,
         workouts: groupWorkouts(parsed.sets),
@@ -56,11 +61,11 @@ export function useImportForm() {
         exerciseNames: parsed.exerciseNames,
         skipped: parsed.skipped,
         fileName: file.name,
+        guessedKg: parsed.guessedKg,
       });
     } catch {
       // A binary file, a bad encoding, something too big to hold. Say so,
       // rather than leaving an unhandled rejection and a blank screen.
-      setPreview(null);
       setError(`Couldn't read ${file.name}. Is it a CSV?`);
     }
   }
@@ -91,7 +96,7 @@ export function useImportForm() {
     });
 
     if (!r.ok) {
-      setError(r.body?.error ?? "That didn't import. Check your connection.");
+      setError(r.body?.error ?? "That didn't import. Try again. Nothing comes in twice.");
       setPending(false);
       return;
     }

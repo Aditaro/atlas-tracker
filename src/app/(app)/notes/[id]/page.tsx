@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pencil } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ActButton } from "@/components/ui/act-button";
@@ -21,11 +22,10 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
   if (!note) notFound();
 
   return <div>
-    <div className="flex items-start justify-between gap-3"><ModuleHeader module="notes" title={note.kind === "journal" ? "Journal" : "Note"} back={{ href: "/notes", label: "Notes" }} /><Link href={`/notes/${id}/edit`} className={buttonVariants({ size: "sm" }) + " mt-3"}>Edit</Link></div>
+    <ModuleHeader module="notes" title={note.kind === "journal" ? "Journal" : "Note"} back={{ href: "/notes", label: "Notes" }} actions={<><Link href={`/notes/${id}/edit`} className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={`Edit ${note.title}`}><Pencil className="size-[1.125rem]" /></Link><ActButton icon="delete" url={`/api/notes/${id}`} method="DELETE" goTo="/notes" ask={`Delete “${note.title}”? Its links and any decision made from it go too. Only an earlier backup can bring it back.`} preview={note.bodyMd} aria-label={`Delete ${note.title}`}>Delete</ActButton></>} />
     <article className="mt-4"><h2 className="font-display text-2xl font-bold">{note.title}</h2><p className="mt-1 text-xs text-text-muted">{note.kind === "journal" ? "Journal" : "Note"}{note.date ? ` · ${note.date}` : ""}{note.pinned ? " · pinned" : ""}{note.mood ? ` · mood ${note.mood}/5` : ""}{note.energy ? ` · energy ${note.energy}/5` : ""}</p>{note.tags.length ? <p className="mt-1 text-xs text-text-muted">{note.tags.map((t) => <Link key={t} href={`/notes?tag=${encodeURIComponent(t)}`} className="mr-2 hover:text-accent">#{t}</Link>)}</p> : null}<Card className="prose mt-4"><ReactMarkdown remarkPlugins={[remarkGfm]}>{linkWikilinks(note.bodyMd, new Map(note.links.filter((l) => l.targetId).map((l) => [l.title, l.targetId as string])))}</ReactMarkdown></Card></article>
     {note.links.length ? <LinkSection title="Links from this note"><ul className="space-y-2">{note.links.map((link) => <li key={link.title}>{link.targetId ? <Link href={`/notes/${link.targetId}`} className="text-sm text-accent hover:underline">{link.title}</Link> : <span className="text-sm text-text-muted">{link.title} <span className="text-xs">(not created yet)</span></span>}</li>)}</ul></LinkSection> : null}
     {note.backlinks.length ? <LinkSection title="Backlinks"><ul className="space-y-2">{note.backlinks.map((link) => <li key={link.id}><Link href={`/notes/${link.id}`} className="text-sm text-accent hover:underline">{link.title}</Link></li>)}</ul></LinkSection> : null}
-    <div className="mt-6"><ActButton url={`/api/notes/${id}`} method="DELETE" goTo="/notes" ask="Delete this for good? It can't be brought back, except from a backup you made earlier.">Delete</ActButton></div>
   </div>;
 }
 

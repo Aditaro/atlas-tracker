@@ -32,7 +32,7 @@ export function AddBill({ accounts, categories, investments, currency }: { curre
       </div>
       {f.day > 28 ? <p className="text-xs text-text-muted">In shorter months it moves to the last day.</p> : null}
       <Err error={f.error} />
-      <Button type="submit" variant="primary" disabled={f.pending}>Add {REGULAR[kind].label.toLowerCase() === "sip" ? "SIP" : REGULAR[kind].label.toLowerCase()}</Button>
+      <Button type="submit" variant="primary" disabled={f.pending}>{f.pending ? "Adding…" : `Add ${REGULAR[kind].label.toLowerCase() === "sip" ? "SIP" : REGULAR[kind].label.toLowerCase()}`}</Button>
     </form>
   );
 }
@@ -41,7 +41,7 @@ export function BillActions({ id, name, active }: { id: string; name: string; ac
   return (
     <div className="flex flex-wrap gap-1">
       <ActButton url={`/api/finance/bills/${id}`} method="PATCH" body={{ active: !active }}>{active ? "Pause" : "Resume"}</ActButton>
-      <ActButton url={`/api/finance/bills/${id}`} method="DELETE" ask="Delete it? Past entries stay." aria-label={`Delete ${name}`}>Delete</ActButton>
+      <ActButton icon="delete" url={`/api/finance/bills/${id}`} method="DELETE" ask={`Delete “${name}”? Past entries stay.`} aria-label={`Delete ${name}`}>Delete</ActButton>
     </div>
   );
 }
@@ -55,7 +55,7 @@ export function AddEntry({ investmentId, name, today, currency }: { investmentId
     <form className="mt-3 space-y-2" onSubmit={onSubmit}>
       <div className="flex gap-2">
         <input aria-label={`${ENTRY[kind]}, ${name}`} inputMode="decimal" placeholder={ENTRY[kind]} value={amount} onChange={(e) => setAmount(e.target.value)} required data-numeric className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
-        <Button type="submit" size="sm" className="h-11" disabled={pending}>Save</Button>
+        <Button type="submit" size="sm" className="h-11" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
       </div>
       <Err error={error} />
       <details onInvalidCapture={(e) => { e.currentTarget.open = true; }}>
@@ -77,7 +77,7 @@ export function AddBudget({ currency }: { currency: string }) {
     <form className="mt-3 flex flex-wrap gap-2" onSubmit={onSubmit}>
       <input aria-label="Budget for" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Protein" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
       <input aria-label="Each month" required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="A month" data-numeric className="h-11 w-28 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
-      <Button type="submit" size="sm" className="h-11" disabled={pending}>Set aside</Button>
+      <Button type="submit" size="sm" className="h-11" disabled={pending}>{pending ? "Saving…" : "Set aside"}</Button>
       <Err error={error} />
     </form>
   );
@@ -88,5 +88,5 @@ export function ArchiveInvestment({ id, archived }: { id: string; archived: bool
 }
 
 export function DeleteInvestment({ id, name }: { id: string; name: string }) {
-  return <ActButton url={`/api/finance/investments/${id}`} method="DELETE" ask="Delete it? Money entries stay." aria-label={`Delete ${name}`}>Delete</ActButton>;
+  return <ActButton icon="delete" url={`/api/finance/investments/${id}`} method="DELETE" ask={`Delete “${name}”? Its value history goes too; money entries and regular payments stay.`} aria-label={`Delete ${name}`}>Delete</ActButton>;
 }

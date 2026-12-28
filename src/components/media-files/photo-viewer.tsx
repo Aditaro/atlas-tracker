@@ -5,9 +5,9 @@ import { useEffect, useRef } from "react";
 import { shortDate } from "@/lib/dates";
 
 /** Photos go back years, so the year is always there. */
-const when = (date: string) => `${shortDate(date)} ${date.slice(0, 4)}`;
+export const when = (date: string) => `${shortDate(date)} ${date.slice(0, 4)}`;
 
-export type ViewPhoto = { fileId: string; date?: string; series?: string | null; caption?: string | null };
+export type ViewPhoto = { fileId: string; date?: string; series?: string | null; caption?: string | null; /** One just saved, still in memory. */ src?: string };
 
 const ROUND = "absolute z-10 grid size-11 place-items-center rounded-full bg-black/60 text-white";
 
@@ -35,7 +35,7 @@ export function PhotoViewer({ photos, at, onClose }: { photos: ViewPhoto[]; at: 
         {photos.map((p) => (
           <li key={p.fileId} className="flex w-full shrink-0 snap-center snap-always flex-col">
             {/* eslint-disable-next-line @next/next/no-img-element -- private, authenticated, already resized on upload */}
-            <img src={`/api/files/${p.fileId}`} alt={p.caption || (p.date ? `Photo from ${when(p.date)}` : "Photo")} loading="lazy" className="min-h-0 w-full flex-1 object-contain" />
+            <img src={p.src ?? `/api/files/${p.fileId}`} alt={p.caption || (p.date ? `Photo from ${when(p.date)}` : "Photo")} loading="lazy" className="min-h-0 w-full flex-1 object-contain" />
             {p.date || p.caption ? (
               <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
                 {p.caption ? <p className="text-base text-pretty break-words">{p.caption}</p> : null}

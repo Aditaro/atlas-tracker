@@ -55,9 +55,16 @@ export const LINES: Record<Mood, readonly Line[]> = {
   ],
 };
 
-/** The same seed always gives the same line, so a page reads the same until the day turns. */
-export function lineFor(mood: Mood, seed: string): Line {
-  let hash = 0;
-  for (const c of seed) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return LINES[mood][hash % LINES[mood].length];
+/** The same seed always gives the same line. A number goes through them in order, so the next one along never repeats. */
+export function lineFor(mood: Mood, seed: string | number): Line {
+  let n = 0;
+  if (typeof seed === "number") n = seed;
+  else for (const c of seed) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return LINES[mood][n % LINES[mood].length];
 }
+
+/**
+ * A new line each time Atlas is opened, and the same one while you use it. On the phone Atlas starts afresh when you open it;
+ * a computer runs for weeks, so the hour moves it on too. Read it in one place and pass the line down, never on both sides.
+ */
+export const lineSeed = (now = Date.now(), started = performance.timeOrigin) => Math.floor(started / 1000) + Math.floor(now / 3_600_000);

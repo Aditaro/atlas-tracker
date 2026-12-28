@@ -10,6 +10,7 @@ import { TodayTasksCard } from "@/components/today/tasks-card";
 import { ScheduleCard } from "@/components/today/schedule-card";
 import { HomeHeader } from "@/components/today/home-header";
 import { SetupCard } from "@/components/today/setup-card";
+import { UpdateReady } from "@/components/settings/updates-card";
 import { getRecentlyDone } from "@/lib/queries/tasks";
 import { getSetupSteps } from "@/lib/queries/setup";
 import { QuickLog } from "@/components/today/quick-log";
@@ -29,7 +30,7 @@ import {
 } from "@/lib/queries/today-extras";
 import { MODULES } from "@/config/modules";
 import { getRegularMoney } from "@/lib/queries/regular-money";
-import type { Mood } from "@/lib/lines";
+import { lineSeed, type Mood } from "@/lib/lines";
 import { getLoggingStreak, getModuleGlances, type LoggingStreak } from "@/lib/queries/home";
 import { getProgress } from "@/lib/queries/progress";
 import { getChallengeSummaries } from "@/lib/queries/challenges";
@@ -88,11 +89,12 @@ export default async function TodayPage() {
           greeting={`${partOfDay(user.timezone)}${user.name ? `, ${user.name.split(" ")[0]}` : ""}`}
           date={longDate(today)}
           streak={streak}
-          seed={today}
+          seed={lineSeed()}
           mood={moodOf(streak, habits)}
           level={progression ? { level: progression.level, title: progression.title, freeDays: progression.freeDays, left: Math.max(0, progression.xpForLevel - progression.xpIntoLevel) } : null}
         />
       </SectionBoundary>
+      <UpdateReady />
 
       {habits && progression ? <SectionBoundary name="Opponent"><DuelCard initial={{ habits, progression }} others={strikes} today={today} userId={user.id} /></SectionBoundary> : null}
 

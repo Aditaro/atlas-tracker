@@ -1,29 +1,69 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
-import { useUpdates } from "@/components/settings/use-updates";
+import { RefreshCw, X } from "lucide-react";
+import { useReadyUpdate, useUpdates } from "@/components/settings/use-updates";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 
 export function UpdatesCard() {
-  const { state, version, news, turnOn, turnOff, check } = useUpdates();
-  if (!state) return null;
+  const update = useUpdates();
+  if (!update) return null;
+  const { auto, phase, percent, label, tap, busy, about, news, go } = update;
   return (
     <Card className="mt-4 space-y-4">
       <CardHeader title="Updates" icon={RefreshCw} />
-      <p className="text-sm text-text-secondary">
-        {state === "on"
-          ? "Atlas keeps itself up to date. It looks about once a day, while your phone is idle and on Wi-Fi."
-          : "Atlas can update itself while your phone is idle and on Wi-Fi. It gets new versions from its page on GitHub, sends nothing you wrote, and your entries stay."}
-      </p>
-      {state === "off" ? <p className="text-sm text-text-secondary">Android will ask you to allow Atlas to install apps. It only ever installs itself.</p> : null}
-      {state === "blocked" ? <p role="alert" className="text-sm text-critical">Android isn&apos;t letting Atlas install yet. Tap Allow, then switch on &quot;Allow from this source&quot;.</p> : null}
-      <div className="flex gap-2">
-        {state === "on"
-          ? <><Button type="button" variant="primary" size="lg" className="flex-1" onClick={check}>Check now</Button><Button type="button" size="lg" onClick={turnOff}>Turn off</Button></>
-          : <Button type="button" variant="primary" size="lg" className="flex-1" onClick={turnOn}>{state === "blocked" ? "Allow" : "Update by itself"}</Button>}
+      <div className="space-y-3">
+        <p className="text-sm text-text-secondary">{about}</p>
+        <Button type="button" variant="primary" size="lg" className="w-full" disabled={busy} onClick={() => go(tap)}><span data-numeric>{label}</span></Button>
+        {phase === "downloading" ? <Progress percent={percent} /> : null}
+        <p role="status" className="text-sm text-text-secondary empty:hidden">{news}</p>
       </div>
-      <p role="status" className="text-xs text-text-muted">{news ?? `You have Atlas ${version}. An update is about 140 MB.`}</p>
+      <div className="space-y-3 border-t border-border pt-4">
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" role="switch" checked={auto !== "off"} className="shrink-0" onChange={() => go(auto === "off" ? "on" : "off")} />
+          <span className="flex-1 text-sm font-medium">Update by itself</span>
+        </label>
+        <p className="text-sm text-text-secondary">
+          {auto === "on"
+            ? "Atlas keeps itself up to date. It looks about once a day, while your phone is idle and on Wi-Fi."
+            : "Atlas can update itself while your phone is idle and on Wi-Fi. It gets new versions from its page on GitHub, sends nothing you wrote, and your entries stay."}
+        </p>
+        {auto === "off" ? <p className="text-sm text-text-secondary">Android will ask you to allow Atlas to install apps. It only ever installs itself.</p> : null}
+        {auto === "blocked" ? (
+          <>
+            <p role="alert" className="text-sm text-critical">Android isn&apos;t letting Atlas install yet. Tap Allow, then let Atlas install apps on the page that opens.</p>
+            <Button type="button" onClick={() => go("on")}>Allow</Button>
+          </>
+        ) : null}
+      </div>
     </Card>
+  );
+}
+
+/** On Home, only when there is something to install. */
+export function UpdateReady() {
+  const update = useReadyUpdate();
+  if (!update) return null;
+  const { found, phase, percent, label, tap, busy, about, news, go, hide } = update;
+  return (
+    <section aria-label="Update" className="rise-in space-y-2 rounded-card border border-border bg-surface py-2 pr-1 pl-4">
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-medium">Atlas {found} is ready</h2>
+          <p role="status" className="text-xs text-text-muted">{news || about}</p>
+        </div>
+        <Button type="button" className="shrink-0" disabled={busy} onClick={() => go(tap)}><span data-numeric>{phase === "idle" ? "Update" : label}</span></Button>
+        {phase === "idle" ? <button type="button" aria-label={`Hide the update to ${found}`} onClick={hide} className="grid size-11 shrink-0 place-items-center text-text-muted hover:text-text"><X className="size-4" /></button> : null}
+      </div>
+      {phase === "downloading" ? <div className="pr-3 pb-1"><Progress percent={percent} /></div> : null}
+    </section>
+  );
+}
+
+function Progress({ percent }: { percent: number }) {
+  return (
+    <div role="progressbar" aria-label="Download" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+      <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${percent}%` }} />
+    </div>
   );
 }

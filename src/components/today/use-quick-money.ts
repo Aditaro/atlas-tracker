@@ -87,7 +87,7 @@ export function useQuickMoney({ accounts, choices, today, currency, only }: { ac
     setBusy(true); setError(null); setSaved("");
     let account = chosen;
     if (starting) {
-      const made = await jsonRequest("/api/finance/accounts", "POST", { id: starts[starting], ...START[starting], openingBalanceMinor: 0 });
+      const made = await jsonRequest("/api/finance/accounts", "POST", { id: starts[starting], ...START[starting], openingBalanceMinor: 0 }, false);
       if (!made.ok) { setBusy(false); return setError(made.body?.error ?? "That didn't save. Try again."); }
       account = starts[starting];
     }

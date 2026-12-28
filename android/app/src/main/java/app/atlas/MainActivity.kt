@@ -4,22 +4,23 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.res.Configuration
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
-import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -31,8 +32,6 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -40,45 +39,51 @@ import androidx.core.content.FileProvider
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
-    private lateinit var status: TextView
     private var web: WebView? = null
-    private var picture: ImageView? = null
+    private var opening: Opening? = null
     private var picking: ValueCallback<Array<Uri>>? = null
     private var wantsMic: PermissionRequest? = null
     private var shot: Uri? = null
     private var saving: String? = null
-    /** Back closes an open box or sheet, then goes back a page, then leaves Atlas. */
+    /** Back closes an open box or sheet, then goes back a page, then goes Home, then leaves Atlas. */
     private val back = OnBackInvokedCallback {
         val page = web
         if (page == null) moveTaskToBack(true)
         else page.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();d?.close();return !!d})()") {
-            if (it != "true") { if (page.canGoBack()) page.goBack() else moveTaskToBack(true) }
+            val path = page.url?.let { url -> Uri.parse(url).path }
+            when {
+                it == "true" -> { }
+                page.canGoBack() -> page.goBack()
+                // Home, or on the way there. Without a name yet, Home only leads back to the welcome page.
+                path == null || path in setOf("/", "/__start", "/welcome") -> moveTaskToBack(true)
+                // Home takes this page's place, so the next back leaves instead of coming round again.
+                else -> page.evaluateJavascript("location.replace('${Server.ORIGIN}/__start')", null)
+            }
         }
     }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
-        Server.start(applicationContext) // first, so it gets going while the picture is read
+        val first = !File(filesDir, "data/db").exists()
+        Server.start(applicationContext) // before the opening is drawn, so it gets going at once
         saving = saved?.getString("saving")
         File(cacheDir, "camera").deleteRecursively() // the last shot is saved by now, or was abandoned
         setRecentsScreenshotEnabled(false) // Money and journals don't belong in the app switcher.
-        status = TextView(this).apply { gravity = Gravity.CENTER; textSize = 18f; setText(R.string.app_name) }
-        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        status.setTextColor(if (dark) 0xFFDDE1E8.toInt() else 0xFF20252E.toInt())
         // The same ground as the page, so the strip behind the clock never looks like a separate bar.
-        val window = FrameLayout(this).apply { setBackgroundColor(if (dark) 0xFF14171C.toInt() else 0xFFF1F3F5.toInt()) }
-        root = FrameLayout(this).apply { addView(status, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
-        picture = openingPicture()?.also { window.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)); status.text = "" }
+        val window = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ground)) }
+        root = FrameLayout(this)
         window.addView(root, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        opening = Opening(this, first).also { window.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) } // over the page until it shows
         // Keep the page clear of the camera, gesture bar and keyboard.
         root.setOnApplyWindowInsetsListener { v, insets ->
             val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
@@ -87,38 +92,15 @@ class MainActivity : Activity() {
         }
         setContentView(window)
         waitForServer()
+        root.postDelayed({ CookieManager.getInstance() }, 300) // loads Android's web view while the server starts, not after
     }
 
     private fun waitForServer() {
         when (Server.state) {
             Server.State.STARTING -> root.postDelayed(::waitForServer, 40)
             Server.State.READY -> open()
-            Server.State.FAILED -> { hidePicture(); status.text = "Atlas couldn't start. Your data has not been changed.\nClose the app completely and open it again." }
+            Server.State.FAILED -> opening?.fail("Atlas couldn't start. Your data has not been changed.\nClose the app completely and open it again.")
         }
-    }
-
-    /** The next picture in line each time Atlas opens, behind everything until the first page shows. None in a shared copy. */
-    private fun openingPicture(): ImageView? {
-        val kept = File(filesDir, "opening") // from a copy that had them, before it updated itself
-        val own = assets.list("opening").orEmpty().sorted()
-        val names = own.ifEmpty { kept.list().orEmpty().sorted() }
-        if (names.isEmpty()) return null
-        val prefs = getSharedPreferences("opening", MODE_PRIVATE)
-        val turn = prefs.getInt("next", 0) % names.size
-        prefs.edit().putInt("next", turn + 1).apply()
-        fun read(options: BitmapFactory.Options) = (if (own.isEmpty()) File(kept, names[turn]).inputStream() else assets.open("opening/${names[turn]}")).use { BitmapFactory.decodeStream(it, null, options) }
-        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { read(it) }
-        // A camera photo at full size could use up the memory Atlas needs to start.
-        var shrink = 1
-        while (size.outWidth / (shrink * 2) >= resources.displayMetrics.widthPixels && size.outHeight / (shrink * 2) >= resources.displayMetrics.heightPixels) shrink *= 2
-        val bitmap = read(BitmapFactory.Options().apply { inSampleSize = shrink }) ?: return null
-        return ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(bitmap); contentDescription = "Atlas is opening" }
-    }
-
-    private fun hidePicture() {
-        val view = picture ?: return
-        picture = null
-        view.animate().alpha(0f).setDuration(200).withEndAction { (view.parent as? FrameLayout)?.removeView(view); view.setImageDrawable(null) }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -126,7 +108,7 @@ class MainActivity : Activity() {
         if (isDestroyed) return
         WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
         val view = WebView(this)
-        view.setBackgroundColor(Color.TRANSPARENT) // so the picture, or the ground, shows until the page does
+        view.setBackgroundColor(Color.TRANSPARENT) // so the ground shows until the page does
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -141,6 +123,7 @@ class MainActivity : Activity() {
                 if (url.toString() == "atlas://restart") { restart(); return true }
                 if (url.toString() == "atlas://reset") { reset(); return true }
                 if (url.toString() == "atlas://notifications") { askNotifications(); return true }
+                if (url.toString().startsWith("atlas://reminders/")) { reminders(url.lastPathSegment); return true }
                 if (url.toString() == "atlas://feedback") { feedback(); return true }
                 if (url.toString().startsWith("atlas://updates/")) { updates(url.lastPathSegment); return true }
                 if (url.toString().startsWith("${Server.ORIGIN}/")) return false
@@ -150,7 +133,10 @@ class MainActivity : Activity() {
                 return true
             }
 
-            override fun onPageCommitVisible(v: WebView, url: String) { hidePicture(); tellNotifications(); tellUpdates() }
+            override fun onPageCommitVisible(v: WebView, url: String) { opening?.leave(); opening = null; tellNotifications(); tellUpdates(); syncReminders() }
+
+            override fun onPageFinished(v: WebView, url: String) = matchTheme(v)
+            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) = matchTheme(v)
 
             /** Android may stop the page to save memory. Rebuild it rather than crash; drafts are kept by the page. */
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -170,7 +156,10 @@ class MainActivity : Activity() {
                 picking?.onReceiveValue(null)
                 picking = result
                 val wantsCamera = params.isCaptureEnabled && params.acceptTypes.any { it.startsWith("image/") }
-                try { startActivityForResult(if (wantsCamera) cameraIntent() else params.createIntent(), PICK) } catch (_: ActivityNotFoundException) { picking = null; return false }
+                val media = params.acceptTypes.any { it.startsWith("image/") || it.startsWith("audio/") || it.startsWith("video/") }
+                // Phones label a .csv as almost anything, and grey out what doesn't match. So every file can be chosen, and the page checks it.
+                val anyFile = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                try { startActivityForResult(if (wantsCamera) cameraIntent() else if (media) params.createIntent() else anyFile, PICK) } catch (_: ActivityNotFoundException) { picking = null; return false }
                 return true
             }
 
@@ -186,11 +175,30 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setCookie(Server.ORIGIN, "atlas_key=${Server.key}; Path=/; HttpOnly; SameSite=Strict") {
             view.loadUrl("${Server.ORIGIN}/__start")
             intent?.let(::follow)
-            thread { Reminders.sync(applicationContext) } // an update or a restored backup may have changed them
         }
         web = view
-        root.removeView(status)
         root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    /** What Android draws itself, like the date picker, follows the light or dark chosen in Settings. Android remembers it for the next start. */
+    private fun matchTheme(page: WebView) {
+        page.evaluateJavascript("document.readyState==='loading'?null:document.documentElement.dataset.theme||'system'") {
+            val mode = when (it) {
+                "\"dark\"" -> UiModeManager.MODE_NIGHT_YES
+                "\"light\"" -> UiModeManager.MODE_NIGHT_NO
+                "\"system\"" -> UiModeManager.MODE_NIGHT_AUTO
+                else -> return@evaluateJavascript
+            }
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+        }
+    }
+
+    /** Light or dark changed while Atlas is open. The page changes by itself; the strips above and below it don't. */
+    override fun onConfigurationChanged(now: Configuration) {
+        super.onConfigurationChanged(now)
+        (root.parent as View).setBackgroundColor(getColor(R.color.ground))
+        val icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (now.isNightModeActive) 0 else icons, icons)
     }
 
     /** Android may close Atlas while its save screen is open; this is how the new window knows what it was saving. */
@@ -235,48 +243,70 @@ class MainActivity : Activity() {
 
     private val mayNotify get() = checkSelfPermission(POST_NOTIFICATIONS) == PERMISSION_GRANTED
 
-    /** Let the Reminders page show whether Android will let them through. */
+    private val askedBefore get() = getSharedPreferences("asked", MODE_PRIVATE).getBoolean("notifications", false)
+
+    /** Android asks at most twice; after that, or once switched off, the only way is its settings screen. */
+    private val notifyBlocked get() = if (mayNotify) !Reminders.allowed(this) else askedBefore && !shouldShowRequestPermissionRationale(POST_NOTIFICATIONS)
+
+    /** Let the page show whether Android will let reminders through. */
     private fun tellNotifications() {
-        web?.evaluateJavascript("window.__atlasNotify='${if (mayNotify) "granted" else "default"}';dispatchEvent(new Event('atlas-notify'))", null)
+        val state = if (Reminders.allowed(this)) "granted" else if (notifyBlocked) "denied" else "default"
+        web?.evaluateJavascript("window.__atlasNotify='$state';dispatchEvent(new Event('atlas-notify'))", null)
     }
 
-    /** Android asks at most twice; after that the only way is its settings screen, so go there. */
     private fun askNotifications() {
-        val prefs = getSharedPreferences("asked", MODE_PRIVATE)
-        if (mayNotify) return tellNotifications()
-        if (prefs.getBoolean("notifications", false) && !shouldShowRequestPermissionRationale(POST_NOTIFICATIONS)) {
-            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        if (Reminders.allowed(this)) return tellNotifications()
+        if (notifyBlocked) {
+            // With the permission given, it is only the Reminders switch that is off.
+            startActivity(Intent(if (mayNotify) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Reminders.CHANNEL))
         } else {
-            prefs.edit().putBoolean("notifications", true).apply()
+            getSharedPreferences("asked", MODE_PRIVATE).edit().putBoolean("notifications", true).apply()
             requestPermissions(arrayOf(POST_NOTIFICATIONS), NOTIFY)
         }
     }
 
-    /** Let the Settings page show whether Atlas updates itself. `news` is only ever our own words and a version number. */
-    private fun tellUpdates(news: String? = null) {
-        val state = if (Updates.on(this)) "on" else if (Updates.wanted(this)) "blocked" else "off"
-        val version = packageManager.getPackageInfo(packageName, 0).versionName
-        web?.evaluateJavascript("window.__atlasUpdates='$state';window.__atlasVersion='$version';${if (news == null) "" else "window.__atlasUpdateNews=${JSONObject.quote(news)};"}dispatchEvent(new Event('atlas-updates'))", null)
+    /** Let the page show how updating stands. It goes in as JSON, so nothing in it can run. */
+    fun tellUpdates() {
+        val now = Updates.describe(this)
+        root.keepScreenOn = now.getString("phase") in setOf("looking", "downloading", "installing") // a sleeping phone cuts the download off
+        web?.evaluateJavascript("window.__atlasUpdate=$now;dispatchEvent(new Event('atlas-updates'))", null)
+    }
+
+    /** Whether the page holds something typed or recorded that isn't saved. Call off the main thread. */
+    fun writing(): Boolean {
+        val answer = LinkedBlockingQueue<String>()
+        runOnUiThread { web?.evaluateJavascript("window.__atlasBusy && window.__atlasBusy()") { answer.offer(it) } }
+        return answer.poll(3, TimeUnit.SECONDS) == "true"
+    }
+
+    /** Hand the phone the newest reminders. With the first one, ask to show them, once. */
+    private fun syncReminders() {
+        thread {
+            Reminders.sync(applicationContext)
+            if (Reminders.any(applicationContext)) runOnUiThread { if (Sleep.visible && !isDestroyed && !mayNotify && !askedBefore) askNotifications() }
+        }
+    }
+
+    private fun reminders(what: String?) {
+        when (what) {
+            "sync" -> syncReminders()
+            "test" -> Reminders.test(this)
+            "settings" -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
     }
 
     private fun updates(what: String?) {
         when (what) {
-            "on" -> {
-                Updates.want(this, true)
-                if (!Updates.on(this)) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-            }
+            "on" -> { Updates.want(this, true); if (!Updates.on(this)) allowInstalls() }
             "off" -> Updates.want(this, false)
-            "check" -> {
-                tellUpdates("Looking for a new version.")
-                thread {
-                    val tell = { news: String -> runOnUiThread { tellUpdates(news) } }
-                    try { Updates.update(applicationContext, { false }, tell) } catch (e: Exception) { android.util.Log.e("atlas", "update failed", e); tell("That didn't work. Check your internet and try again.") }
-                }
-                return
-            }
+            "check" -> Updates.lookNow(applicationContext)
+            "install" -> if (!Updates.install(applicationContext)) allowInstalls()
         }
         tellUpdates()
     }
+
+    private fun allowInstalls() = startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
 
     /** A restored database is swapped in when Atlas starts, so start it again. */
     private fun restart() {
@@ -322,11 +352,10 @@ class MainActivity : Activity() {
         if (request != PICK) return
         val taken = shot
         shot = null
-        picking?.onReceiveValue(
-            if (taken == null) WebChromeClient.FileChooserParams.parseResult(result, intent)
-            else if (result == RESULT_OK) arrayOf(taken) else null,
-        )
-        picking = null
+        val files = if (taken == null) WebChromeClient.FileChooserParams.parseResult(result, intent)
+            else if (result == RESULT_OK) arrayOf(taken) else null
+        // This runs before onResume, while the page still counts as hidden and may not draw. Hand the photo over once it is back.
+        root.post { picking?.onReceiveValue(files); picking = null; web?.invalidate() }
     }
 
     override fun onRequestPermissionsResult(request: Int, permissions: Array<out String>, results: IntArray) {
@@ -342,7 +371,12 @@ class MainActivity : Activity() {
         Sleep.visible = true
         Sleep.cancel(this)
         tellNotifications() // may have changed in Android's settings
-        Updates.schedule(this)
+        if (Updates.opened(this)) {
+            // Android may have closed Atlas over its setting. Then go back to where the progress shows.
+            if (web?.url == null) intent?.putExtra("path", "/settings")
+            Toast.makeText(this, "Allowed. Atlas goes on with the update.", Toast.LENGTH_LONG).show()
+        }
+        thread { Reminders.look(applicationContext) } // some phones drop an app's alarms when they stop it
         tellUpdates()
     }
 
@@ -367,13 +401,16 @@ class MainActivity : Activity() {
         const val SAVE = 3
         const val NOTIFY = 4
 
-        /** Busy = something typed on the page still showing, or a recording that isn't saved. Then Atlas must not quit. */
+        /** Busy = words still standing in a field on this page, or a recording that isn't saved. Then Atlas must not quit. */
         const val BUSY_JS = """
             (() => {
-              let typed = "";
-              addEventListener("input", () => { typed = location.href; }, true);
-              addEventListener("submit", () => { typed = ""; }, true);
-              window.__atlasBusy = () => typed === location.href || document.documentElement.dataset.unsaved === "1";
+              const typed = new Map(); // each field, and the page it was on
+              // A tick, a choice or a reminder's time saves by itself, or takes no effort to give again.
+              addEventListener("input", (e) => { if (!e.target.matches("select, [type=checkbox], [type=radio], [type=range], [type=time]")) typed.set(e.target, location.href); }, true);
+              addEventListener("submit", () => typed.clear(), true);
+              // Saving empties the field or takes it away.
+              const written = ([field, page]) => page === location.href && field.isConnected && (field.value ?? field.textContent).trim();
+              window.__atlasBusy = () => [...typed].some(written) || document.documentElement.dataset.unsaved === "1";
             })();"""
     }
 }

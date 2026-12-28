@@ -8,7 +8,7 @@ export function SlipForm({ habitId, today }: { habitId: string; today: string })
   const { date, setDate, note, setNote, trigger, setTrigger, mood, setMood, pending, error, submit } = useSlipForm({ habitId, today });
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-3 rounded-card border border-border bg-surface p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-card border border-border bg-surface p-4">
       <h2 className="text-sm font-semibold">I slipped</h2>
       <label className="block text-sm text-text-secondary">
         Reflection note <span className="text-critical">*</span>

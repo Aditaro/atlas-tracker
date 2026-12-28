@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { phoneNotify } from "@/components/reminders/use-phone";
 import { quietRequest } from "@/lib/api-client";
+import { todayLocal } from "@/lib/dates";
 
 type Due = { id: string; label: string; timeOfDay: string };
 const KEY = "atlas.reminders.fired";
 
-/** Ids already shown today, so a reminder appears once per day per browser. */
+/** With its time, so moving one to later today still shows it then. */
+const shownKey = (id: string, time: string) => `${id}@${time}`;
+
+/** What was already shown today, so a reminder appears once per day per browser. */
 function readFired(today: string): string[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as { today: string; ids: string[] } | null;
@@ -16,11 +21,21 @@ function readFired(today: string): string[] {
   }
 }
 
+/** Set to a time that has already passed: leave it for its next day. */
+export function markShown(id: string, time: string) {
+  try {
+    const today = todayLocal();
+    localStorage.setItem(KEY, JSON.stringify({ today, ids: [...readFired(today), shownKey(id, time)] }));
+  } catch {
+    // full storage: it shows once more, no harm
+  }
+}
+
 /**
  * Checks what is due once a minute while Atlas is open and shows it in-app, plus
  * an OS notification if permission was granted. A failed check is ignored; the
- * next tick tries again. ponytail: nothing fires while the app is closed; the
- * desktop shell can reuse /api/reminders/due for that later.
+ * next tick tries again. The Android app shows them itself, to the minute, open or
+ * closed, so there this only steps in while notifications are off.
  */
 export function useDueReminders() {
   const [shown, setShown] = useState<Due[]>([]);
@@ -30,12 +45,12 @@ export function useDueReminders() {
     async function check() {
       try {
         const res = await quietRequest("/api/reminders/due", "GET");
-        if (!res.ok || stopped) return;
+        if (!res.ok || stopped || phoneNotify() === "granted") return;
         const { due, today } = res.body as { due: Due[]; today: string };
         const fired = readFired(today);
-        const fresh = due.filter((d) => !fired.includes(d.id));
+        const fresh = due.filter((d) => !fired.includes(shownKey(d.id, d.timeOfDay)));
         if (fresh.length === 0) return;
-        localStorage.setItem(KEY, JSON.stringify({ today, ids: [...fired, ...fresh.map((d) => d.id)] }));
+        localStorage.setItem(KEY, JSON.stringify({ today, ids: [...fired, ...fresh.map((d) => shownKey(d.id, d.timeOfDay))] }));
         setShown((s) => [...s, ...fresh]);
         if ("Notification" in window && Notification.permission === "granted") {
           for (const d of fresh) new Notification("Atlas reminder", { body: d.label, tag: d.id });

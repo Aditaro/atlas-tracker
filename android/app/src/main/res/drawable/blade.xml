@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A thin line drawn out from one end and put away at the other, over and over. Whole while it isn't moving. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="160dp" android:height="2dp" android:viewportWidth="160" android:viewportHeight="2">
+            <path android:name="edge" android:pathData="M1,1 L159,1" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round" />
+        </vector>
+    </aapt:attr>
+    <target android:name="edge">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:duration="1800" android:repeatCount="infinite">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:pathData="M0,0 C0.2,0 0.1,1 0.5,1 L1,1" />
+                    </aapt:attr>
+                </objectAnimator>
+                <objectAnimator android:propertyName="trimPathStart" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:duration="1800" android:repeatCount="infinite">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:pathData="M0,0 L0.5,0 C0.7,0 0.6,1 1,1" />
+                    </aapt:attr>
+                </objectAnimator>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

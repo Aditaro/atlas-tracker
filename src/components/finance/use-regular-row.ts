@@ -25,7 +25,7 @@ export function useRegularRow(item: RegularItem, currency: string) {
     setBad(false);
     void act(url, "POST", { dueOn: item.dueOn, amountMinor: minor }, () => { setEditing(false); setAmount(null); navigator.vibrate?.(12); }, "That one is already done.");
   }
-  const undo = () => void act(url, "DELETE", { dueOn: item.doneOn });
+  const undo = () => void act(url, "DELETE", { dueOn: item.doneOn }, undefined, undefined, "Undone");
 
   return { editing, setEditing, amount, setAmount, shownMinor, mark, undo, pending, error: bad ? "Enter an amount" : error };
 }

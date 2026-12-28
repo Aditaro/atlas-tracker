@@ -4,10 +4,9 @@ import { ActButton } from "@/components/ui/act-button";
 export function ArchiveAccount({ id, name, archived }: { id: string; name: string; archived: boolean }) {
   const url = `/api/finance/accounts/${id}`;
   return (
-    <div className="mt-6 space-y-2">
-      <ActButton url={`${url}${archived ? "?restore=1" : ""}`} method="DELETE" goTo="/finance/accounts">{archived ? "Reopen this account" : "Close this account"}</ActButton>
-      <p className="text-xs text-text-muted">{archived ? "It will count towards net worth again." : "Its history stays. It drops out of net worth and the pickers."}</p>
-      <ActButton url={`${url}?forever=1`} method="DELETE" ask={`Delete ${name} and its regular payments?`} goTo="/finance/accounts" aria-label={`Delete ${name}`}>Delete for good</ActButton>
-    </div>
+    <>
+      <ActButton icon={archived ? "restore" : "archive"} url={`${url}${archived ? "?restore=1" : ""}`} method="DELETE" goTo="/finance/accounts" aria-label={`${archived ? "Reopen" : "Close"} ${name}`}>{archived ? "Reopen this account" : "Close this account"}</ActButton>
+      <ActButton icon="delete" url={`${url}?forever=1`} method="DELETE" ask={`Delete “${name}”? Its regular payments go too.`} goTo="/finance/accounts" aria-label={`Delete ${name}`}>Delete for good</ActButton>
+    </>
   );
 }

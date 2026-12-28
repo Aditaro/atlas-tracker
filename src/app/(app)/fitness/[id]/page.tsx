@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Link2 } from "lucide-react";
-import { MusclesLine } from "@/components/fitness/muscles-line";
+import { ChevronRight, Link2, Pencil } from "lucide-react";
+import { MusclesWorked } from "@/components/fitness/body-figures";
 import { SessionLogger } from "@/components/fitness/session-logger";
 import { ModuleHeader } from "@/components/module-scaffold";
+import { ActButton } from "@/components/ui/act-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EFFORTS } from "@/lib/fitness/shared";
@@ -12,8 +13,8 @@ import { requireUser } from "@/lib/auth";
 import { formatKg, formatSet, formatWorkoutDate } from "@/lib/fitness/format";
 import { isWarmup } from "@/lib/fitness/sets";
 import {
+  getMuscleSets,
   getWorkoutDetail,
-  getWorkoutMuscles,
   getWorkoutNote,
   type WorkoutEntryView,
 } from "@/lib/queries/fitness";
@@ -29,7 +30,6 @@ export default async function WorkoutDetailPage({
   const [detail, written] = await Promise.all([getWorkoutDetail(user.id, id), isUuid(id) ? getWorkoutNote(user.id, id) : null]);
 
   if (!detail) notFound();
-  const muscles = (await getWorkoutMuscles(user.id, [{ id, notes: detail.workout.notes }])).get(id) ?? [];
 
   const { workout, entries, volumeKg, setCount } = detail;
   const today = userToday(user.timezone);
@@ -56,17 +56,27 @@ export default async function WorkoutDetailPage({
     );
   }
 
+  const load = await getMuscleSets(user.id, { workoutId: id });
+  const day = formatWorkoutDate(workout.date, today);
+
   return (
     <div>
       <ModuleHeader
         module="fitness"
         title={workout.name}
         back={{ href: "/fitness", label: "Fitness" }}
+        actions={
+          <>
+            <Link href={`/fitness/${id}/edit`} aria-label={`Edit ${workout.name}`} className={buttonVariants({ variant: "ghost", size: "icon" })}><Pencil className="size-[1.125rem]" aria-hidden /></Link>
+            <ActButton icon="delete" url={`/api/fitness/workouts/${id}`} method="DELETE" goTo="/fitness" aria-label={`Delete ${workout.name}`}
+              ask={`Delete “${workout.name}” from ${/^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : day}?`} preview={workout.notes || entries.map((e) => e.exerciseName).join("\n")}>Delete</ActButton>
+          </>
+        }
       />
 
       <p className="mt-1 text-sm text-text-muted">
         {[
-          formatWorkoutDate(workout.date, today),
+          day,
           workout.durationMin ? `${workout.durationMin} min` : null,
           setCount ? `${setCount} set${setCount === 1 ? "" : "s"}` : null,
           EFFORTS.find((e) => e.value === written?.effort)?.label,
@@ -76,9 +86,7 @@ export default async function WorkoutDetailPage({
           .join(" · ")}
       </p>
 
-      <div className="mt-2"><MusclesLine muscles={muscles} /></div>
-
-      <Link href={`/fitness/${id}/edit`} className={`${buttonVariants({ size: "sm" })} mt-3`}>Edit</Link>
+      {Object.keys(load).length ? <Card className="mt-3 py-3"><MusclesWorked title="Muscles worked" load={load} max={8} /></Card> : null}
 
       {volumeKg > 0 ? (
         <p className="mt-3 font-display text-3xl leading-none font-bold text-body">

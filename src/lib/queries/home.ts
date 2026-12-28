@@ -23,6 +23,7 @@ export async function getLoggedDays(userId: string, today: DateString): Promise<
       union select e.date from investment_entries e join investments i on i.id = e.investment_id, me where i.user_id = me.id
       union select d.date from challenge_days d join challenge_rule_logs l on l.challenge_day_id = d.id join challenge_attempts a on a.id = d.attempt_id join challenges c on c.id = a.challenge_id, me where c.user_id = me.id
       union select (created_at at time zone me.tz)::date from ideas i, me where i.user_id = me.id
+      union select (i.created_at at time zone me.tz)::date from list_items i join lists l on l.id = i.list_id, me where l.user_id = me.id
       union select date from meditation_sessions m, me where m.user_id = me.id
       union select s.date from hobby_sessions s join hobbies h on h.id = s.hobby_id, me where h.user_id = me.id
       union select n.date from goal_notes n join goals g on g.id = n.goal_id, me where g.user_id = me.id

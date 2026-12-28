@@ -28,16 +28,7 @@ export default async function TasksPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <ModuleHeader module="tasks" title="Tasks" />
-        <Link
-          href="/tasks/new"
-          className={`mt-3 ${buttonVariants({ variant: "primary", size: "sm" })}`}
-        >
-          <Plus className="size-4" />
-          New
-        </Link>
-      </div>
+      <ModuleHeader module="tasks" title="Tasks" actions={<Link href="/tasks/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link>} />
 
       <TaskList tasks={open} today={today} />
 

@@ -160,3 +160,24 @@ export function recordsFor(
 
   return hits;
 }
+
+type Kept = { kind: RecordKind; value: number };
+
+/**
+ * One exercise's records once a session is deleted. `history` is what is left and `rows` what is on file. A row no
+ * remaining session reached is `stale`; where one goes, the best that is left takes its place unless a row already has it.
+ */
+export function recordsAfterDelete<Row extends Kept>(history: readonly LoggedEntry[], rows: readonly Row[]): { stale: Row[]; restore: (Kept & { date: string })[] } {
+  const left = history.flatMap((entry) => recordsFor([], entry.sets).map(({ kind, value }) => ({ kind, value, date: entry.date })));
+  // Stored to three decimals, so never compared exactly.
+  const same = (a: Kept, b: Kept) => a.kind === b.kind && Math.abs(a.value - b.value) < 0.002;
+  const beats = (a: Kept, b: Kept) => (a.kind === "best_pace" ? a.value < b.value : a.value > b.value);
+
+  const stale = rows.filter((row) => !left.some((l) => same(l, row)));
+  const kept = rows.filter((row) => !stale.includes(row));
+  const restore = [...new Set(stale.map((row) => row.kind))].flatMap((kind) => {
+    const best = left.filter((l) => l.kind === kind).sort((a, b) => (beats(a, b) ? -1 : beats(b, a) ? 1 : 0))[0];
+    return best && !kept.some((k) => k.kind === kind && (same(k, best) || beats(k, best))) ? [best] : [];
+  });
+  return { stale, restore };
+}
