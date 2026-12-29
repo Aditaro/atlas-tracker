@@ -25,8 +25,14 @@ export function budgetStatus(input: { budgetMinor: Minor; spentMinor: Minor; mon
   return { ratio: budgetMinor > 0 ? spentMinor / budgetMinor : 0, remainingMinor: budgetMinor - spentMinor, projectedMinor, state };
 }
 
-/** The bar's colour. Always said in words beside it too. */
-export const budgetTone = (state: BudgetStatus["state"]) => ({ ok: "bg-accent", watch: "bg-warn", over: "bg-critical" })[state];
+/** How the budgets are doing, in a sentence: which are over, or about to be. */
+export function budgetFinding(lines: readonly { name: string; state: BudgetStatus["state"] }[]): string {
+  const names = (state: BudgetStatus["state"]) => lines.filter((l) => l.state === state).map((l) => l.name);
+  const said = (list: string[]) => `${list.length > 3 ? `${list.length} of them` : list.join(", ").replace(/, ([^,]*)$/, " and $1")} ${list.length === 1 ? "is" : "are"}`;
+  const over = names("over"), close = names("watch");
+  if (over.length) return `${said(over)} over.`;
+  return close.length ? `${said(close)} on pace to go over.` : "Nothing is over.";
+}
 
 /** Whole months to close the gap at a steady monthly saving; null if it never will, 0 if already there. */
 export function monthsToTarget(input: { currentMinor: Minor; targetMinor: Minor; monthlyMinor: Minor }): number | null {

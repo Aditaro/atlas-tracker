@@ -4,7 +4,6 @@ import { and, between, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { goals, habitLogs, habits, planOverrides, projects, routineSchedule, routines, specialDays, tasks, users, workouts } from "@/db/schema";
 import type { FamilyKey } from "@/config/modules";
-import { gridRange } from "@/lib/calendar/month";
 import { dayOfWeek, eachDay, type DateString } from "@/lib/dates";
 import { dueDates, REGULAR } from "@/lib/finance/bills";
 import { amountDone, describeSchedule } from "@/lib/habits-shared";
@@ -33,9 +32,9 @@ export type PlannedItem = {
 /** The day you mean to do it, or failing that its deadline: the same rule as the calendar itself. */
 const taskDay = sql<DateString>`coalesce(${tasks.scheduledFor}, (${tasks.dueAt} at time zone ${users.timezone})::date)::text`;
 
-/** Everything with a day of its own in this month's grid, whichever module it lives in. Worked out, never stored. */
-export async function getPlannedMonth(userId: string, month: DateString, today: DateString): Promise<PlannedItem[]> {
-  const { from, to } = gridRange(month), days = eachDay(from, to);
+/** Everything with a day of its own from one day to another, whichever module it lives in. Worked out, never stored. */
+export async function getPlanned(userId: string, { from, to }: { from: DateString; to: DateString }, today: DateString): Promise<PlannedItem[]> {
+  const days = eachDay(from, to);
   const [habitRows, logs, challenges, taskRows, week, moved, trained, regular, goalRows, projectRows, nudges, special] = await Promise.all([
     db.select({ id: habits.id, name: habits.name, unit: habits.unit, schedule: habits.scheduleJson, target: habits.targetValue, since: sql<DateString>`(${habits.createdAt} at time zone ${users.timezone})::date::text` })
       .from(habits).innerJoin(users, eq(users.id, habits.userId)).where(and(eq(habits.userId, userId), eq(habits.archived, false), eq(habits.kind, "build"))).orderBy(habits.sort),

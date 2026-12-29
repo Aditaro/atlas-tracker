@@ -37,6 +37,12 @@ export type DraftRow = {
 
 type FieldKey = "weightKg" | "reps" | "durationS" | "distanceM" | "effort";
 
+/** What each box is, once: the words inside a box go when a number is in it. */
+export function SetHeads({ mode, showWeight, effortScale }: { mode: SetMode; showWeight: boolean; effortScale: EffortScale }) {
+  const heads = mode === "cardio" ? ["Metres", "Seconds"] : [...(showWeight ? ["kg"] : []), mode === "time" ? "Seconds" : "Reps"];
+  return <p aria-hidden className="mt-2 mb-1 flex gap-2 text-center text-xs text-text-muted"><span className="w-5 shrink-0" />{[...heads, SCALE_NAME[effortScale]].map((h) => <span key={h} className="min-w-0 flex-1">{h}</span>)}<span className="w-12 shrink-0" /></p>;
+}
+
 export function SetRow({
   row,
   mode,
@@ -77,10 +83,10 @@ export function SetRow({
   );
 
   return (
-    <li className="flex items-center gap-2">
+    <div className="flex items-center gap-2">
       <span
         className={cn(
-          "w-5 shrink-0 text-center text-xs",
+          "w-5 shrink-0 text-center text-sm",
           row.isWarmup ? "text-text-muted" : "text-text-secondary",
         )}
       >
@@ -106,7 +112,7 @@ export function SetRow({
 
       {field("effort", SCALE_NAME[effortScale], row.effort, SCALE_NAME[effortScale])}
 
-      {/* 44px tap target — this gets hit one-handed, mid-set. */}
+      {/* Big: this gets hit one-handed, mid-set. */}
       <button
         type="button"
         onClick={onToggle}
@@ -114,16 +120,16 @@ export function SetRow({
         aria-pressed={row.completed}
         aria-label={row.completed ? `Undo set ${row.label}` : `Complete set ${row.label}`}
         className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-lg border transition-colors",
+          "press grid size-12 shrink-0 place-items-center rounded-lg border",
           row.completed
-            ? "border-transparent bg-body text-white"
+            ? "border-transparent bg-body text-bg"
             : "border-border bg-surface-2 text-text-muted hover:bg-surface-3",
           "disabled:opacity-60",
         )}
       >
-        <Check className="size-5" />
+        <Check className="size-6" aria-hidden />
       </button>
-    </li>
+    </div>
   );
 }
 
@@ -137,7 +143,7 @@ export function PerSideHint({
 }) {
   if (!perSide || !reps) return null;
   return (
-    <p className="pl-7 text-xs text-text-muted">
+    <p className="pt-0.5 pl-7 text-xs text-text-muted">
       {perSideReps(reps)} per side
     </p>
   );
@@ -201,6 +207,7 @@ function NumberField({
       placeholder={placeholder}
       aria-label={ariaLabel}
       disabled={disabled}
+      onFocus={(event) => event.target.select()}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
@@ -208,8 +215,8 @@ function NumberField({
       }}
       data-numeric
       className={cn(
-        "h-11 w-full min-w-0 rounded-lg border border-border bg-surface-2 px-2 text-center text-sm",
-        "placeholder:text-text-muted focus:border-border-strong focus:outline-none",
+        "h-12 w-full min-w-0 rounded-lg border border-border bg-surface-2 px-1 text-center text-lg font-medium",
+        "placeholder:text-sm placeholder:font-normal placeholder:text-text-muted",
         "disabled:opacity-60",
       )}
     />

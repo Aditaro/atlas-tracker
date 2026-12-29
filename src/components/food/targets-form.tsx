@@ -5,6 +5,7 @@ import { useTargetsForm } from "@/components/food/use-targets-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
+import { LOCALE } from "@/lib/dates";
 import {
   NUTRIENT_LABEL,
   NUTRIENT_UNIT,
@@ -42,7 +43,7 @@ export function TargetsForm({
 
   return (
     <form onSubmit={save} className="mt-4 space-y-3">
-      <Card className="space-y-4">
+      <Card className="space-y-5">
         {NUTRIENTS.map((key) => (
           <TargetField
             key={key}
@@ -56,16 +57,13 @@ export function TargetsForm({
         ))}
       </Card>
 
+      <p className="text-[0.8125rem] text-text-muted">Leave one blank to keep count of it without aiming at a number.</p>
       <FormError error={error} />
 
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Saving…" : "Save targets"}
+        {pending ? "Saving…" : "Save goals"}
       </Button>
 
-      <p className="text-xs text-text-muted">
-        Leave a field blank to track it without a target — it still shows on the
-        day, just without a bar.
-      </p>
     </form>
   );
 }
@@ -114,18 +112,17 @@ function TargetField({
       <input
         inputMode="decimal"
         value={draft}
-        placeholder="—"
         aria-label={`${NUTRIENT_LABEL[nutrient]} target`}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={(event) => commit(event.target.value)}
         data-numeric
-        className="h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm placeholder:text-text-muted focus:border-border-strong focus:outline-none"
+        className="h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-lg font-medium"
       />
 
       {/*
         An average built from days that were themselves floors is a floor.
         Offering it as a one-tap target without saying so would turn an
-        under-count into the number you aim at — the same mistake the day
+        under-count into the number you aim at, the same mistake the day
         screen goes out of its way not to make.
       */}
       {hasAverage && !incomplete ? (
@@ -136,17 +133,12 @@ function TargetField({
             setDraft(String(rounded));
             onChange(rounded);
           }}
-          className="tap mt-1 text-xs text-text-muted underline decoration-dotted underline-offset-2 hover:text-text-secondary"
+          className="flex min-h-11 items-center text-left text-[0.8125rem] text-text-secondary underline underline-offset-4"
         >
-          You&apos;ve averaged {Math.round(average)} over {daysLogged} logged{" "}
-          {daysLogged === 1 ? "day" : "days"} — use that
+          Use {Math.round(average).toLocaleString(LOCALE)}, your average over {daysLogged} {daysLogged === 1 ? "day" : "days"}
         </button>
       ) : hasAverage ? (
-        <p className="mt-1 text-xs text-text-muted">
-          At least {Math.round(average)} over {daysLogged} logged{" "}
-          {daysLogged === 1 ? "day" : "days"} — some of what you logged
-          doesn&apos;t list it, so this is a floor.
-        </p>
+        <p className="mt-1 text-[0.8125rem] text-text-muted">You average at least {Math.round(average).toLocaleString(LOCALE)}. Some foods you logged don&apos;t list it, so it may be more.</p>
       ) : null}
     </div>
   );

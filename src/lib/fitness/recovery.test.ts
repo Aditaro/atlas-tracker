@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { levelsOf } from "./muscles";
 import {
   BODYWEIGHT_REF_LOAD_KG,
-  daysSinceTrained,
-  detrainedMuscles,
   FATIGUE_HALF_LIFE_MS,
   FATIGUE_LEVEL_RULES,
   FATIGUE_SCAN_MS,
@@ -195,12 +193,5 @@ describe("strengthOf", () => {
       { at: NOW, muscles: { calves: 1 }, sets: [set({ completed: false })] },
     ];
     expect(lastTrained(skipped).calves).toBeUndefined();
-  });
-
-  it("reports days since, and ranks what has slipped furthest first", () => {
-    expect(daysSinceTrained(history, NOW).hamstring).toBe(40);
-    const slipped = detrainedMuscles(history, NOW);
-    expect(slipped.map((m) => m.muscle)).toEqual(["hamstring"]);
-    expect(slipped[0].days).toBe(40);
   });
 });

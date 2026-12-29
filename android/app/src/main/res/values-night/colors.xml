@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent">#9CC0CC</color>
-    <color name="ground">#14171C</color>
-    <color name="surface">#1B1F26</color>
-    <color name="ink">#DDE1E8</color>
+    <color name="accent">#BCE4E5</color>
+    <color name="ground">#0F1C20</color>
+    <color name="surface">#122B32</color>
+    <color name="ink">#E9EFF0</color>
     <!-- Not the accent: Android writes parts of this header in white. -->
-    <color name="picker_header">#222730</color>
-    <color name="clock_face">#2C323D</color>
+    <color name="picker_header">#17343C</color>
+    <color name="clock_face">#2A505A</color>
     <bool name="light">false</bool>
 </resources>

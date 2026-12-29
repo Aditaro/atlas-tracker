@@ -7,19 +7,19 @@ export function IngredientChecklist({ items }: { items: string[] }) {
   const [done, setDone] = useState<number[]>([]);
 
   return (
-    <ul className="space-y-1">
+    <ul>
       {items.map((item, index) => {
         const checked = done.includes(index);
         return (
           <li key={index}>
-            <label className="flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-3 text-base">
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => setDone(checked ? done.filter((i) => i !== index) : [...done, index])}
                 className="size-5 shrink-0"
               />
-              <span className={checked ? "text-text-muted line-through" : ""}>{item}</span>
+              <span data-done={checked} className={`cut min-w-0 break-words ${checked ? "text-text-muted" : ""}`}>{item}</span>
             </label>
           </li>
         );

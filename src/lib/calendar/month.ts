@@ -8,46 +8,15 @@
  * BROWSER-PORTABLE — no db, no drizzle, no node builtins.
  */
 import {
-  eachDay,
   endOfMonth,
   endOfWeek,
   startOfMonth,
   startOfWeek,
   type DateString,
 } from "@/lib/dates";
-import type { FamilyKey } from "@/config/modules";
-
-export type GridDay = {
-  date: DateString;
-  /** False for the days either side that only exist to square the grid. */
-  inMonth: boolean;
-};
-
-/**
- * Whole weeks covering a month, Monday-start.
- *
- * The leading and trailing days are included rather than left blank. A blank
- * cell for the 31st of last month is a cell you can still see an entry sitting
- * near, and being unable to tap it is worse than showing it greyed.
- */
-export function monthGrid(
-  month: DateString,
-  { weekStartsOn = 1 }: { weekStartsOn?: number } = {},
-): GridDay[][] {
-  const first = startOfMonth(month);
-  const last = endOfMonth(month);
-  const from = startOfWeek(first, weekStartsOn);
-  const to = endOfWeek(last, weekStartsOn);
-
-  const days = eachDay(from, to).map((date) => ({
-    date,
-    inMonth: date >= first && date <= last,
-  }));
-
-  const weeks: GridDay[][] = [];
-  for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
-  return weeks;
-}
+import { FAMILY_ORDER, type FamilyKey } from "@/config/modules";
+import type { CalendarEntry } from "@/lib/queries/calendar";
+import type { PlannedItem } from "@/lib/queries/planned";
 
 /** Weekday initials in the grid's own order, for the header row. */
 export function weekdayInitials(weekStartsOn = 1): string[] {
@@ -70,26 +39,29 @@ export function byDate<T extends DatedItem>(
   return map;
 }
 
-export type FamilyCount = { family: FamilyKey; count: number };
+export type DayParts = { date: DateString; birthdays: PlannedItem[]; plan: PlannedItem[]; events: CalendarEntry[]; others: CalendarEntry[] };
+
+/** One day sorted out: its events, what was planned for it, and whatever else was logged. */
+export function partsOf(date: DateString, entries: CalendarEntry[], planned: PlannedItem[]): DayParts {
+  // By the clock first, then what's still to do, then what's done.
+  const plan = planned.filter((p) => p.part === "plan").sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99") || Number(a.state === "done") - Number(b.state === "done"));
+  const shown = new Set(plan.map((p) => p.key));
+  return {
+    date, plan,
+    birthdays: planned.filter((p) => p.part === "event"),
+    events: entries.filter((e) => e.source === "event"),
+    // A ticked habit is already in the plan with its tick; don't say it twice.
+    others: entries.filter((e) => e.source !== "event" && !shown.has(e.source === "habit_log" ? `habit:${e.parentId}` : e.source === "challenge_day" ? `challenge:${e.parentId}` : `${e.source}:${e.sourceId}`)),
+  };
+}
 
 /**
- * How many items each family contributed to a day, in a fixed family order.
- *
- * Fixed order matters: a dot that moves position depending on what else
- * happened that day is a dot you cannot read down a column. Money is always
- * third whether or not Body and Mind have anything.
+ * The areas a day is marked with, always in the same order, so a mark can be read down a column.
+ * A habit still to do every day would mark them all, so those count once they're done.
  */
-export function familyCounts<T extends { family: FamilyKey }>(
-  items: readonly T[],
-  order: readonly FamilyKey[],
-): FamilyCount[] {
-  const counts = new Map<FamilyKey, number>();
-  for (const item of items) {
-    counts.set(item.family, (counts.get(item.family) ?? 0) + 1);
-  }
-  return order
-    .filter((family) => counts.has(family))
-    .map((family) => ({ family, count: counts.get(family)! }));
+export function marksOf(day: DayParts): FamilyKey[] {
+  const has = new Set([...day.events, ...day.birthdays, ...day.others, ...day.plan.filter((p) => p.state === "done" || p.family !== "habits")].map((i) => i.family));
+  return FAMILY_ORDER.filter((family) => has.has(family));
 }
 
 /**

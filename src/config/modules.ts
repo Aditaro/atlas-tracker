@@ -21,7 +21,6 @@ import {
   NotebookPen,
   Repeat,
   Shield,
-  Sparkles,
   Timer,
   Wallet,
   type LucideIcon,
@@ -237,19 +236,6 @@ export const LENSES = [
 ] as const satisfies readonly LensDef[];
 
 export const lens = (key: (typeof LENSES)[number]["key"]): LensDef => LENSES.find((l) => l.key === key)!;
-
-/**
- * Phone navigation is deliberately curated. The bottom bar owns Today,
- * Calendar and Stats; Today owns the daily source areas and Review holds the
- * non-daily lenses. This avoids a second, duplicate launcher on phones.
- */
-/** Only real, non-primary review lenses belong in the phone Review screen. */
-export const MOBILE_REVIEW_LENSES = LENSES.filter(
-  (lens) => lens.key === "overview" || lens.key === "goals" || lens.key === "challenges",
-);
-
-/** Icons reserved for modules that don't have screens yet. */
-export const PLANNED_ICONS = { library: BookOpen, practice: Sparkles };
 
 /* ---------------------------------------------------- calendar → family */
 

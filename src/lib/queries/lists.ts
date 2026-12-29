@@ -8,16 +8,16 @@ import { listItems, lists } from "@/db/schema";
 export const itemOf = (userId: string, listId: string, itemId?: string) =>
   and(itemId ? eq(listItems.id, itemId) : undefined, eq(listItems.listId, listId), inArray(listItems.listId, db.select({ id: lists.id }).from(lists).where(eq(lists.userId, userId))));
 
-/** Every list, the last one added to first, with how much is in it and its newest four pictures. */
+/** Every list, the last one added to first, with how much is in it, its newest four pictures and its newest three names. */
 export async function getLists(userId: string) {
   const [rows, items] = await Promise.all([
     db.select({ id: lists.id, name: lists.name }).from(lists).where(eq(lists.userId, userId)).orderBy(desc(lists.updatedAt), desc(lists.id)),
-    db.select({ listId: listItems.listId, fileId: listItems.fileId }).from(listItems).innerJoin(lists, eq(lists.id, listItems.listId))
+    db.select({ listId: listItems.listId, fileId: listItems.fileId, title: listItems.title }).from(listItems).innerJoin(lists, eq(lists.id, listItems.listId))
       .where(eq(lists.userId, userId)).orderBy(desc(listItems.createdAt), desc(listItems.id)),
   ]);
   return rows.map((list) => {
     const its = items.filter((item) => item.listId === list.id);
-    return { ...list, count: its.length, pictures: its.flatMap((item) => item.fileId ?? []).slice(0, 4) };
+    return { ...list, count: its.length, pictures: its.flatMap((item) => item.fileId ?? []).slice(0, 4), names: its.slice(0, 3).map((item) => item.title) };
   });
 }
 

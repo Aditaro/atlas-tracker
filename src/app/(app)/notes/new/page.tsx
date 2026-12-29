@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ k
         title={journal ? "Journal" : "New note"}
         back={{ href: "/notes", label: "Notes" }}
       />
-      <NoteForm initial={journal ? { title: date ?? "", bodyMd: "", kind: "journal", date, pinned: false } : weekly ? { title: `Weekly review — week of ${params.week}`, bodyMd: weeklyReviewTemplate(params.week!), kind: "note", date: params.week!, pinned: false } : undefined} />
+      <NoteForm initial={journal ? { title: date ?? "", bodyMd: "", kind: "journal", date, pinned: false } : weekly ? { title: `Weekly review, week of ${params.week}`, bodyMd: weeklyReviewTemplate(params.week!), kind: "note", date: params.week!, pinned: false } : undefined} />
     </div>
   );
 }

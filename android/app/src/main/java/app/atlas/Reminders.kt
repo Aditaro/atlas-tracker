@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import android.webkit.CookieManager
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,8 +33,8 @@ class Reminders : BroadcastReceiver() {
     }
 
     companion object {
-        /** The first channel, "reminders", made no pop-up, and Android never lets an app turn one up. */
-        const val CHANNEL = "reminders2"
+        /** Android keeps a channel as it was first made, so the pop-up and then Atlas's own sound each needed a new one. */
+        const val CHANNEL = "reminders3"
         /** A phone that was off still shows what it missed: all of today's, and last night's for this long. */
         private const val LATE_MS = 4 * 3_600_000L
         private const val TEST_MS = 10_000L
@@ -98,9 +100,19 @@ class Reminders : BroadcastReceiver() {
         private fun manager(context: Context): NotificationManager {
             val manager = context.getSystemService(NotificationManager::class.java)
             if (manager.getNotificationChannel(CHANNEL) == null) {
-                // Someone who switched the old one off meant it.
-                val off = manager.getNotificationChannel("reminders")?.importance == NotificationManager.IMPORTANCE_NONE
-                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", if (off) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+                // Someone who made theirs silent, or switched it off, meant it. The very first was never loud, so there only "off" counts.
+                val chosen = manager.getNotificationChannel("reminders2")?.importance
+                    ?: manager.getNotificationChannel("reminders")?.importance?.takeIf { it == NotificationManager.IMPORTANCE_NONE }
+                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", chosen ?: NotificationManager.IMPORTANCE_HIGH).apply {
+                    // By name: the number behind R.raw.atlas can change with every build, and Android remembers this address.
+                    setSound(
+                        Uri.parse("android.resource://${context.packageName}/raw/${context.resources.getResourceEntryName(R.raw.atlas)}"),
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+                    )
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 45, 70, 45, 70, 140) // the same three beats
+                })
+                manager.deleteNotificationChannel("reminders2")
                 manager.deleteNotificationChannel("reminders")
             }
             return manager

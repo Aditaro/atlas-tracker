@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { accounts as accountsTable, calendarItems, tasks } from "@/db/schema";
 import { addDays, addMonths, toDateString, type DateString } from "@/lib/dates";
 import { monthlySpendSeries, netWorthTrend, type NetWorthAccount } from "@/lib/stats/finance";
+import type { DoneKind } from "@/lib/stats/done";
 import { getAccounts, getLedger, type AccountRow } from "@/lib/queries/finance";
 
 /** Everything the Stats page reads, beyond what the module pages already expose. */
@@ -61,6 +62,25 @@ export async function getTaskCompletion(
       ),
     );
   return { total: row?.total ?? 0, done: row?.done ?? 0 };
+}
+
+/** What you did yourself on each day, by kind. Plans, bank rows and measures aren't something done, so they aren't here. */
+export async function getDoneDays(userId: string, from: DateString, to: DateString, timezone: string) {
+  const own = (table: string, day = "date") => sql`from ${sql.identifier(table)} where user_id = ${userId} and ${sql.identifier(day)} between ${from}::date and ${to}::date`;
+  const at = (column: string) => sql`(${sql.identifier(column)} at time zone ${timezone})::date`;
+  return db.execute<{ date: DateString; kind: DoneKind; n: number }>(sql`
+    select date::text as date, kind, count(*)::int as n from (
+      select l.date, 'habit' as kind from habit_logs l join habits h on h.id = l.habit_id
+        where h.user_id = ${userId} and h.kind = 'build' and l.date between ${from}::date and ${to}::date and l.value >= coalesce(h.target_value, 1)
+      union all select ${at("completed_at")}, 'task' from tasks where user_id = ${userId} and ${at("completed_at")} between ${from}::date and ${to}::date
+      union all select date, 'workout' ${own("workouts")} and ended_at is not null
+      union all select ${at("started_at")}, 'focus' from study_sessions where user_id = ${userId} and ${at("started_at")} between ${from}::date and ${to}::date
+      union all select date, 'note' ${own("notes")} and not archived
+      union all select date, 'sit' ${own("meditation_sessions")}
+      union all select date, 'problem' ${own("practice_problems")}
+      union all select s.date, 'hobby' from hobby_sessions s join hobbies h on h.id = s.hobby_id where h.user_id = ${userId} and s.date between ${from}::date and ${to}::date
+      union all (select date, 'food' ${own("food_entries")} union select date, 'food' ${own("macro_days")})
+    ) done group by 1, 2 order by 1`);
 }
 
 export type FinanceTrend = {

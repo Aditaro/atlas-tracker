@@ -64,32 +64,31 @@ export function StudyTimer({
     <section
       aria-label="Study timer"
       className={cn(
-        "relative isolate overflow-hidden rounded-card border border-border bg-[#0d0f16] px-5 py-6 text-[#f5f7fb] shadow-[var(--shadow)] sm:px-8 sm:py-8",
+        "cut-card bg-surface px-5 py-6 sm:px-8 sm:py-8",
         className,
       )}
     >
-      <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" style={{ background: `radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) ${Math.max(8, progress * 0.35)}%, transparent), transparent 58%)` }} />
-      <div className="relative mx-auto flex max-w-md flex-col items-center text-center">
-        <p className="text-sm font-medium tracking-wide text-[#c5cbda]">{isFinished ? "Session complete" : phaseDescription(snapshot)}</p>
-        {intention ? <p className="mt-1 line-clamp-2 text-sm text-[#aeb6c7]">{intention}</p> : null}
-        {note ? <p className="mt-1 line-clamp-2 text-xs text-[#8e98aa]">{note}</p> : null}
+      <div className="mx-auto flex max-w-md flex-col items-center text-center">
+        <p className="text-[0.8125rem] font-medium text-mind">{isFinished ? "Session complete" : phaseDescription(snapshot)}</p>
+        {intention ? <p className="mt-1 line-clamp-2 font-display text-xl leading-6 font-bold">{intention}</p> : null}
+        {note ? <p className="mt-1 line-clamp-2 text-[0.8125rem] text-text-secondary">{note}</p> : null}
 
         <div
           className="mt-7 grid size-64 place-items-center rounded-full p-3 sm:size-72"
-          style={{ background: `conic-gradient(var(--accent) ${progress}%, rgba(255,255,255,0.11) 0)` }}
+          style={{ background: `conic-gradient(var(--f-mind) ${progress}%, var(--surface-3) 0)` }}
         >
-          <div className="grid size-full place-items-center rounded-full bg-[#0d0f16] px-3">
+          <div className="grid size-full place-items-center rounded-full bg-surface px-3">
             <div>
-              <p className="text-xs font-medium tracking-[0.18em] text-[#aeb6c7] uppercase">{displayLabel}</p>
+              <p className="text-[0.8125rem] font-medium text-text-secondary">{displayLabel}</p>
               <time
-                className="tnum mt-1 block text-5xl font-semibold tracking-[-0.07em] sm:text-6xl"
+                className="tnum mt-1 block font-display text-6xl leading-none font-bold"
                 dateTime={`PT${Math.ceil(displayMilliseconds / 1_000)}S`}
                 role="timer"
                 aria-label={`${displayLabel}: ${formatStudyDuration(displayMilliseconds)}`}
               >
                 {formatStudyDuration(displayMilliseconds)}
               </time>
-              {isFlow ? <p className="mt-2 text-xs text-[#aeb6c7]">Flow session</p> : null}
+              {isFlow ? <p className="mt-2 text-[0.8125rem] text-text-secondary">Flow session</p> : null}
             </div>
           </div>
         </div>
@@ -103,9 +102,9 @@ export function StudyTimer({
         </p>
 
         {phaseIsComplete ? (
-          <div className="mt-7 w-full rounded-xl border border-white/15 bg-white/5 p-4 text-left">
+          <div className="mt-7 w-full rounded-card bg-surface-2 p-4 text-left">
             <p className="font-medium">{nextPhase ? `${phaseDescription(snapshot)} is complete.` : "Final focus block is complete."}</p>
-            <p className="mt-1 text-sm text-[#aeb6c7]">{nextPhase ? `Start ${nextPhase.kind === "focus" ? `focus block ${nextPhase.cycle}` : nextPhase.isLongBreak ? "a long break" : "a short break"} when you are ready.` : "Finish to record this session."}</p>
+            <p className="mt-1 text-sm text-text-secondary">{nextPhase ? `Start ${nextPhase.kind === "focus" ? `focus block ${nextPhase.cycle}` : nextPhase.isLongBreak ? "a long break" : "a short break"} when you are ready.` : "Finish to record this session."}</p>
           </div>
         ) : null}
 
@@ -124,12 +123,12 @@ export function StudyTimer({
                 {state === "running" ? "Pause" : "Resume"}
               </Button>
             )}
-            <Button variant="surface" size="lg" onClick={endEarly} disabled={controlsDisabled} className="border-white/20 bg-white/10 text-white hover:bg-white/15">
+            <Button variant="surface" size="lg" onClick={endEarly} disabled={controlsDisabled}>
               <Square className="size-4" />
-              End session
+                End session
             </Button>
             {canAddTime && !phaseIsComplete ? (
-              <Button variant="ghost" size="md" onClick={addFiveMinutes} disabled={controlsDisabled} className="col-span-2 text-[#d9deeb] hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" size="md" onClick={addFiveMinutes} disabled={controlsDisabled} className="col-span-2">
                 <Plus className="size-4" />
                 Add 5 minutes
               </Button>

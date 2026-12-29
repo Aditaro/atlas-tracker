@@ -1,4 +1,4 @@
-import { addMonths, daysInMonth, diffDays, parseDateString, startOfMonth, type DateString } from "@/lib/dates";
+import { addMonths, daysInMonth, diffDays, endOfMonth, parseDateString, startOfMonth, type DateString } from "@/lib/dates";
 
 /** How early something can be marked as done. Payday does move forward for weekends and holidays. */
 export const EARLY_DAYS = 10;
@@ -73,13 +73,28 @@ export function portfolio(list: readonly { invested: number; value: number | nul
   return { invested, value, gain: value - invested, gainPct: invested > 0 ? Math.round(((value - invested) / invested) * 1000) / 10 : null };
 }
 
+type Entry = { date: DateString; kind: string; amountMinor: number; /** Settles two on the same day. */ createdAt?: Date };
+const later = (a: Entry, b: Entry) => a.date.localeCompare(b.date) || (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0);
+
+/** What it was all worth, and what had gone in, at the end of each month since the first entry. The last one is today. */
+export function growth(lists: readonly (readonly Entry[])[], today: DateString, most = 24): { date: DateString; invested: number; worth: number }[] {
+  const first = lists.flat().reduce<DateString | null>((min, e) => (min === null || e.date < min ? e.date : min), null);
+  if (!first || first > today) return [];
+  const ends: DateString[] = [];
+  for (let month = startOfMonth(today); ends.length < most && (ends.length === 0 || endOfMonth(month) >= first); month = addMonths(month, -1)) ends.unshift(ends.length ? endOfMonth(month) : today);
+  return ends.map((date) => {
+    const then = portfolio(lists.map((entries) => investmentSummary(entries.filter((e) => e.date <= date))));
+    return { date, invested: then.invested, worth: then.value ?? then.invested };
+  });
+}
+
 /**
  * Invested = sum of contributions; value = the last one you recorded plus what went in after it, because money
  * added since is neither a gain nor a loss. Gain only when both exist.
  */
-export function investmentSummary(entries: readonly { date: DateString; kind: string; amountMinor: number }[]) {
+export function investmentSummary(entries: readonly Entry[]) {
   const invested = entries.filter((e) => e.kind === "contribution").reduce((s, e) => s + e.amountMinor, 0);
-  const latest = [...entries].filter((e) => e.kind === "valuation").sort((a, b) => b.date.localeCompare(a.date))[0];
-  const value = latest ? entries.filter((e) => e.kind === "contribution" && e.date > latest.date).reduce((s, e) => s + e.amountMinor, latest.amountMinor) : null;
+  const latest = [...entries].filter((e) => e.kind === "valuation").sort((a, b) => later(b, a))[0];
+  const value = latest ? entries.filter((e) => e.kind === "contribution" && later(e, latest) > 0).reduce((s, e) => s + e.amountMinor, latest.amountMinor) : null;
   return { invested, value, valueDate: latest?.date ?? null, gain: value === null ? null : value - invested, gainPct: value !== null && invested > 0 ? Math.round(((value - invested) / invested) * 1000) / 10 : null };
 }

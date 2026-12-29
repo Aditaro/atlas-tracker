@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { tasks } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -98,11 +98,16 @@ export async function DELETE(
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }
 
-
-  const deleted = await db
-    .delete(tasks)
-    .where(and(eq(tasks.id, id), eq(tasks.userId, user.id)))
-    .returning({ id: tasks.id });
+  const deleted = await db.transaction(async (tx) => {
+    // Every repeat points at the first one and would go with it, finished ones too. The next oldest takes its place.
+    const rest = and(eq(tasks.parentTaskId, id), eq(tasks.userId, user.id));
+    const [heir] = await tx.select({ id: tasks.id }).from(tasks).where(rest).orderBy(asc(tasks.scheduledFor), asc(tasks.createdAt)).limit(1);
+    if (heir) {
+      await tx.update(tasks).set({ parentTaskId: heir.id }).where(and(rest, ne(tasks.id, heir.id)));
+      await tx.update(tasks).set({ parentTaskId: null }).where(eq(tasks.id, heir.id));
+    }
+    return tx.delete(tasks).where(and(eq(tasks.id, id), eq(tasks.userId, user.id))).returning({ id: tasks.id });
+  });
 
   // Already gone is the state the caller wanted. A replayed delete from the
   // outbox must not stall the queue behind it on a 404.

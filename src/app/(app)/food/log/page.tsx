@@ -32,24 +32,15 @@ export default async function TrackFoodPage() {
     getTypedDays(user.id, yesterday, today),
   ]);
 
+  const goals = <DailyGoals key="goals" week={week} targets={targets} />;
+  const totals = <section key="totals" aria-label="Food totals" className="bg-surface"><MacroForm today={today} yesterday={yesterday} folded={day.entries.length > 0} initial={{ [today]: typed.get(today) ?? null, [yesterday]: typed.get(yesterday) ?? null }} /></section>;
+  // With nothing in for today there is only a form to fill. After that, where you stand comes first.
+  const started = Object.values(week[week.length - 1].totals).some((amount) => amount != null);
+
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader module="food" title="Track food" back={{ href: "/food", label: "Food" }} actions={<Link href="/food/targets" className={buttonVariants({ size: "sm" })}><Target className="size-4" aria-hidden />Goals</Link>} />
-
-      <div className="mt-3">
-        <MacroForm
-          today={today}
-          yesterday={yesterday}
-          initial={{
-            [today]: typed.get(today) ?? null,
-            [yesterday]: typed.get(yesterday) ?? null,
-          }}
-        />
-      </div>
-
-      <div className="mt-3">
-        <DailyGoals week={week} targets={targets} />
-      </div>
+      {started ? [goals, totals] : [totals, goals]}
       <DayLog initial={day} frequent={frequent} date={today} />
     </div>
   );

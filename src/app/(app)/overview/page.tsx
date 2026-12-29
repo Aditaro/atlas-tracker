@@ -1,23 +1,23 @@
 import { lens } from "@/config/modules";
 import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Activity, ChevronLeft, ChevronRight, Smile, Undo2, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { chip } from "@/components/ui/chip";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Row, Rows, Tile } from "@/components/ui/rows";
 import { Quote } from "@/components/ui/quote";
 import { SectionUnavailable } from "@/components/ui/section-boundary";
 import { requireUser } from "@/lib/auth";
 import { diffDays, isValidDateString, monthLabel, shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { doneList, moodSplit, PERIODS, periodFor, type PeriodKind } from "@/lib/overview";
+import { doneList, doneSentence, moodSplit, PERIODS, periodFor, type PeriodKind } from "@/lib/overview";
 import { getLoggedDays } from "@/lib/queries/home";
 import { getActiveDays, getDone, getMeasures, getMoney, getMood, getSlips } from "@/lib/queries/overview";
 import { userToday } from "@/lib/queries/today";
 import { settle } from "@/lib/settle";
 
 export const metadata = { title: "Summary" };
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ period?: string; date?: string }> }) {
   const user = await requireUser();
@@ -50,82 +50,92 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const length = diffDays(to, kind === "all" ? days?.[0] ?? to : p.from) + 1;
   const label = { day: p.from === today ? "Today" : shortDate(p.from, { relativeTo: today }), week: `${shortDate(p.from)} – ${shortDate(p.to)}`, month: monthLabel(p.from), year: p.from.slice(0, 4), all: "" }[kind];
 
+  const amount = (minor: number) => formatMoney(minor, { currency: user.currency });
+
   return (
     <div>
       <ModuleHeader module={lens("overview")} />
-      <nav className="mt-3 flex flex-wrap gap-1.5 text-sm" aria-label="Period">
-        {(Object.keys(PERIODS) as PeriodKind[]).map((k) => <Link key={k} href={`/overview?period=${k}&date=${anchor}`} aria-current={kind === k ? "page" : undefined} className={chip(kind === k)}>{PERIODS[k]}</Link>)}
+      <nav className="segs mt-3" aria-label="Period">
+        {(Object.keys(PERIODS) as PeriodKind[]).map((k) => <Link key={k} href={`/overview?period=${k}&date=${anchor}`} aria-current={kind === k ? "page" : undefined}>{PERIODS[k]}</Link>)}
       </nav>
       {kind === "all" ? null : (
         <nav className="mt-2 flex items-center justify-between" aria-label="Step">
           <Link href={step(p.prev)} aria-label="Previous" className={buttonVariants({ variant: "ghost", size: "icon" })}><ChevronLeft className="size-5" /></Link>
-          <span className="text-sm font-medium">{label}</span>
+          <span className="text-[0.9375rem] font-medium">{label}</span>
           {p.next <= today ? <Link href={step(p.next)} aria-label="Next" className={buttonVariants({ variant: "ghost", size: "icon" })}><ChevronRight className="size-5" /></Link> : <span className="size-11" />}
         </nav>
       )}
 
-      <div className="mt-4 space-y-3">
-        {list ? (
-          <Card aria-labelledby="done" className="overflow-hidden p-0">
-            <div className="p-4 pb-3">
-              <h2 id="done" className="font-medium">What you&apos;ve done</h2>
-              {inPeriod?.length && length > 1 ? <p className="mt-0.5 text-sm text-text-secondary">You logged something on {inPeriod.length} of {length} days.</p> : null}
-              {list.length || inPeriod?.length ? null : <><p className="mt-1 text-sm text-text-muted">Nothing here yet. What you finish shows up.</p><Quote mood="open" seed={p.from} className="mt-3" /></>}
-            </div>
-            {list.length ? (
-              <ul className="divide-y divide-border border-t border-border">
-                {list.map((d) => (
-                  <li key={d.key}>
-                    <Link href={d.href} className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-surface-2">
-                      <d.icon className="size-4 shrink-0 text-accent" aria-hidden /><span className="min-w-0 flex-1">{d.label}</span><span className="shrink-0 font-medium">{d.value}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </Card>
+      <div className="panels mt-3 space-y-4">
+        {done && list ? (
+          <div>
+            <Card aria-labelledby="done" className="cut-card p-5">
+              <h2 id="done" className="text-[0.8125rem] font-medium text-text-muted">What you&apos;ve done</h2>
+              {list.length ? <p className="mt-1 font-display text-2xl leading-snug font-bold text-pretty">{doneSentence(done)}</p> : null}
+              {inPeriod?.length && length > 1 ? <p className="mt-2 text-[0.9375rem] text-text-secondary">You logged something on {inPeriod.length} of {length} days.</p> : null}
+              {list.length || inPeriod?.length ? null : <><p className="mt-1 font-display text-xl font-bold">Nothing here yet</p><p className="mt-1 text-[0.9375rem] text-text-secondary">What you finish shows up here.</p><Quote mood="open" seed={p.from} className="mt-4" /></>}
+              {list.length ? (
+                <Rows className="mt-4 -mb-2">
+                  {list.map((d) => (
+                    <li key={d.key}>
+                      <Link href={d.href} className="press flex min-h-14 items-center gap-3 py-2 text-[0.9375rem]">
+                        <Tile icon={d.icon} family={d.family} /><span className="min-w-0 flex-1 font-medium">{d.label}</span><span data-numeric className="shrink-0 font-semibold">{d.value}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </Rows>
+              ) : null}
+            </Card>
+          </div>
         ) : <SectionUnavailable name="What you've done" />}
 
         {money ? (
-          <Card><h2 className="mb-1 font-medium">Money</h2>
-            <p className="text-sm">In {formatMoney(money.incomeMinor, { currency: user.currency })} · out {formatMoney(-money.spendMinor, { currency: user.currency })} · net {formatMoney(money.netMinor, { currency: user.currency })}. Transfers between your accounts aren&apos;t counted.</p>
-          </Card>
+          <section>
+            <CardHeader title="Money" icon={Wallet} accent="money" />
+            {money.incomeMinor || money.spendMinor ? <>
+              <p className="text-[0.9375rem] text-pretty">You spent <strong data-numeric>{amount(-money.spendMinor)}</strong> and <strong data-numeric>{amount(money.incomeMinor)}</strong> came in. {money.netMinor >= 0 ? <>That leaves <strong data-numeric>{amount(money.netMinor)}</strong>.</> : <>That&apos;s <strong data-numeric>{amount(-money.netMinor)}</strong> more than came in.</>}</p>
+              <p className="mt-1 text-[0.8125rem] text-text-muted">Transfers between your accounts aren&apos;t counted.</p>
+            </> : <p className="text-[0.9375rem] text-text-muted">No money in or out.</p>}
+          </section>
         ) : <SectionUnavailable name="Money" />}
 
         {slips ? (
           slips.slips ? (
-            <Card><h2 className="mb-1 font-medium">Slips</h2>
-              <div className="text-sm text-text-secondary">
-                <p>{slips.slips} slip{slips.slips === 1 ? "" : "s"} on habits you&apos;re breaking. Most on {DAYS[slips.byWeekday.indexOf(Math.max(...slips.byWeekday))]}.</p>
+            <section>
+              <CardHeader title="Slips" icon={Undo2} accent="habits" />
+              <div className="space-y-1 text-[0.9375rem] text-text-secondary">
+                <p>{slips.slips} slip{slips.slips === 1 ? "" : "s"} on habits you&apos;re breaking, most on {DAYS[slips.byWeekday.indexOf(Math.max(...slips.byWeekday))]}.</p>
                 {slips.triggers.length ? <p>Triggers you named: {slips.triggers.map((t) => `${t.key} (${t.count})`).join(", ")}.</p> : null}
                 {slips.moods.length ? <p>Mood at the time: {slips.moods.map((t) => `${t.key} (${t.count})`).join(", ")}.</p> : null}
               </div>
-            </Card>
+            </section>
           ) : null
         ) : <SectionUnavailable name="Slips" />}
 
         {measures ? (
           measures.length ? (
-            <Card><h2 className="mb-1 font-medium">Measures</h2>
-              <ul className="text-sm">{measures.map((m) => <li key={m.name} className="flex justify-between"><span>{m.name}</span><span>{m.count > 1 ? `${m.first} → ${m.last}` : m.last} {m.unit ?? ""}</span></li>)}</ul>
-            </Card>
+            <section>
+              <CardHeader title="Measures" icon={Activity} accent="body" />
+              <Rows>{measures.map((m) => <Row key={m.name} title={m.name} detail={m.count > 1 && m.first !== m.last ? `Was ${m.first}` : undefined} end={`${m.last} ${m.unit ?? ""}`} />)}</Rows>
+            </section>
           ) : null
         ) : <SectionUnavailable name="Measures" />}
 
         {mood ? (
-          <Card><h2 className="mb-1 font-medium">Mood and energy</h2>
+          <section>
+            <CardHeader title="Mood and energy" icon={Smile} accent="mind" />
             {mood.mood.size ? (
               <>
-                <p className="text-sm">Average mood {avg(mood.mood)}/5{mood.energy.size ? ` · energy ${avg(mood.energy)}/5` : ""} over {mood.mood.size} journal day{mood.mood.size === 1 ? "" : "s"}.</p>
+                <p className="text-[0.9375rem]">Your mood averaged <strong data-numeric>{avg(mood.mood)}</strong> out of 5{mood.energy.size ? <> and your energy <strong data-numeric>{avg(mood.energy)}</strong></> : null}, over {mood.mood.size} journal day{mood.mood.size === 1 ? "" : "s"}.</p>
                 {splits.length ? (
-                  <ul className="mt-2 space-y-1 text-sm text-text-secondary">
-                    {splits.map((s) => <li key={s.label}>On {s.label}: mood {s.split!.withAvg} vs {s.split!.withoutAvg} on other days ({s.split!.withDays} vs {s.split!.withoutDays} days).</li>)}
-                  </ul>
-                ) : <p className="mt-1 text-xs text-text-muted">Comparisons appear once there are at least 3 days with and without an activity.</p>}
-                {splits.length ? <p className="mt-2 text-xs text-text-muted">These show what went together, not what caused what.</p> : null}
+                  <>
+                    <Rows className="mt-2">{splits.map((s) => <Row key={s.label} title={`${s.split!.withAvg} on ${s.label}`} detail={`${s.split!.withoutAvg} on other days, from ${s.split!.withDays} and ${s.split!.withoutDays} days`} />)}</Rows>
+                    <p className="mt-2 text-[0.8125rem] text-text-muted">These show what went together, not what caused what.</p>
+                  </>
+                ) : <p className="mt-1 text-[0.8125rem] text-text-muted">Comparisons appear once there are at least 3 days with and without an activity.</p>}
               </>
-            ) : <p className="text-sm text-text-muted">No mood logged in this period. Set it when you write a journal entry.</p>}
-          </Card>
+            ) : <p className="text-[0.9375rem] text-text-muted">No mood logged in this period. Set it when you write a journal entry.</p>}
+          </section>
         ) : <SectionUnavailable name="Mood" />}
       </div>
     </div>

@@ -244,3 +244,12 @@ describe("validation", () => {
     expect(describeRule("garbage")).toBeNull();
   });
 });
+
+describe("every month from the end of a month", () => {
+  it("uses the last day of a short month and comes back to the 31st", () => {
+    expect(nextInstanceAfterCompletion("FREQ=MONTHLY", "2027-01-31")).toBe("2027-02-28");
+    expect(nextInstanceAfterCompletion("FREQ=MONTHLY", "2027-02-28", { monthDay: 31 })).toBe("2027-03-31");
+    expect(nextInstanceAfterCompletion("FREQ=MONTHLY", "2027-04-30", { monthDay: 30 })).toBe("2027-05-30");
+  });
+  it("follows a task you moved to another day", () => expect(nextInstanceAfterCompletion("FREQ=MONTHLY", "2027-03-10", { monthDay: 31 })).toBe("2027-04-10"));
+});

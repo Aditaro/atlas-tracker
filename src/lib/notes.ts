@@ -43,4 +43,27 @@ export function linkWikilinks(markdown: string, idByTitle: ReadonlyMap<string, s
 }
 const WIKILINK_RE_G = /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
 
+/** What a note says, a paragraph or a list item at a time, without its markdown or its code. Headings are left out unless there is nothing else. */
+export function plainLines(markdown: string): string[] {
+  const said: string[] = [], headings: string[] = [];
+  let code = false, joins = false; // a paragraph goes on until an empty line
+  for (const raw of markdown.split("\n")) {
+    const line = raw.trim().replace(/^(?:>\s*)+/, "");
+    if (/^(?:```|~~~)/.test(line)) { code = !code; joins = false; continue; }
+    if (code || /^[-*_|:\s]*$/.test(line)) { joins = false; continue; }
+    if (/^#{1,6}\s/.test(line)) { headings.push(line.replace(/^#+\s+|\s+#+$/g, "")); joins = false; continue; }
+    if (line.startsWith("|")) { said.push(line.split("|").map((cell) => cell.trim()).filter(Boolean).join(", ")); joins = false; continue; }
+    const item = line.replace(/^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, "");
+    if (joins && item === line) said[said.length - 1] += ` ${line}`; else said.push(item);
+    joins = true;
+  }
+  return (said.length ? said : headings).map(plain).filter(Boolean);
+}
+const plain = (text: string) => text
+  .replace(WIKILINK_RE_G, (_all, target: string, label?: string) => (label ?? target).trim())
+  .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+  .replace(/(\*\*|__|~~)(.+?)\1/g, "$2")
+  .replace(/(?<![\w*])\*([^*]+)\*(?![\w*])|(?<!\w)_([^_]+)_(?!\w)/g, (_all, star?: string, line?: string) => star ?? line ?? "")
+  .replace(/`+/g, "").trim();
+
 export type NoteInput = z.infer<typeof noteInputSchema>;

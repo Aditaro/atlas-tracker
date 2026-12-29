@@ -2,7 +2,6 @@
 
 import { usePresetForm, type PresetValues } from "@/components/study/use-preset-form";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { STUDY_METHODS, type StudyMethod } from "@/lib/study-timer";
 import { FormError, INPUT_CLASS } from "@/components/ui/form";
 
@@ -11,16 +10,16 @@ export function PresetForm({ initial }: { initial?: PresetValues }) {
   const min = (seconds: number | null) => seconds === null ? "" : String(seconds / 60);
   const numberOrNull = (value: string) => value === "" ? null : Math.round(Number(value) * 60);
 
-  return <form onSubmit={submit} className="mt-4 space-y-4">
-    <Card className="space-y-4">
+  return <form onSubmit={submit} className="mt-3 max-w-xl space-y-8">
+    <section className="space-y-3">
       <label className="block text-sm text-text-secondary">Name
         <input value={values.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} autoFocus className={INPUT_CLASS} placeholder="Exam rehearsal" />
       </label>
-      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={flow} onChange={(e) => chooseFlow(e.target.checked)} className="size-4" /> Open-ended Flow session</label>
-    </Card>
+      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={flow} onChange={(e) => chooseFlow(e.target.checked)} /> Open-ended Flow session</label>
+    </section>
 
-    {!flow ? <Card className="space-y-4">
-      <p className="text-sm text-text-secondary">Timing</p>
+    {!flow ? <section className="space-y-3">
+      <h2 className="text-base font-semibold">Timing</h2>
       <div className="grid grid-cols-2 gap-3">
         <NumberField label="Focus minutes" value={min(values.focusSeconds)} onChange={(value) => set("focusSeconds", numberOrNull(value))} min={1} required />
         <NumberField label="Cycles" value={values.plannedFocusBlocks?.toString() ?? ""} onChange={(value) => set("plannedFocusBlocks", value === "" ? null : Number(value))} min={1} max={96} required />
@@ -28,11 +27,11 @@ export function PresetForm({ initial }: { initial?: PresetValues }) {
         <NumberField label="Long break" value={min(values.longBreakSeconds)} onChange={(value) => set("longBreakSeconds", numberOrNull(value))} min={1} />
         {values.longBreakSeconds !== null ? <NumberField label="Long break after cycles" value={values.cyclesBeforeLongBreak?.toString() ?? ""} onChange={(value) => set("cyclesBeforeLongBreak", value === "" ? null : Number(value))} min={2} max={96} required /> : null}
       </div>
-      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={values.longBreakSeconds !== null} onChange={(e) => chooseLongBreak(e.target.checked)} className="size-4" /> Use a long break</label>
-      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={values.breakReminder} onChange={(e) => set("breakReminder", e.target.checked)} className="size-4" /> Remind me when a break starts</label>
-    </Card> : null}
+      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={values.longBreakSeconds !== null} onChange={(e) => chooseLongBreak(e.target.checked)} /> Use a long break</label>
+      <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={values.breakReminder} onChange={(e) => set("breakReminder", e.target.checked)} /> Remind me when a break starts</label>
+    </section> : null}
 
-    <Card className="space-y-4">
+    <section className="space-y-3">
       <label className="block text-sm text-text-secondary">Default learning method
         <select value={values.defaultMethod ?? ""} onChange={(e) => set("defaultMethod", e.target.value ? e.target.value as StudyMethod : null)} className={INPUT_CLASS}>
           <option value="">Choose each session</option>{STUDY_METHODS.map((method) => <option value={method} key={method}>{method}</option>)}
@@ -43,9 +42,9 @@ export function PresetForm({ initial }: { initial?: PresetValues }) {
           <option value="timelapse">Timelapse</option><option value="minimal">Minimal</option><option value="high_contrast">High contrast</option>
         </select>
       </label>
-    </Card>
+    </section>
     <FormError error={error} />
-    <Button type="submit" variant="primary" size="lg" disabled={pending}>{pending ? "Saving…" : editing ? "Save preset" : "Create preset"}</Button>
+    <Button type="submit" variant="primary" size="lg" disabled={pending}>{pending ? "Saving…" : editing ? "Save timer mode" : "Create timer mode"}</Button>
   </form>;
 }
 

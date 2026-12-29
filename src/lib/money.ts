@@ -168,13 +168,6 @@ export function parseMoneyOrNull(input: string, options?: ParseMoneyOptions): Mi
   return r.ok ? r.minor : null;
 }
 
-/** Convenience wrapper: throws on any parse failure. */
-export function parseMoneyOrThrow(input: string, options?: ParseMoneyOptions): Minor {
-  const r = parseMoney(input, options);
-  if (!r.ok) throw new RangeError(`Cannot parse ${JSON.stringify(input)} as money (${r.error})`);
-  return r.minor;
-}
-
 export type GroupingStyle = "western" | "indian";
 
 /**
@@ -215,7 +208,7 @@ function groupDigits(digits: string, style: GroupingStyle = "western"): string {
  * Minor units to a display string.
  *
  * Built from the digits with BigInt rather than `minor / 100`, so large values
- * and the sign of zero are exact. `formatMoney(-0)` is "£0.00", never "-£0.00".
+ * and the sign of zero are exact. `formatMoney(-0)` is "£0", never "-£0".
  */
 export function formatMoney(minor: Minor, options: FormatMoneyOptions = {}): string {
   if (!Number.isFinite(minor)) throw new RangeError(`Not a finite amount: ${minor}`);
@@ -237,7 +230,8 @@ export function formatMoney(minor: Minor, options: FormatMoneyOptions = {}): str
   const style = options.groupingStyle ?? groupingStyleForCurrency(currency);
   const body =
     (grouping ? groupDigits(intDigits, style) : intDigits) +
-    (decimals > 0 ? `.${fracDigits}` : "");
+    // Read by a person, a round amount needs no ".00". A bare number, as in a file or a box, always has it.
+    (decimals > 0 && !(currency && !Number(fracDigits)) ? `.${fracDigits}` : "");
 
   const symbol = currency
     ? (CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency.toUpperCase()} `)
@@ -274,34 +268,6 @@ export function sumMinor(amounts: readonly Minor[]): Minor {
   return Number(total);
 }
 
-/**
- * Split an amount into `parts` shares that sum back to exactly the original.
- * The remainder is spread one minor unit at a time over the first shares.
- */
-export function allocateMinor(amount: Minor, parts: number): Minor[] {
-  if (!Number.isInteger(parts) || parts <= 0) {
-    throw new RangeError(`parts must be a positive integer, got ${parts}`);
-  }
-  const sign = amount < 0 ? -1 : 1;
-  const abs = Math.abs(amount);
-  const base = Math.floor(abs / parts);
-  const remainder = abs - base * parts;
-  return Array.from({ length: parts }, (_, i) => sign * (base + (i < remainder ? 1 : 0)));
-}
-
-/** Percentage of an amount, rounded half away from zero. No floats in the rounding. */
-export function percentOfMinor(amount: Minor, numerator: number, denominator: number): Minor {
-  if (denominator === 0) throw new RangeError("denominator must be non-zero");
-  const num = BigInt(amount) * BigInt(numerator);
-  const den = BigInt(denominator);
-  const negative = num < 0n !== den < 0n;
-  const a = num < 0n ? -num : num;
-  const d = den < 0n ? -den : den;
-  let q = a / d;
-  if ((a - q * d) * 2n >= d) q += 1n;
-  return Number(negative ? -q : q);
-}
-
 export type BalanceEntry = { amountMinor: Minor };
 
 export type NetBalance = {
@@ -315,29 +281,6 @@ export type NetBalance = {
   balanceMinor: Minor;
   count: number;
 };
-
-/**
- * Net movement over a set of entries, plus the resulting balance.
- *
- * Transactions are signed (income positive, spend negative), so a transfer pair
- * sharing a `transfer_group_id` nets to zero across accounts automatically.
- */
-export function netBalance(
-  entries: readonly (BalanceEntry | Minor)[],
-  openingBalanceMinor: Minor = 0,
-): NetBalance {
-  const amounts = entries.map((e) => (typeof e === "number" ? e : e.amountMinor));
-  const inflowMinor = sumMinor(amounts.filter((a) => a > 0));
-  const outflowMinor = sumMinor(amounts.filter((a) => a < 0));
-  const netMinor = sumMinor(amounts);
-  return {
-    inflowMinor,
-    outflowMinor,
-    netMinor,
-    balanceMinor: sumMinor([openingBalanceMinor, netMinor]),
-    count: amounts.length,
-  };
-}
 
 /** What someone typed as an amount above zero in this currency, or null. */
 export function readAmount(text: string, currency: string): number | null {

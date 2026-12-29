@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billStatus, dueDates, investmentSummary, monthlyCost, monthlyPlan, portfolio } from "./bills";
+import { billStatus, dueDates, growth, investmentSummary, monthlyCost, monthlyPlan, portfolio } from "./bills";
 import { billSchema, investSchema } from "./bill-schemas";
 
 const monthly = { cadence: "monthly" as const, dayOfMonth: 31, monthOfYear: null };
@@ -63,4 +63,25 @@ describe("investmentSummary", () => {
     expect(investSchema.safeParse({ ...base, name: "x", investmentId: base.id }).success).toBe(false);
     expect(investSchema.safeParse({ ...base, name: "x", amountMinor: 0 }).success).toBe(false);
   });
+});
+
+describe("growth", () => {
+  const put = (date: string, amountMinor: number) => ({ date, kind: "contribution", amountMinor }), worth = (date: string, amountMinor: number) => ({ date, kind: "valuation", amountMinor });
+  it("follows worth and money put in, month by month, up to today", () => {
+    expect(growth([[put("2026-10-05", 1000), worth("2026-11-20", 1300)], [put("2026-12-02", 500)]], "2026-12-29")).toEqual([
+      { date: "2026-10-31", invested: 1000, worth: 1000 }, { date: "2026-11-30", invested: 1000, worth: 1300 }, { date: "2026-12-29", invested: 1500, worth: 1800 },
+    ]);
+  });
+  it("has nothing to draw before the first entry, and stops at the most it is asked for", () => {
+    expect(growth([], "2026-12-29")).toEqual([]);
+    expect(growth([[put("2027-01-05", 1)]], "2026-12-29")).toEqual([]);
+    expect(growth([[put("2020-01-05", 1)]], "2026-12-29", 6)).toHaveLength(6);
+  });
+});
+
+describe("a value and money in on the same day", () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 11, 1, h));
+  const put = { date: "2026-11-01", kind: "contribution", amountMinor: 1000000, createdAt: at(1) }, worth = { date: "2026-12-01", kind: "valuation", amountMinor: 1050000, createdAt: at(2) };
+  it("money added after the value is not a loss", () => expect(investmentSummary([put, worth, { date: "2026-12-01", kind: "contribution", amountMinor: 500000, createdAt: at(3) }])).toMatchObject({ invested: 1500000, value: 1550000, gain: 50000 }));
+  it("money added before it is already counted", () => expect(investmentSummary([put, { date: "2026-12-01", kind: "contribution", amountMinor: 20000, createdAt: at(1) }, worth])).toMatchObject({ value: 1050000, gain: 30000 }));
 });

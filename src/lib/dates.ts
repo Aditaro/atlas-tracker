@@ -156,6 +156,8 @@ export type WeekdayName = (typeof WEEKDAY_NAMES)[number];
 export function weekdayName(date: DateString): WeekdayName {
   return WEEKDAY_NAMES[dayOfWeek(date)];
 }
+/** The same to read: "Friday". The names above are what other code matches on. */
+export const weekdayTitle = (date: DateString) => { const name = weekdayName(date); return name[0].toUpperCase() + name.slice(1); };
 
 /**
  * First day of the week containing `date`.

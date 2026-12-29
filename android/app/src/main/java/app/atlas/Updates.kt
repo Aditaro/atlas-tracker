@@ -5,12 +5,9 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.job.JobInfo
 import android.app.job.JobParameters
-import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -61,10 +58,10 @@ class Updates : JobService() {
     private class Sorry(words: String) : Exception(words)
 
     companion object {
-        private const val JOB = 1
         /** How long a tap on Update still counts after a visit to Android's settings. */
         private const val WISH_MS = 10 * 60_000L
         private val running = AtomicBoolean()
+        val busy get() = running.get()
         @Volatile private var now = Now("idle", "", 0)
         @Volatile private var session = 0
         @Volatile private var hurry = false
@@ -79,15 +76,7 @@ class Updates : JobService() {
         fun on(context: Context) = wanted(context) && allowed(context)
         fun want(context: Context, yes: Boolean) { prefs(context).edit().putBoolean("on", yes).commit(); schedule(context) }
 
-        fun schedule(context: Context) {
-            val jobs = context.getSystemService(JobScheduler::class.java)
-            if (!on(context)) return jobs.cancel(JOB)
-            if (jobs.getPendingJob(JOB) != null) return
-            jobs.schedule(
-                JobInfo.Builder(JOB, ComponentName(context, Updates::class.java)).setPeriodic(24 * 3_600_000L)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setRequiresDeviceIdle(true).setRequiresBatteryNotLow(true).setPersisted(true).build(),
-            )
-        }
+        fun schedule(context: Context) = Daily.set(context, Daily.UPDATES, Updates::class.java, on(context), onlyIdle = true)
 
         private fun show(phase: String, note: String = "", percent: Int = 0) {
             now = Now(phase, note, percent)

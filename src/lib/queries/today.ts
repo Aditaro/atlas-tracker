@@ -20,7 +20,8 @@ import {
 import { segmentLabel, type SpineDay } from "@/lib/spine";
 import { computeStreaks, isDue, weekNeeds, type HabitSchedule } from "@/lib/streaks";
 import { getDaysOff } from "@/lib/queries/rest";
-import type { HabitRowData } from "@/lib/habits-shared";
+import { lastDays, type HabitRowData } from "@/lib/habits-shared";
+import { habitStartDate } from "@/lib/queries/habits";
 
 /**
  * Everything the Today dashboard reads.
@@ -30,11 +31,11 @@ import type { HabitRowData } from "@/lib/habits-shared";
  */
 
 /** The user's own today, not the server's. */
-export function userToday(timezone: string): DateString {
+export function userToday(timezone: string, at = new Date()): DateString {
   // en-CA formats as YYYY-MM-DD, which is exactly our DateString shape.
   try {
     return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(
-      new Date(),
+      at,
     ) as DateString;
   } catch {
     return todayLocal();
@@ -154,6 +155,7 @@ export async function getTodayHabits(
     const streak = computeStreaks(schedule, logs, {
       today,
       targetValue: target,
+      startDate: habitStartDate(habit.createdAt, logs), // days before it began were never missed
       skips: off(habit.id),
     });
 
@@ -180,6 +182,7 @@ export async function getTodayHabits(
       targetValue: target,
       unit: habit.unit,
       value: todaysValue,
+      week: lastDays(streak.days.slice(0, -1), 6),
       resting: off(habit.id).has(today) && todaysValue < target,
       due: isDue(schedule, today) && !off(habit.id).has(today),
       progress: target > 0 ? Math.min(1, todaysValue / target) : 0,

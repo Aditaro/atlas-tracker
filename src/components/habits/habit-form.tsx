@@ -2,7 +2,7 @@
 
 import { useHabitForm } from "@/components/habits/use-habit-form";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
 import { FormError, INPUT_CLASS } from "@/components/ui/form";
 import { BREAK_MODES } from "@/lib/break-habits";
 import {
@@ -33,26 +33,26 @@ export function HabitForm({
     values.schedule.kind === "weekdays" ? values.schedule.weekdays : [];
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-7">
       {editing ? null : (
-        <Card className="space-y-3">
-          <p className="text-sm text-text-secondary">Start from an example</p>
+        <div>
+          <p className="mb-2 text-sm text-text-secondary">Start from an example</p>
           <div className="flex flex-wrap gap-2">
             {Object.entries(HABIT_EXAMPLES).map(([key, picked]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => applyExample(key)}
-                className="min-h-11 rounded-full border border-border bg-surface-2 px-3 text-sm text-text-secondary transition-colors hover:bg-surface-3"
+                className={chip(false)}
               >
                 {picked.label}
               </button>
             ))}
           </div>
-        </Card>
+        </div>
       )}
 
-      <Card className="space-y-4">
+      <div className="space-y-5">
         <Field label="Name" htmlFor="name">
           <input
             id="name"
@@ -70,7 +70,7 @@ export function HabitForm({
           <legend className="mb-1.5 text-sm text-text-secondary">
             Habit type
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="segs">
             {(
               [
                 ["build", "Build a habit"],
@@ -82,12 +82,7 @@ export function HabitForm({
                 type="button"
                 aria-pressed={values.kind === kind}
                 onClick={() => set("kind", kind)}
-                className={cn(
-                  "h-11 rounded-lg border px-3 text-sm transition-colors",
-                  values.kind === kind
-                    ? "border-accent bg-accent/10 text-text"
-                    : "border-border bg-surface-2 text-text-secondary hover:bg-surface-3",
-                )}
+                className="press"
               >
                 {label}
               </button>
@@ -100,25 +95,20 @@ export function HabitForm({
             <legend className="mb-1.5 text-sm text-text-secondary">
               How do you want to break it?
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="segs">
               {BREAK_MODES.map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   aria-pressed={values.breakMode === mode}
                   onClick={() => set("breakMode", mode)}
-                  className={cn(
-                    "h-11 rounded-lg border px-3 text-sm capitalize transition-colors",
-                    values.breakMode === mode
-                      ? "border-accent bg-accent/10 text-text"
-                      : "border-border bg-surface-2 text-text-secondary hover:bg-surface-3",
-                  )}
+                  className="press capitalize"
                 >
                   {mode}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-text-muted">
+            <p className="mt-2 text-[0.8125rem] text-text-muted">
               {values.breakMode === "limit"
                 ? "Count each occurrence against a daily cap."
                 : "Count clean days between slips."}
@@ -148,7 +138,7 @@ export function HabitForm({
           <legend className="mb-1.5 text-sm text-text-secondary">
             How often
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="segs">
             {(
               [
                 ["daily", "Every day"],
@@ -170,12 +160,7 @@ export function HabitForm({
                         : { kind: "times_per_week", timesPerWeek: 3 },
                   )
                 }
-                className={cn(
-                  "h-11 rounded-lg border px-3 text-sm transition-colors",
-                  values.schedule.kind === kind
-                    ? "border-accent bg-accent/10 text-text"
-                    : "border-border bg-surface-2 text-text-secondary hover:bg-surface-3",
-                )}
+                className="press"
               >
                 {label}
               </button>
@@ -183,7 +168,7 @@ export function HabitForm({
           </div>
 
           {values.schedule.kind === "weekdays" ? (
-            <div className="mt-3 flex gap-1.5">
+            <div className="mt-3 grid grid-cols-7 gap-1.5">
               {WEEKDAY_LABELS.map((label, day) => {
                 const on = weekdays.includes(day);
                 return (
@@ -194,7 +179,7 @@ export function HabitForm({
                     aria-label={`Day ${day}`}
                     onClick={() => toggleWeekday(day)}
                     className={cn(
-                      "size-11 rounded-lg border text-sm transition-colors",
+                      "h-11 rounded-lg border text-sm transition-colors",
                       on
                         ? "border-transparent text-accent-ink"
                         : "border-border bg-surface-2 text-text-muted",
@@ -230,13 +215,13 @@ export function HabitForm({
           ) : null}
         </fieldset>
         ) : null}
-      </Card>
+      </div>
 
       {values.kind === "build" ? (
-      <Card className="space-y-4">
+      <div className="space-y-5">
         <Field label="When? (optional)" htmlFor="cue">
           <input id="cue" value={values.description ?? ""} onChange={(e) => set("description", e.target.value)} maxLength={120} placeholder="After I brush my teeth" className={inputClass} />
-          <p className="mt-1.5 text-xs text-text-muted">Tying it to something you already do makes it easier to keep.</p>
+          <p className="mt-1.5 text-[0.8125rem] text-text-muted">Tying it to something you already do makes it easier to keep.</p>
         </Field>
         <label className="flex items-center gap-3 text-sm">
           <input
@@ -284,36 +269,31 @@ export function HabitForm({
             </Field>
           </div>
         ) : null}
-      </Card>
+      </div>
       ) : null}
 
       {values.kind === "build" ? (
-      <Card>
+      <div className="border-t border-border pt-1">
         <details>
         <summary className="flex min-h-11 cursor-pointer items-center text-sm text-text-secondary">More options</summary>
         <fieldset className="mt-2">
           <legend className="mb-1.5 text-sm text-text-secondary">
             How hard is it?
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="segs">
             {DIFFICULTIES.map((d) => (
               <button
                 key={d}
                 type="button"
                 aria-pressed={values.difficulty === d}
                 onClick={() => set("difficulty", d)}
-                className={cn(
-                  "h-11 rounded-lg border px-3 text-sm capitalize transition-colors",
-                  values.difficulty === d
-                    ? "border-accent bg-accent/10 text-text"
-                    : "border-border bg-surface-2 text-text-secondary hover:bg-surface-3",
-                )}
+                className="press capitalize"
               >
                 {d}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-text-muted">
+          <p className="mt-2 text-[0.8125rem] text-text-muted">
             Worth <span data-numeric>{DIFFICULTY_XP[values.difficulty]}</span> XP
             each time you do it.
           </p>
@@ -324,7 +304,7 @@ export function HabitForm({
           {AREA_KEYS.map((a) => <option key={a} value={a}>{AREAS[a].label}</option>)}
         </select>
         </details>
-      </Card>
+      </div>
       ) : null}
 
       <FormError error={error} />

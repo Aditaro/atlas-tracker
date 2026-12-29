@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/ui/count-up";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
@@ -9,8 +10,9 @@ import { ModuleHeader } from "@/components/module-scaffold";
 import { RemindMe } from "@/components/reminders/remind-me";
 import { ActButton } from "@/components/ui/act-button";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { habitFinding } from "@/lib/habit-finding";
 import { getHabit } from "@/lib/queries/habits";
 import { listReminders } from "@/lib/queries/reminders";
 import { getUserPreferences } from "@/lib/queries/settings";
@@ -37,6 +39,9 @@ export default async function HabitDetailPage({
 
   const usualDays = preferences.storageDays === 0 ? 365 : Math.max(30, preferences.storageDays);
   const shownDays = showAll ? 365 : usualDays, shown = habit.recent.slice(-shownDays);
+  // Read from every day there is, not only the ones on show.
+  const finding = habit.recent.length ? habitFinding(habit.recent, { anyDay: habit.schedule.kind === "times_per_week", completed: habit.completedCount, scheduled: habit.scheduledCount }) : null;
+  const slip = habit.breakStats?.daysSinceLastSlip;
 
   return (
     <div>
@@ -57,84 +62,69 @@ export default async function HabitDetailPage({
         }
       />
 
-      <p className="text-sm text-text-muted">
+      <p className="text-[0.8125rem] text-text-muted">
         {habit.scheduleLabel}
-        {habit.unit ? ` · ${habit.targetValue} ${habit.unit} a day` : ""}
-        {habit.archived ? " · archived" : ""}
+        {habit.unit ? `, ${habit.targetValue} ${habit.unit} a day` : ""}
+        {habit.archived ? ", archived" : ""}
       </p>
-      {habit.description ? <p className="mt-1 text-sm text-pretty break-words text-text-secondary">{habit.description}</p> : null}
+      {habit.description ? <p className="mt-1 text-[0.9375rem] text-pretty break-words text-text-secondary">{habit.description}</p> : null}
 
-      <div className="mt-4 space-y-3">
-        <div className="grid grid-cols-3 gap-3">
-          {habit.kind === "break" ? (
-            <>
-              <Stat label="Clean streak" value={habit.currentStreak} unit="day" highlight />
-              <Stat label="Since last slip" value={habit.breakStats?.daysSinceLastSlip ?? "None"} unit="day" />
-              <Stat label="Best clean" value={habit.longestStreak} unit="day" />
-            </>
-          ) : (
-            <>
-              <Stat label="Current" value={habit.currentStreak} unit={habit.streakUnit} highlight />
-              <Stat label="Best ever" value={habit.longestStreak} unit={habit.streakUnit} />
-              <Stat label="Kept" value={Math.round(habit.completionRate * 100)} unit="%" />
-            </>
-          )}
-        </div>
-
-        {habit.breakMode === "limit" ? (
-          <p className="text-sm text-text-secondary">
-            Today: <span data-numeric>{habit.breakStats?.todayCount ?? 0} / {habit.dailyCap}</span> occurrences
-          </p>
+      <div className="panels mt-4 space-y-4">
+        {habit.kind === "break" ? (
+          <section>
+            <CardHeader title="Streak" />
+            <Streak n={habit.currentStreak} unit="day" says="clean" />
+            <p className="mt-3 text-[0.8125rem] text-text-secondary">{slip == null ? "No slips yet" : `${count(slip, "day")} since your last slip`}. Best run {count(habit.longestStreak, "day")}.</p>
+            {habit.breakMode === "limit" ? <p className="mt-1 text-[0.8125rem] text-text-secondary">Today: <span data-numeric>{habit.breakStats?.todayCount ?? 0} of {habit.dailyCap}</span></p> : null}
+          </section>
         ) : null}
 
-        {habit.kind === "build" && shown.length ? (
-          <Card>
-            <h2 className="text-sm font-semibold text-text-secondary">{historyLabel(shown[0].date, today, shownDays)}</h2>
-            <Heatmap days={shown} className="mt-3" />
+        {finding ? (
+          <div><Card className="cut-card bg-[light-dark(var(--surface),var(--surface-2))]">
+            <p className="display text-2xl leading-tight font-bold">{finding.says}</p>
+            <p className="mt-1.5 text-[0.8125rem] text-text-secondary">{finding.because}.</p>
+            <h2 className="mt-5 text-base font-semibold">{historyLabel(shown[0].date, today, shownDays)}</h2>
+            <Heatmap days={shown} unit={habit.unit} className="mt-0.5" />
             <HeatmapLegend days={shown} />
             {/* Only when there is more to see. */}
-            {habit.recent.length <= usualDays ? null : showAll ? (
-              <Link href={`/habits/${habit.id}`} className="mt-1 -mb-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Show last {usualDays} days</Link>
-            ) : (
-              <Link href={`/habits/${habit.id}?all=1`} className="mt-1 -mb-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Show the whole year</Link>
+            {habit.recent.length <= usualDays ? null : (
+              <Link href={showAll ? `/habits/${habit.id}` : `/habits/${habit.id}?all=1`} className="mt-1 -mb-2 inline-flex min-h-11 items-center text-sm text-accent hover:underline">{showAll ? `Show last ${usualDays} days` : "Show the whole year"}</Link>
             )}
-          </Card>
+          </Card></div>
         ) : null}
 
-        {!habit.archived && habit.kind === "build" ? <HabitProgressForm habitId={habit.id} today={today} initialValue={habit.todayValue} targetValue={habit.targetValue} unit={habit.unit} /> : null}
-        {!habit.archived && habit.kind === "break" ? <SlipForm habitId={habit.id} today={today} /> : null}
+        {habit.kind === "build" ? (
+          <section>
+            <CardHeader title="Streak" />
+            <Streak n={habit.currentStreak} unit={habit.streakUnit} says="in a row" />
+            <p className="mt-2 text-[0.8125rem] text-text-secondary">Best ever {count(habit.longestStreak, habit.streakUnit)}. Kept {Math.round(habit.completionRate * 100)}% of the time.</p>
+          </section>
+        ) : null}
 
-        {!habit.archived && habit.kind === "build" ? <Card className="py-2"><RemindMe kind="habit" targetId={habit.id} name={habit.name} reminders={reminders} /></Card> : null}
+        {habit.archived ? null : habit.kind === "build" ? (
+          <section>
+            <CardHeader title="Today&apos;s amount" />
+            <HabitProgressForm habitId={habit.id} today={today} initialValue={habit.todayValue} targetValue={habit.targetValue} unit={habit.unit} />
+            <div className="mt-4 -mb-2 border-t border-border pt-1"><RemindMe kind="habit" targetId={habit.id} name={habit.name} reminders={reminders} /></div>
+          </section>
+        ) : (
+          <section>
+            <CardHeader title="I slipped" />
+            <SlipForm habitId={habit.id} today={today} />
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function Stat({
-  label,
-  value,
-  unit,
-  highlight,
-}: {
-  label: string;
-  value: number | string;
-  /** "%", or a word that takes an s. */
-  unit: string;
-  highlight?: boolean;
-}) {
+const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+function Streak({ n, unit, says }: { n: number; unit: string; says: string }) {
   return (
-    <div className="rounded-card border border-border bg-surface p-3">
-      <p className="text-[11px] text-text-muted">
-        {label}
-      </p>
-      <p
-        className={`mt-1 font-display text-2xl leading-none font-bold ${
-          highlight ? "text-habits" : "text-text"
-        }`}
-      >
-        {value}
-        {typeof value === "number" ? <span className="ml-1 text-xs font-normal text-text-muted">{unit}{unit === "%" || value === 1 ? "" : "s"}</span> : null}
-      </p>
-    </div>
+    <p className="flex items-baseline gap-2">
+      <span data-numeric className={`font-display text-4xl leading-none font-bold ${n ? "text-spark" : ""}`}><CountUp>{n}</CountUp></span>
+      <span className="text-[0.9375rem] font-medium">{unit}{n === 1 ? "" : "s"} {says}</span>
+    </p>
   );
 }

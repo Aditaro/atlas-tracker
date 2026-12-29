@@ -18,6 +18,8 @@ export const userPreferences = pgTable("user_preferences", {
   /** The parts behind the plus in your order, and the shortcuts across its top. See src/lib/quick-shared.ts. */
   quickOrder: text().array().notNull().default([]),
   quickLinks: text().array().notNull().default([]),
+  /** What Home shows, in your order; a minus in front is one you took off. See src/lib/home-parts.ts. */
+  homeParts: text().array().notNull().default([]),
   /** What you put towards the wish list each month, or null if you haven't said. */
   wishMonthlyMinor: integer(),
   /** Days finished things stay on everyday screens. 0 means forever. */

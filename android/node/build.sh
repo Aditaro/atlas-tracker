@@ -53,7 +53,7 @@ flags=(-static-libstdc++ -Wl,--gc-sections "-Wl,--icf=${ICF:-safe}" "-Wl,--versi
 nice -n 19 ionice -c3 make -C src/out BUILDTYPE=Release libnode -j"${JOBS:-4}" LDFLAGS.target="${flags[*]}" LDFLAGS.host="-static-libstdc++ -static-libgcc"
 
 mkdir -p out
-built="$(ls -t src/out/Release/lib.target/libnode.so src/out/Release/obj.target/libnode.so src/out/Release/libnode.so 2>/dev/null | head -1)"
+built=src/out/Release/libnode.so
 "$ATLAS_NDK/bin/llvm-strip" --strip-all --remove-section=.comment -o out/libnode.so "$built"
 
 # What a phone needs of it.

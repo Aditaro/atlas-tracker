@@ -46,6 +46,7 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/camera" />
         </provider>
+        <service android:name=".Copies" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".Updates" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".Updated" android:exported="false">
             <intent-filter>

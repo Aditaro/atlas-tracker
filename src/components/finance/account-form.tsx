@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useAccountForm, type AccountFormValues } from "@/components/finance/use-account-form";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
+import { ACCOUNT_ICONS } from "@/components/finance/category-icon";
 import {
   ACCOUNT_TYPES,
   ACCOUNT_TYPE_LABELS,
@@ -34,7 +35,7 @@ export function AccountForm({
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
-      <Card className="space-y-4">
+      <div className="space-y-5">
         <label className="block">
           <span className="mb-1 block text-sm text-text-secondary">Name</span>
           <input
@@ -51,22 +52,19 @@ export function AccountForm({
 
         <fieldset>
           <legend className="mb-1.5 text-sm text-text-secondary">Kind</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {ACCOUNT_TYPES.map((type) => (
-              <button
+          <div className="flex flex-wrap gap-2">
+            {ACCOUNT_TYPES.map((type) => {
+              const Icon = ACCOUNT_ICONS[type];
+              return <button
                 key={type}
                 type="button"
                 aria-pressed={values.type === type}
                 onClick={() => setValues((c) => ({ ...c, type }))}
-                className={
-                  values.type === type
-                    ? "h-9 rounded-lg border border-border-strong bg-surface-3 px-3 text-sm font-medium"
-                    : "h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-secondary hover:text-text"
-                }
+                className={chip(values.type === type)}
               >
-                {ACCOUNT_TYPE_LABELS[type]}
-              </button>
-            ))}
+                <Icon aria-hidden className="size-4 text-money" />{ACCOUNT_TYPE_LABELS[type]}
+              </button>;
+            })}
           </div>
         </fieldset>
 
@@ -97,7 +95,7 @@ export function AccountForm({
             <span className="mt-1 block text-xs text-text-muted">Atlas asks each month whether you kept it, and shows the lowest it got to.</span>
           </label>
         )}
-      </Card>
+      </div>
 
       <FormError error={error} />
 

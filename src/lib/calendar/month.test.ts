@@ -3,58 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   byDate,
   formatValue,
-  familyCounts,
   gridRange,
-  monthGrid,
+  marksOf,
+  partsOf,
   weekdayInitials,
 } from "./month";
 import { FAMILY_ORDER } from "@/config/modules";
 
-describe("monthGrid", () => {
-  it("returns whole weeks, Monday first, covering the month", () => {
-    // September 2026 starts on a Tuesday and ends on a Wednesday.
-    const weeks = monthGrid("2026-09-15");
-    expect(weeks[0][0].date).toBe("2026-08-31");
-    expect(weeks.at(-1)!.at(-1)!.date).toBe("2026-10-04");
-    expect(weeks.every((week) => week.length === 7)).toBe(true);
-  });
-
-  it("marks the padding days so they can be greyed rather than blanked", () => {
-    /*
-     * They are shown, not left empty: a blank cell for the 31st of last month
-     * is one you can see an entry near and cannot tap, which is worse than a
-     * greyed one.
-     */
-    const weeks = monthGrid("2026-09-15");
-    expect(weeks[0][0]).toEqual({ date: "2026-08-31", inMonth: false });
-    expect(weeks[0][1]).toEqual({ date: "2026-09-01", inMonth: true });
-    expect(weeks.at(-1)!.at(-1)!.inMonth).toBe(false);
-  });
-
-  it("handles a month that starts exactly on the week start", () => {
-    // June 2026 starts on a Monday — no leading padding at all.
-    const weeks = monthGrid("2026-06-10");
-    expect(weeks[0][0]).toEqual({ date: "2026-06-01", inMonth: true });
-  });
-
-  it("handles February in a leap year", () => {
-    const weeks = monthGrid("2024-02-10");
-    const dates = weeks.flat().filter((d) => d.inMonth).map((d) => d.date);
-    expect(dates).toHaveLength(29);
-    expect(dates.at(-1)).toBe("2024-02-29");
-  });
-
-  it("gives the same grid for any day in the month", () => {
-    expect(monthGrid("2026-09-01")).toEqual(monthGrid("2026-09-30"));
-  });
-});
-
-describe("weekdayInitials", () => {
-  it("starts on Monday by default and Sunday when asked", () => {
-    expect(weekdayInitials()).toEqual(["M", "T", "W", "T", "F", "S", "S"]);
-    expect(weekdayInitials(0)).toEqual(["S", "M", "T", "W", "T", "F", "S"]);
-  });
-});
+import type { CalendarEntry } from "@/lib/queries/calendar";
+import type { PlannedItem } from "@/lib/queries/planned";
 
 describe("gridRange", () => {
   it("covers the padding days, not just the month", () => {
@@ -83,34 +40,19 @@ describe("byDate", () => {
   });
 });
 
-describe("familyCounts", () => {
-  it("counts per family in the fixed family order", () => {
-    /*
-     * Fixed order, not order of appearance. A dot that moves position
-     * depending on what else happened that day cannot be read down a column.
-     */
-    const counts = familyCounts(
-      [
-        { family: "money" as const },
-        { family: "body" as const },
-        { family: "money" as const },
-      ],
-      FAMILY_ORDER,
-    );
-    expect(counts).toEqual([
-      { family: "body", count: 1 },
-      { family: "money", count: 2 },
-    ]);
+describe("a day", () => {
+  const entry = (source: string, sourceId: string, family: string, parentId: string | null = null) => ({ date: "2026-09-01", source, sourceId, parentId, family }) as unknown as CalendarEntry;
+  const planned = (key: string, family: string, state: string, time: string | null = null, part = "plan") => ({ date: "2026-09-01", key, family, state, time, part }) as unknown as PlannedItem;
+  it("says each thing once, by the clock and then what's left to do", () => {
+    const day = partsOf("2026-09-01", [entry("event", "e", "life"), entry("habit_log", "log", "habits", "read"), entry("transaction", "t", "money")],
+      [planned("habit:read", "habits", "done"), planned("task:x", "tasks", "open"), planned("workout:y", "body", "open", "07:00"), planned("birthday:z", "life", "open", null, "event")]);
+    expect(day.plan.map((p) => p.key)).toEqual(["workout:y", "task:x", "habit:read"]);
+    expect([day.events, day.others, day.birthdays].map((list) => list.length)).toEqual([1, 1, 1]); // the habit's tick isn't there again
   });
-
-  it("omits families with nothing rather than showing a zero", () => {
-    expect(familyCounts([{ family: "life" as const }], FAMILY_ORDER)).toEqual([
-      { family: "life", count: 1 },
-    ]);
-  });
-
-  it("is empty for an empty day", () => {
-    expect(familyCounts([], FAMILY_ORDER)).toEqual([]);
+  it("is marked in the fixed order of areas, and by a habit only once it's done", () => {
+    const day = partsOf("2026-09-01", [entry("transaction", "t", "money"), entry("workout", "w", "body"), entry("transaction", "u", "money")], [planned("habit:read", "habits", "open")]);
+    expect(marksOf(day)).toEqual(["body", "money"]);
+    expect(marksOf(partsOf("2026-09-01", [], [planned("habit:read", "habits", "done")]))).toEqual(["habits"]);
   });
 });
 

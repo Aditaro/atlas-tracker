@@ -17,13 +17,13 @@ export function TimerAlertControls({ alerts }: { alerts: Alerts }) {
 
   return (
     <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-      <label className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 text-xs text-[#d9deeb]">
+      <label className="inline-flex h-11 items-center gap-1.5 rounded-card bg-surface-2 px-3 text-[0.8125rem] text-text-secondary">
         {alerts.cue === "none" ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
         <span className="sr-only">Timer sound</span>
         <select
           value={alerts.cue}
           onChange={(event) => void alerts.setCue(event.target.value as "none" | "chime" | "pulse")}
-          className="bg-transparent outline-none"
+          className="h-11 bg-transparent"
         >
           <option value="none">Silent</option>
           <option value="chime">Chime</option>
@@ -36,7 +36,6 @@ export function TimerAlertControls({ alerts }: { alerts: Alerts }) {
           variant="ghost"
           size="sm"
           onClick={() => void alerts.testCue()}
-          className="h-9 text-[#d9deeb] hover:bg-white/10 hover:text-white"
         >
           Test sound
         </Button>
@@ -48,13 +47,12 @@ export function TimerAlertControls({ alerts }: { alerts: Alerts }) {
           size="sm"
           disabled={alerts.permission === "unsupported" || alerts.permission === "denied"}
           onClick={() => void alerts.requestNotifications()}
-          className="h-9 text-[#d9deeb] hover:bg-white/10 hover:text-white"
         >
           <Bell className="size-3.5" />
           {notificationText}
         </Button>
       ) : (
-        <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 text-xs text-[#d9deeb]">
+        <span className="inline-flex h-11 items-center gap-1.5 rounded-card bg-surface-2 px-3 text-[0.8125rem] text-text-secondary">
           <BellRing className="size-3.5" />
           {notificationText}
         </span>

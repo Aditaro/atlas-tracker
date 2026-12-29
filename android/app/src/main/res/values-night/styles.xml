@@ -2,7 +2,7 @@
 <resources>
     <style name="AtlasDialogParent" parent="@android:style/Theme.Material.Dialog.Alert">
         <!-- The chosen hour on the inner ring: dark on the light accent. -->
-        <item name="android:textColorSecondaryInverse">#14242C</item>
+        <item name="android:textColorSecondaryInverse">#0B2A35</item>
     </style>
     <style name="AtlasDateParent" parent="@android:style/Widget.Material.DatePicker" />
     <style name="AtlasTimeParent" parent="@android:style/Widget.Material.TimePicker" />

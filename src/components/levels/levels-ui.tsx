@@ -27,7 +27,7 @@ export function TreatRow({ treat, coins }: { treat: { id: string; name: string; 
   const short = treat.cost - coins;
   return (
     <li className="flex min-h-14 flex-wrap items-center gap-2 py-1">
-      <span className="min-w-0 flex-1 text-sm">{treat.name}<span className="block text-xs text-text-muted">{treat.cost} coins{short > 0 ? `, ${short} to go` : ""}</span></span>
+      <span className="min-w-0 flex-1 text-[0.9375rem] font-medium">{treat.name}<span className="block text-[0.8125rem] font-normal text-text-muted">{treat.cost} coins{short > 0 ? `, ${short} to go` : ""}</span></span>
       <Button type="button" size="sm" className="h-11" variant={short > 0 ? "surface" : "primary"} disabled={pending || short > 0} aria-label={`Take ${treat.name}`} onClick={() => void act(`/api/rewards/${treat.id}`, "POST", { claimId }, () => { setClaimId(newId()); navigator.vibrate?.(12); }, "Not enough coins yet.")}>Take it</Button>
       <ActButton icon="delete" url={`/api/rewards/${treat.id}`} method="DELETE" ask={`Delete “${treat.name}”? It stops being offered; past claims stay.`} aria-label={`Delete ${treat.name}`}>Delete</ActButton>
       <FormError error={error} />

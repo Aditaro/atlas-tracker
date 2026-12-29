@@ -139,31 +139,3 @@ export async function ownsProject(
     .limit(1);
   return Boolean(row);
 }
-
-/**
- * Is there already an open task in this series on this day?
- *
- * This is what stops a double-tapped "done" writing two of next week's task.
- * The series is identified by the root's id: the first task is its own root,
- * and every successor carries `parent_task_id` pointing at it.
- */
-export async function seriesHasOpenTaskOn(
-  userId: string,
-  rootId: string,
-  date: DateString,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: tasks.id })
-    .from(tasks)
-    .where(
-      and(
-        eq(tasks.userId, userId),
-        or(eq(tasks.id, rootId), eq(tasks.parentTaskId, rootId))!,
-        eq(tasks.scheduledFor, date),
-        or(eq(tasks.status, "todo"), eq(tasks.status, "in_progress"))!,
-        isNull(tasks.completedAt),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}

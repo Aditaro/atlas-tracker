@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doneList, inHours, moodSplit, periodFor, tally, type DoneCounts } from "./overview";
+import { doneList, doneSentence, inHours, moodSplit, periodFor, tally, type DoneCounts } from "./overview";
 
 describe("overview", () => {
   it("builds week and month periods with neighbours", () => {
@@ -12,6 +12,9 @@ describe("overview", () => {
     const none: DoneCounts = { goals: 0, projects: 0, challenges: 0, habits: 0, challengeDays: 0, tasks: 0, workouts: 0, records: 0, focus: 0, meditation: 0, hobbies: 0, problems: 0, food: 0, notes: 0, media: 0, photos: 0, voice: 0, ideas: 0, kept: 0 };
     expect(doneList(none)).toEqual([]);
     expect(doneList({ ...none, tasks: 1, habits: 1200, focus: 80 }).map((d) => d.value)).toEqual(["1,200", "1", "1 h 20 min"]);
+    expect(doneSentence(none)).toBeNull();
+    expect(doneSentence({ ...none, workouts: 1 })).toBe("You worked out once.");
+    expect(doneSentence({ ...none, goals: 1, habits: 1200, tasks: 1, notes: 4 })).toBe("You reached a goal, ticked off 1,200 habits and finished a task.");
     expect([inHours(45), inHours(60)]).toEqual(["45 min", "1 h"]);
   });
   it("compares mood with and without an activity, only with enough days", () => {

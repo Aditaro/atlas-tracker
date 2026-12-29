@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useId } from "react";
 import { GOALS, useMacroForm } from "@/components/food/use-macro-form";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
 import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { Meter } from "@/components/ui/rows";
 import { cn } from "@/lib/cn";
-import { weekdayName, type DateString } from "@/lib/dates";
+import { LOCALE, weekdayName, type DateString } from "@/lib/dates";
 import {
+  macroWords,
   NUTRIENT_LABEL,
   NUTRIENT_UNIT,
   type NutrientKey,
@@ -16,147 +17,66 @@ import {
 } from "@/lib/nutrition/macros";
 import type { MacroGoal, MacroWeekDay } from "@/lib/queries/nutrition";
 
-/**
- * Today against your four goals, and the last seven days at a glance.
- *
- * Colour is never the only signal, and red is never used for a miss: a goal
- * you did not hit says so in words, with the gap to close or the overshoot.
- */
+type Goals = Partial<Record<NutrientKey, number | null>>;
 
-type Targets = Partial<Record<NutrientKey, number | null>>;
-
-export function DailyGoals({
-  week,
-  targets,
-}: {
-  week: MacroWeekDay[];
-  targets: Targets;
-}) {
-  const today = week[week.length - 1];
-  const hasTargets = GOALS.some((key) => targets[key] != null);
-
+/** Today against your goals: the one that needs you most in words, then each of them. Red is never used for a miss. */
+export function TodayGoals({ today, targets, children }: { today: MacroWeekDay; targets: Goals; children?: React.ReactNode }) {
   return (
-    <Card>
-      <CardHeader title="Daily goals" accent="body" />
-
-      {!hasTargets ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-text-muted">
-            Set a calorie or macro target and today&apos;s progress shows up here.
-          </p>
-          <Link
-            href="/food/targets"
-            className={buttonVariants({ variant: "surface", size: "sm" })}
-          >
-            Set targets
-          </Link>
-        </div>
-      ) : (
-        <>
-          <ul className="space-y-4">
-            {GOALS.map((key) => (
-              <GoalRow
-                key={key}
-                nutrient={key}
-                amount={today.totals[key]}
-                target={targets[key] ?? null}
-                hit={today.hit[key]}
-              />
-            ))}
-          </ul>
-
-          <ol aria-label="Last 7 days" className="mt-5 flex justify-between gap-1">
-            {week.map((day) => (
-              <DayDot key={day.date} day={day} />
-            ))}
-          </ol>
-        </>
-      )}
-    </Card>
+    <div className="cut-card bg-surface p-4">
+      <h2 className="font-sans text-[0.8125rem] text-text-secondary">Daily goals</h2>
+      <p className="font-display text-[1.75rem] leading-9 font-bold text-balance">{macroWords(today.totals, targets) ?? "No goals yet"}</p>
+      {GOALS.some((key) => targets[key] != null) ? (
+        <ul className="mt-3 space-y-3">
+          {GOALS.filter((key) => targets[key] != null).map((key) => <GoalRow key={key} nutrient={key} amount={today.totals[key]} target={targets[key]!} hit={today.hit[key]} />)}
+        </ul>
+      ) : null}
+      {children}
+    </div>
   );
 }
 
-function GoalRow({
-  nutrient,
-  amount,
-  target,
-  hit,
-}: {
-  nutrient: MacroGoal;
-  amount: number | null;
-  target: number | null;
-  hit: boolean | null;
-}) {
-  const unit = NUTRIENT_UNIT[nutrient];
-  const label = NUTRIENT_LABEL[nutrient];
+/** Today's goals and the last seven days at a glance. */
+export function DailyGoals({ week, targets }: { week: MacroWeekDay[]; targets: Goals }) {
+  if (!GOALS.some((key) => targets[key] != null)) return (
+    <section aria-label="Daily goals" className="flex items-center justify-between gap-3">
+      <p className="text-sm text-text-secondary">Set a goal for calories or protein, and what&apos;s left shows up here.</p>
+      <Link href="/food/targets" className={buttonVariants({ size: "sm", className: "shrink-0" })}>Set goals</Link>
+    </section>
+  );
+  return (
+    <TodayGoals today={week[week.length - 1]} targets={targets}>
+      <ol aria-label="Last 7 days" className="mt-5 flex justify-between gap-1">
+        {week.map((day) => <DayMarkOf key={day.date} day={day} />)}
+      </ol>
+    </TodayGoals>
+  );
+}
 
-  if (target == null) {
-    return (
-      <li className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="text-xs text-text-muted">No target set</span>
-      </li>
-    );
-  }
-
-  const fraction = amount == null ? 0 : Math.min(1, amount / target);
-  let status: string;
-  if (amount == null) status = "Not logged yet";
-  else if (hit) status = "Hit";
-  else if (amount < target) status = `${Math.round(target - amount)} ${unit} to go`;
-  else status = `Over by ${Math.round(amount - target)} ${unit}`;
-
+function GoalRow({ nutrient, amount, target, hit }: { nutrient: MacroGoal; amount: number | null; target: number; hit: boolean | null }) {
+  const unit = NUTRIENT_UNIT[nutrient], label = NUTRIENT_LABEL[nutrient], gap = Math.round(target - (amount ?? 0));
+  const status = amount == null ? "Not logged yet" : hit ? "Hit" : gap >= 0 ? `${number(gap)} ${unit} to go` : `Over by ${number(-gap)} ${unit}`;
   return (
     <li>
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">{label}</span>
-        <span data-numeric className="text-text-secondary">
-          {amount == null ? "0" : Math.round(amount)} / {Math.round(target)} {unit}
-        </span>
-      </div>
-      <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-        <div
-          aria-hidden
-          className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-3"
-        >
-          <div
-            className="grow-in h-full rounded-full bg-body transition-[width] duration-500"
-            style={{ width: `${fraction * 100}%` }}
-          />
-        </div>
-        <span className={cn("shrink-0", hit ? "font-semibold text-body" : "text-text-muted")}>
-          {status}
-        </span>
-      </div>
+      <p className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+        <span><span className="font-medium">{label}</span> <span data-numeric className="text-[0.8125rem] text-text-muted">{number(amount ?? 0)} of {number(target)} {unit}</span></span>
+        <span data-numeric className={cn("shrink-0 text-[0.8125rem]", hit ? "font-semibold text-body" : "text-text-secondary")}>{status}</span>
+      </p>
+      <Meter filled={amount ?? 0} of={target} label={`Goal for ${label.toLowerCase()}`} className="bg-body" />
     </li>
   );
 }
 
-function DayDot({ day }: { day: MacroWeekDay }) {
-  const recorded = Object.values(day.totals).some((value) => value != null);
-  const state = day.allHit ? "all" : recorded ? "some" : "none";
-  const text = {
-    all: "All goals hit",
-    some: "Some goals hit",
-    none: "Nothing recorded",
-  }[state];
-  const weekday = weekdayName(day.date);
+const number = (n: number) => Math.round(n).toLocaleString(LOCALE);
 
+function DayMarkOf({ day }: { day: MacroWeekDay }) {
+  const state = day.allHit ? "all" : Object.values(day.totals).some((value) => value != null) ? "some" : "none";
+  const text = { all: "All goals hit", some: "Some goals hit", none: "Nothing recorded" }[state];
+  const weekday = weekdayName(day.date);
   return (
-    <li className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-[11px] text-text-muted">
-      <span aria-hidden>{weekday.slice(0, 3)}</span>
-      <span
-        aria-hidden
-        className={cn(
-          "size-4 rounded-full",
-          state === "all" && "bg-body",
-          state === "some" && "border-2 border-body",
-          state === "none" && "border border-border bg-surface-2",
-        )}
-      />
-      <span className="sr-only">
-        {weekday} {Number(day.date.slice(8))}: {text}
-      </span>
+    <li className="flex min-w-0 flex-1 flex-col items-center gap-1 text-xs text-text-muted">
+      <span aria-hidden className={cn("h-5 w-full rounded-[3px]", state === "all" ? "bg-body" : state === "some" ? "bg-body/40" : "bg-surface-3")} />
+      <span aria-hidden className="capitalize">{weekday.slice(0, 3)}</span>
+      <span className="sr-only">{weekday} {Number(day.date.slice(8))}: {text}</span>
     </li>
   );
 }
@@ -169,43 +89,28 @@ export function MacroForm({
   today,
   yesterday,
   initial,
+  folded = false,
 }: {
   today: DateString;
   yesterday: DateString;
   initial: Record<DateString, TypedDay | null>;
+  /** Start closed: today is being logged another way. */
+  folded?: boolean;
 }) {
   const id = useId();
   const { date, pick, draft, setField, badNumber, canSave, typed, save, clear, error, pending } = useMacroForm(today, initial);
 
   return (
     // Folds itself away once today is filled in.
-    <details open={initial[today] == null} className="rounded-card border border-border bg-surface p-4">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-text-secondary">
+    <details open={initial[today] == null && !folded} className="rounded-card bg-surface px-4 py-2">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-semibold">
         <span className="flex-1">Food totals</span>
-        <span className="text-xs font-normal text-text-muted">{initial[today] == null ? "Copy from HealthifyMe" : "Filled in"}</span>
+        <span className="text-[0.8125rem] font-normal text-text-muted">{initial[today] == null ? "Copy from HealthifyMe" : "Filled in"}</span>
       </summary>
-      <p className="mb-3 text-xs text-text-muted">From any food app. They replace the foods logged here for that day.</p>
+      <p className="mb-3 text-[0.8125rem] text-text-muted">From any food app. They replace the foods logged here for that day.</p>
 
-      <div role="group" aria-label="Which day" className="mb-4 grid grid-cols-2 gap-2">
-        {[
-          { label: "Today", value: today },
-          { label: "Yesterday", value: yesterday },
-        ].map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={date === option.value}
-            onClick={() => pick(option.value)}
-            className={cn(
-              "h-11 rounded-lg border text-sm font-medium",
-              date === option.value
-                ? "border-border-strong bg-surface-3 text-text"
-                : "border-border bg-surface-2 text-text-secondary",
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div role="group" aria-label="Which day" className="segs mb-4">
+        {[["Today", today], ["Yesterday", yesterday]].map(([label, value]) => <button key={value} type="button" aria-pressed={date === value} onClick={() => pick(value)}>{label}</button>)}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -220,7 +125,7 @@ export function MacroForm({
               data-numeric
               value={draft[field]}
               onChange={(event) => setField(field, event.target.value)}
-              className={INPUT_CLASS}
+              className={cn(INPUT_CLASS, "text-base font-medium")}
             />
           </div>
         ))}
@@ -230,7 +135,7 @@ export function MacroForm({
         <p className="mt-2 text-xs text-text-muted">Use numbers only, like 1800 or 92.5.</p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-4 mb-2 flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="primary"

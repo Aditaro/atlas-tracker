@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getNutritionAverages, getTargets } from "@/lib/queries/nutrition";
 import { userToday } from "@/lib/queries/today";
 
-export const metadata = { title: "Targets" };
+export const metadata = { title: "Food goals" };
 
 export default async function TargetsPage() {
   const user = await requireUser();
@@ -19,11 +19,11 @@ export default async function TargetsPage() {
     <div>
       <ModuleHeader
         module="food"
-        title="Targets"
+        title="Food goals"
         back={{ href: "/food/log", label: "Track food" }}
       />
-      <p className="mt-1 text-sm text-text-muted">
-        Set these against where you are, not against an ideal.
+      <p className="text-sm text-text-secondary">
+        Start from what you eat now, then change it a little.
       </p>
       <TargetsForm
         initial={targets}

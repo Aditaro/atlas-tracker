@@ -23,5 +23,5 @@ export function promptTemplate(prompt: ReflectionPromptSet): string {
 }
 
 export function weeklyReviewTemplate(weekOf: string): string {
-  return `# Weekly review — week of ${weekOf}\n\n## What went well?\n\n\n## What created friction?\n\n\n## One plan to keep or change\n\n`;
+  return `# Weekly review, week of ${weekOf}\n\n## What went well?\n\n\n## What created friction?\n\n\n## One plan to keep or change\n\n`;
 }

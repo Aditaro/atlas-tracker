@@ -44,3 +44,16 @@ describe("bank import", () => {
     expect(parseBankCSV("a,b,c\n1,2,3").unrecognised).toBe(true);
   });
 });
+
+describe("statements that say the direction in another column", () => {
+  const way = (head: string, rows: string[]) => parseBankCSV([`Date,Description,Amount,${head}`, ...rows].join("\n")).rows.map((r) => r.amountMinor);
+  it("takes the sign from Dr / Cr", () => expect(way("Dr / Cr", ["01/04/2026,Shop,250.00,DR", "02/04/2026,Refund,250.00,CR"])).toEqual([-25000, 25000]));
+  it("takes it from Type, and leaves other words alone", () => expect(way("Type", ["01/04/2026,Shop,250.00,Debit", "02/04/2026,Shop,-40.00,UPI"])).toEqual([-25000, -4000]));
+  it("counts in the currency's own units", () => {
+    expect(parseBankAmount("500", 0)).toBe(500);
+    expect(parseBankAmount("500.00", 0)).toBe(500);
+    expect(parseBankAmount("500.50", 0)).toBeNull();
+    expect(parseBankAmount("1.250", 3)).toBe(1250);
+    expect(parseBankAmount("1.250")).toBeNull();
+  });
+});

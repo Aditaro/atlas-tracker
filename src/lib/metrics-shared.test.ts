@@ -19,3 +19,11 @@ describe("metrics", () => {
     expect(parseMetricCSV("a,b\nc,d").unrecognised).toBe(true);
   });
 });
+
+describe("other ways of writing", () => {
+  it("keeps names in other scripts apart", () => {
+    expect(seriesKey("वज़न")).not.toBe(seriesKey("नींद"));
+    expect(seriesKey("Body weight (kg)")).toBe("body_weight_kg");
+  });
+  it("reads a decimal comma", () => expect(parseMetricCSV('2026-12-01,"79,4"\n2026-12-02,"1,250"').points.map((p) => p.value)).toEqual([79.4, 1250]));
+});

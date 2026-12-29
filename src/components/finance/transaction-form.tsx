@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, EmptyState } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
+import { moneyIcon } from "@/components/finance/category-icon";
+import { Landmark, type LucideIcon } from "lucide-react";
 import { useTransactionForm, type TransactionFormValues } from "@/components/finance/use-transaction-form";
 import type { AccountRow, CategoryRow } from "@/lib/queries/finance";
 import { formatMoney } from "@/lib/money";
@@ -70,19 +73,12 @@ export function TransactionForm({
 
   if (accounts.length === 0) {
     return (
-      <Card className="mt-4">
-        <p className="text-sm text-text-secondary">
-          Money needs somewhere to sit. Add an account first — its opening
-          balance is what it holds today, so every figure after it is right.
-        </p>
-        <Button
-          className="mt-3"
-          variant="primary"
-          onClick={() => router.push("/finance/accounts/new")}
-        >
-          Add an account
-        </Button>
-      </Card>
+      <EmptyState
+        icon={Landmark}
+        family="money"
+        message="Add an account first, with what it holds today, so every figure after it is right."
+        action={<Button variant="primary" onClick={() => router.push("/finance/accounts/new")}>Add an account</Button>}
+      />
     );
   }
 
@@ -92,7 +88,7 @@ export function TransactionForm({
         <div
           role="tablist"
           aria-label="What happened"
-          className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-surface-2 p-1"
+          className="segs"
         >
           {KIND_TABS.map((tab) => (
             <button
@@ -102,11 +98,7 @@ export function TransactionForm({
               aria-selected={values.kind === tab.key}
               disabled={tab.key === "transfer" && !canTransfer}
               onClick={() => pickKind(tab.key)}
-              className={
-                values.kind === tab.key
-                  ? "h-9 rounded-md bg-surface text-sm font-medium text-text"
-                  : "h-9 rounded-md text-sm text-text-secondary hover:text-text disabled:cursor-not-allowed disabled:opacity-45"
-              }
+              className="disabled:cursor-not-allowed disabled:opacity-45"
             >
               {tab.label}
             </button>
@@ -115,9 +107,9 @@ export function TransactionForm({
       ) : null}
       {!lockedKind && !canTransfer ? <p className="text-xs text-text-muted">Add a second account to record a transfer.</p> : null}
 
-      <Card className="space-y-4">
+      <Card className="cut-card">
         <label className="block">
-          <span className="mb-1 block text-sm text-text-secondary">Amount</span>
+          <span className="mb-1 block text-[0.9375rem] text-text-secondary">Amount</span>
           <input
             autoFocus={!editing}
             required
@@ -127,7 +119,7 @@ export function TransactionForm({
             placeholder="0"
             aria-describedby="amount-echo"
             data-numeric
-            className="h-16 w-full rounded-lg border border-border bg-surface-2 px-3 font-display text-3xl font-bold placeholder:text-text-muted focus:border-border-strong focus:outline-none"
+            className="h-16 w-full rounded-lg border border-border bg-surface-2 px-3 font-display text-4xl font-bold placeholder:text-text-muted focus:border-border-strong focus:outline-none"
           />
           {/*
             Echoing the parsed amount back is the cheapest guard against the
@@ -149,7 +141,9 @@ export function TransactionForm({
                 : "That isn't an amount"}
           </span>
         </label>
+      </Card>
 
+      <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block text-sm text-text-secondary">
@@ -253,7 +247,7 @@ export function TransactionForm({
               <input value={values.tags} onChange={(event) => set("tags", event.target.value)} maxLength={400} placeholder="food, office" autoCapitalize="none" className={INPUT} />
             </label>
             {tagIdeas.length ? (
-              <div role="group" aria-label="Tags you use" className="mt-2 flex flex-wrap gap-1.5">
+              <div role="group" aria-label="Tags you use" className="mt-2 flex flex-wrap gap-2">
                 {tagIdeas.map((tag) => (
                   <CategoryChip key={tag} selected={chosenTags.includes(tag)} label={tag} onClick={() => toggleTag(tag)} />
                 ))}
@@ -261,13 +255,12 @@ export function TransactionForm({
             ) : null}
           </div>
         )}
-      </Card>
+      </div>
 
       {!isTransfer && relevantCategories.length > 0 ? (
-        <Card>
           <fieldset>
             <legend className="mb-2 text-sm text-text-secondary">Category</legend>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               <CategoryChip
                 selected={values.categoryId === null}
                 onClick={() => set("categoryId", null)}
@@ -279,21 +272,20 @@ export function TransactionForm({
                   selected={values.categoryId === category.id}
                   onClick={() => set("categoryId", category.id)}
                   label={category.name}
-                  color={category.color}
+                  icon={moneyIcon(category.name)}
                 />
               ))}
               {hiddenCount > 0 ? (
                 <button
                   type="button"
                   onClick={() => setShowAllCategories(true)}
-                  className="inline-flex h-9 items-center rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-secondary hover:text-text"
+                  className={chip(false)}
                 >
                   {hiddenCount} more
                 </button>
               ) : null}
             </div>
           </fieldset>
-        </Card>
       ) : null}
 
       <FormError error={error} />
@@ -321,12 +313,12 @@ const INPUT =
 
 function CategoryChip({
   label,
-  color,
+  icon: Icon,
   selected,
   onClick,
 }: {
   label: string;
-  color?: string | null;
+  icon?: LucideIcon;
   selected: boolean;
   onClick: () => void;
 }) {
@@ -335,19 +327,9 @@ function CategoryChip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={
-        selected
-          ? "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-strong bg-surface-3 px-3 text-sm font-medium"
-          : "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-secondary hover:text-text"
-      }
+      className={chip(selected)}
     >
-      {color ? (
-        <span
-          aria-hidden
-          className="size-2 rounded-full"
-          style={{ background: color }}
-        />
-      ) : null}
+      {Icon ? <Icon aria-hidden className="size-4 text-money" /> : null}
       {label}
     </button>
   );

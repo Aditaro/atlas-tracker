@@ -129,10 +129,11 @@ export async function POST(
     completed = true;
 
     if (task.recurrenceRule && task.scheduledFor) {
-      const next = nextInstanceAfterCompletion(
-        task.recurrenceRule,
-        task.scheduledFor,
-      );
+      const [series] = await tx
+        .select({ monthDay: sql<number>`max(extract(day from ${tasks.scheduledFor}))::int` })
+        .from(tasks)
+        .where(and(eq(tasks.userId, user.id), or(eq(tasks.id, rootId), eq(tasks.parentTaskId, rootId))!));
+      const next = nextInstanceAfterCompletion(task.recurrenceRule, task.scheduledFor, series);
       if (next) {
         // Keep the duplicate guard on this transaction's connection. Calling
         // a query helper backed by the global client here can need a second

@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { userPreferences, users } from "@/db/schema";
+import { accounts, investments, recurringBills, userPreferences, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { decimalsForCurrency } from "@/lib/money";
 import { updateSettingsSchema } from "@/lib/settings-shared";
 
 /** Update only user-owned, app-wide choices—never module-specific configuration. */
@@ -22,7 +23,14 @@ export async function PATCH(request: Request) {
   }
 
   const input = parsed.data;
+  // Amounts are whole numbers of the smallest coin, so ₹500.00 would read as ¥50,000.
+  if (decimalsForCurrency(input.currency) !== decimalsForCurrency(user.currency)) {
+    const saved = await Promise.all([accounts, recurringBills, investments].map((t) => db.select({ id: t.id }).from(t).where(eq(t.userId, user.id)).limit(1)));
+    if (saved.some((rows) => rows.length)) return NextResponse.json({ error: `You already have money saved in ${user.currency}, and ${input.currency} counts in different units, so your amounts would come out wrong.` }, { status: 409 });
+  }
   await db.transaction(async (tx) => {
+    // Every account is in your one currency.
+    if (input.currency !== user.currency) await tx.update(accounts).set({ currency: input.currency }).where(eq(accounts.userId, user.id));
     await tx
       .update(users)
       .set({

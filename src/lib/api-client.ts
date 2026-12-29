@@ -1,6 +1,6 @@
 /** Told to anything open that shows a copy of what was just saved, such as the sheet behind the plus. */
 export const SAVED_EVENT = "atlas:saved";
-export const announceSaved = () => window.dispatchEvent(new Event(SAVED_EVENT));
+export const announceSaved = (url?: string) => window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: url }));
 
 /**
  * The one way the screens reach the server. Components never call `fetch`: state hooks (`use-*.ts`) call these,
@@ -38,7 +38,7 @@ export async function quietRequest(url: string, method: string, body?: unknown):
 export async function jsonRequest(url: string, method: string, body?: unknown, said: string | false = method === "DELETE" ? "Deleted" : "Saved"): Promise<Reply> {
   const reply = await quietRequest(url, method, body);
   if (method === "GET") return reply;
-  if (reply.ok) announceSaved();
+  if (reply.ok) announceSaved(url);
   // A 409 is the server saying why not, such as an account that still has entries.
   if (!reply.ok) toast((reply.status === 409 && reply.body?.error) || (method === "DELETE" ? "That didn't delete" : "That didn't save"), true);
   else if (said) toast(said);

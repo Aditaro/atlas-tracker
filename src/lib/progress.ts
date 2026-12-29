@@ -21,7 +21,10 @@ export function areaFor(name: string): Area {
 const TITLES: [level: number, title: string][] = [
   [30, "Legend"], [25, "Paladin"], [20, "Commander"], [16, "Champion"], [12, "Banneret"], [8, "Knight"], [5, "Knight errant"], [3, "Squire"], [1, "Page"],
 ];
-export const titleFor = (level: number) => TITLES.find(([from]) => level >= from)![1];
+const titleAt = (level: number) => TITLES.find(([from]) => level >= from)!;
+export const titleFor = (level: number) => titleAt(level)[1];
+/** The level its title came at, and past the last title, every fifth level. */
+export const titleSince = (level: number) => (level >= TITLES[0][0] ? Math.floor(level / 5) * 5 : titleAt(level)[0]);
 /** The next title and the level it comes at, or null at the top. */
 export const nextTitle = (level: number) => [...TITLES].reverse().find(([from]) => from > level) ?? null;
 

@@ -1,45 +1,22 @@
-import { getPlannedMonth } from "@/lib/queries/planned";
+import { getPlanned } from "@/lib/queries/planned";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { MonthView } from "@/components/calendar/month-view";
-import { UpcomingEvents } from "@/components/calendar/upcoming-events";
+import { Plus } from "lucide-react";
+import { CalendarView } from "@/components/calendar/calendar-view";
+import { ComingUp } from "@/components/calendar/upcoming-events";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
-import { SectionBoundary, SectionUnavailable } from "@/components/ui/section-boundary";
+import { SectionBoundary } from "@/components/ui/section-boundary";
 import { requireUser } from "@/lib/auth";
-import {
-  addMonths,
-  addDays,
-  isSameMonth,
-  isValidDateString,
-  monthLabel,
-  startOfMonth,
-} from "@/lib/dates";
-import { getCalendarMonth, getScheduleEvents, getSpecialDays } from "@/lib/queries/calendar";
+import { addDays } from "@/lib/dates";
+import { rangeOf, readView } from "@/lib/calendar/views";
+import { getCalendarEntries, getScheduleEvents, getSpecialDays } from "@/lib/queries/calendar";
+import { getUserPreferences } from "@/lib/queries/settings";
 import { userToday } from "@/lib/queries/today";
 import { settle } from "@/lib/settle";
 
 export const metadata = { title: "Calendar" };
 
-/** `?month=2026-09` — the first of that month, or today's month if absent. */
-function readMonth(value: string | string[] | undefined, today: string): string {
-  const raw = Array.isArray(value) ? value[0] : value;
-  if (!raw) return startOfMonth(today);
-  const candidate = /^\d{4}-\d{2}$/.test(raw) ? `${raw}-01` : raw;
-  return isValidDateString(candidate)
-    ? startOfMonth(candidate)
-    : startOfMonth(today);
-}
-
-const monthParam = (date: string) => date.slice(0, 7);
-
-/**
- * Every module on one grid.
- *
- * Unlike Money, a future month is worth visiting here — that is where the
- * things you have planned live. Only the past is bounded, by there being
- * nothing before you started.
- */
+/** Every module's dated things, by day, week or month. Days to come are worth visiting too: that is where plans live. */
 export default async function CalendarPage({
   searchParams,
 }: {
@@ -47,14 +24,15 @@ export default async function CalendarPage({
 }) {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const params = await searchParams;
-  const month = readMonth(params.month, today);
+  const [{ view, date }, { weekStartsOn }] = await Promise.all([searchParams.then((params) => readView(params, today)), getUserPreferences(user.id)]);
+  const range = rangeOf(view, date, weekStartsOn);
 
   const [soon, entries, upcoming, planned] = await Promise.all([
-    settle("special-days", getSpecialDays(user.id, today).then((rows) => rows.filter((r) => r.inDays <= 14).slice(0, 5))),
-    settle("calendar-month", getCalendarMonth(user.id, month)),
-    settle("upcoming-events", getScheduleEvents(user.id, user.timezone, today, addDays(today, 8), 3)),
-    settle("planned", getPlannedMonth(user.id, month, today)),
+    // A week already lists its own.
+    view === "week" ? null : settle("special-days", getSpecialDays(user.id, today).then((rows) => rows.filter((r) => r.inDays <= 14).slice(0, 5))),
+    settle("calendar-entries", getCalendarEntries(user.id, user.timezone, range)),
+    view === "week" ? null : settle("upcoming-events", getScheduleEvents(user.id, user.timezone, today, addDays(today, 8), 3)),
+    settle("planned", getPlanned(user.id, range, today)),
   ]);
 
   return (
@@ -65,69 +43,11 @@ export default async function CalendarPage({
         actions={<Link href="/calendar/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />Event</Link>}
       />
 
-      <nav
-        aria-label="Month"
-        className="mt-4 flex items-center justify-between gap-2"
-      >
-        <Link
-          href={`/calendar?month=${monthParam(addMonths(month, -1))}`}
-          aria-label="Previous month"
-          className={buttonVariants({ variant: "ghost", size: "icon" })}
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
-        <h2 className="font-display text-lg font-bold">
-          {monthLabel(month, { relativeTo: today })}
-        </h2>
-        <Link
-          href={`/calendar?month=${monthParam(addMonths(month, 1))}`}
-          aria-label="Next month"
-          className={buttonVariants({ variant: "ghost", size: "icon" })}
-        >
-          <ChevronRight className="size-5" />
-        </Link>
-      </nav>
-
-      {!isSameMonth(month, today) ? (
-        <div className="mt-2 text-center">
-          <Link
-            href="/calendar"
-            className="text-xs text-text-muted hover:text-text"
-          >
-            Back to {monthLabel(startOfMonth(today), { relativeTo: today })}
-          </Link>
-        </div>
-      ) : null}
-
-      {soon === null ? <SectionUnavailable name="Birthdays and anniversaries" /> : soon.length ? (
-        <SectionBoundary name="Birthdays and anniversaries">
-          <section className="mt-4 rounded-card border border-border bg-surface p-4" aria-label="Birthdays and anniversaries coming up">
-            <ul className="space-y-1 text-sm">
-              {soon.map((r) => <li key={r.id}><strong>{r.name}</strong> <span className="text-text-muted">{r.kind}{r.turns ? ` · ${r.turns}` : ""} · {r.inDays === 0 ? "today" : r.inDays === 1 ? "tomorrow" : `in ${r.inDays} days`}</span></li>)}
-            </ul>
-          </section>
-        </SectionBoundary>
-      ) : null}
-      <Link href="/calendar/special" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Birthdays &amp; anniversaries</Link>
-      {upcoming ? (
-        <SectionBoundary name="Coming up"><UpcomingEvents events={upcoming} today={today} /></SectionBoundary>
-      ) : <SectionUnavailable name="Coming up" />}
-
-      {/*
-        The grid is drawn even for a month with nothing in it. Replacing it
-        with a message leaves month navigation floating over nothing, no day to
-        tap, and no way to add to a day in that month — the header link starts
-        on today's date, not the one you are looking at.
-      */}
       <SectionBoundary name="Calendar">
-        <MonthView
-          entries={entries}
-          planned={planned}
-          month={month}
-          today={today}
-          currency={user.currency}
-        />
+        <CalendarView entries={entries} planned={planned} view={view} date={date} today={today} weekStartsOn={weekStartsOn} currency={user.currency} />
       </SectionBoundary>
+
+      {view === "week" ? null : <div className="panels mt-4"><ComingUp events={upcoming} days={soon} today={today} /></div>}
     </div>
   );
 }

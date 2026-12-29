@@ -8,7 +8,7 @@ export function LoginForm() {
   const { needsTwoFactor, pending, error, submit } = useLoginForm();
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-4">
       {!needsTwoFactor ? <>
       <div>
         <label htmlFor="email" className="mb-1 block text-sm text-text-secondary">
@@ -20,7 +20,7 @@ export function LoginForm() {
           type="email"
           autoComplete="username"
           required
-          className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-accent"
+          className="h-12 w-full rounded-card border border-border-strong bg-surface px-3 text-base"
         />
       </div>
 
@@ -37,7 +37,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-accent"
+          className="h-12 w-full rounded-card border border-border-strong bg-surface px-3 text-base"
         />
       </div>
       </> : <div>
@@ -50,7 +50,7 @@ export function LoginForm() {
           autoComplete="one-time-code"
           autoFocus
           required
-          className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-accent"
+          className="h-12 w-full rounded-card border border-border-strong bg-surface px-3 text-base"
         />
         <p className="mt-1 text-xs text-text-muted">Enter the six-digit code from your authenticator, or one saved recovery code.</p>
       </div>}

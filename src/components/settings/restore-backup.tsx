@@ -16,7 +16,7 @@ export function RestoreBackup({ replacing }: { replacing: boolean }) {
   }
   return (
     <div>
-      <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium focus-within:outline-2 focus-within:outline-accent ${state === "idle" ? "" : "opacity-60"}`}>
+      <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-card bg-surface-2 px-4 text-base font-semibold hover:bg-surface-3 focus-within:outline-2 focus-within:outline-accent ${state === "idle" ? "" : "opacity-60"}`}>
         {state === "working" ? "Checking the backup…" : "Restore from a backup"}
         <input type="file" disabled={state !== "idle"} onChange={onFile} className="sr-only" />
       </label>

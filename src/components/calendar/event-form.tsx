@@ -114,18 +114,13 @@ export function EventForm({
 
         <fieldset>
           <legend className="mb-1.5 text-sm text-text-secondary">Kind</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="segs">
             {EVENT_KINDS.map((kind) => (
               <button
                 key={kind}
                 type="button"
                 aria-pressed={values.kind === kind}
                 onClick={() => set("kind", kind)}
-                className={
-                  values.kind === kind
-                    ? "h-9 rounded-lg border border-border-strong bg-surface-3 px-3 text-sm font-medium"
-                    : "h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-secondary hover:text-text"
-                }
               >
                 {EVENT_KIND_LABELS[kind]}
               </button>
@@ -162,7 +157,7 @@ export function EventForm({
 
         <label className="block">
           <span className="mb-1 block text-sm text-text-secondary">
-            How it went <span className="text-text-muted">optional, 1–5</span>
+            How it went <span className="text-text-muted">optional, 1 to 5</span>
           </span>
           <select
             value={values.rating ?? ""}

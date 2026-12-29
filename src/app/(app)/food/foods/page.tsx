@@ -34,10 +34,10 @@ export default async function FoodsPage({
 
       {/* Without this, archiving a food removes it from the only list that
           could bring it back. */}
-      <p className="mt-6 text-center text-xs text-text-muted">
+      <p className="mt-6">
         <Link
           href={showArchived ? "/food/foods" : "/food/foods?archived=1"}
-          className="underline"
+          className="inline-flex min-h-11 items-center text-sm text-text-secondary underline underline-offset-4"
         >
           {showArchived ? "Hide archived foods" : "Show archived foods"}
         </Link>

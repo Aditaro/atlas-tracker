@@ -4,7 +4,7 @@
 
 | Layer | State |
 |---|---|
-| App shell, JS and CSS | **Cached.** Serwist precaches the build assets. The UI uses system fonts, so there are no bundled web-font files to fetch. |
+| App shell, JS and CSS | **Cached.** Serwist precaches the build assets. The fonts come with them. |
 | Previously-fetched data | **Cached.** TanStack Query persists to IndexedDB for 7 days. |
 | Cold offline load of Today | **Unavailable.** Today and More are server components, so they cannot render without the server. Private documents are intentionally not service-worker cached. |
 | Habit check-ins in an already-open app | **Queued.** A network-failed Today habit tap is kept in IndexedDB and replayed on the next foreground/online opportunity. |
@@ -103,8 +103,8 @@ silently dropped. Show a "3 changes waiting to sync" indicator.
 
 ## Stage 2 — Render Today from the cache *(medium)*
 
-Today and More are server components, so a cold offline start shows the offline
-page. Fix: make the offline-critical screens client components fed by the query
+Today and More are server components, so a cold offline start shows the browser's
+own error. Fix: make the offline-critical screens client components fed by the query
 cache, with server data passed only as `initialData` — the pattern `HabitsCard`
 already uses. The server render becomes an optimisation, not a requirement.
 

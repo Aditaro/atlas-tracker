@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { tint } from "@/components/ui/rows";
 
 export function Card({
   className,
@@ -7,7 +8,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "rounded-card border border-border bg-surface p-4 shadow-[var(--shadow)]",
+        "rounded-card bg-surface p-4",
         className,
       )}
       {...props}
@@ -32,7 +33,7 @@ export function CardHeader({
 }) {
   return (
     <header className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-text-secondary">
+      <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold [overflow-wrap:anywhere] text-text">
         {Icon ? (
           <Icon
             className="size-4 shrink-0"
@@ -53,13 +54,19 @@ export function CardHeader({
 export function EmptyState({
   message,
   action,
+  icon: Icon,
+  family,
 }: {
   message: string;
   action?: React.ReactNode;
+  /** The section's own icon, drawn large. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  family?: string;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 py-8 text-center">
-      <p className="text-sm text-text-muted">{message}</p>
+      {Icon ? <span aria-hidden className="cut-card grid size-20 place-items-center" style={tint(family)}><Icon className="size-10" strokeWidth={1.25} /></span> : null}
+      <p className="max-w-[34ch] text-sm text-pretty text-text-secondary">{message}</p>
       {action}
     </div>
   );

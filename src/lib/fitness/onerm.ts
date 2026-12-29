@@ -133,22 +133,3 @@ export function isEstimateRecord(
   if (previous && now.estimateKg <= previous.estimateKg) return null;
   return { ...now, previousKg: previous?.estimateKg ?? 0 };
 }
-
-/**
- * The load you'd expect to move for `reps`, given a 1RM. The inverse of
- * `estimate1RM` — what the "what should I try for a set of 5?" calculator asks.
- */
-export function loadForReps(
-  oneRepMaxKg: number,
-  reps: number,
-  formula: Formula = DEFAULT_FORMULA,
-): number | null {
-  if (!Number.isFinite(oneRepMaxKg) || oneRepMaxKg <= 0) return null;
-  if (!Number.isFinite(reps) || reps < 1 || reps > REP_CAP) return null;
-  const r = Math.round(reps);
-  if (r === 1) return Math.round(oneRepMaxKg * 10) / 10;
-  // Every formula is w × f(r), so dividing by f(r) inverts it.
-  const factor = (FORMULAS[formula] ?? FORMULAS[DEFAULT_FORMULA])(1, r);
-  if (!Number.isFinite(factor) || factor <= 0) return null;
-  return Math.round((oneRepMaxKg / factor) * 10) / 10;
-}

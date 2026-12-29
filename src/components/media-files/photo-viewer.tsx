@@ -39,7 +39,7 @@ export function PhotoViewer({ photos, at, onClose }: { photos: ViewPhoto[]; at: 
             {p.date || p.caption ? (
               <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
                 {p.caption ? <p className="text-base text-pretty break-words">{p.caption}</p> : null}
-                {p.date ? <p className="mt-1 text-sm text-white/70">{when(p.date)}{p.series ? ` · ${p.series}` : ""}</p> : null}
+                {p.date ? <p className="mt-1 text-sm text-white/70">{when(p.date)}{p.series ? `, ${p.series}` : ""}</p> : null}
               </div>
             ) : null}
           </li>

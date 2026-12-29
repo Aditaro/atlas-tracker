@@ -1,27 +1,27 @@
 "use client";
 
-import { RefreshCw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useReadyUpdate, useUpdates } from "@/components/settings/use-updates";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
 
 export function UpdatesCard() {
   const update = useUpdates();
   if (!update) return null;
-  const { auto, phase, percent, label, tap, busy, about, news, go } = update;
+  const { auto, found, phase, percent, label, tap, busy, about, news, go } = update;
   return (
-    <Card className="mt-4 space-y-4">
-      <CardHeader title="Updates" icon={RefreshCw} />
+    <section aria-label="Updates" className="space-y-3">
+      <CardHeader title="Updates" />
       <div className="space-y-3">
-        <p className="text-sm text-text-secondary">{about}</p>
-        <Button type="button" variant="primary" size="lg" className="w-full" disabled={busy} onClick={() => go(tap)}><span data-numeric>{label}</span></Button>
+        <p className="text-[0.9375rem] text-text-secondary">{about}</p>
+        <Button type="button" variant={found ? "primary" : "surface"} size="lg" className="w-full" disabled={busy} onClick={() => go(tap)}><span data-numeric>{label}</span></Button>
         {phase === "downloading" ? <Progress percent={percent} /> : null}
         <p role="status" className="text-sm text-text-secondary empty:hidden">{news}</p>
       </div>
-      <div className="space-y-3 border-t border-border pt-4">
+      <div className="space-y-2 border-t border-border pt-3">
         <label className="flex items-center gap-3">
-          <input type="checkbox" role="switch" checked={auto !== "off"} className="shrink-0" onChange={() => go(auto === "off" ? "on" : "off")} />
-          <span className="flex-1 text-sm font-medium">Update by itself</span>
+          <span className="flex-1 text-[0.9375rem] font-medium">Update by itself</span>
+          <input type="checkbox" role="switch" checked={auto !== "off"} onChange={() => go(auto === "off" ? "on" : "off")} />
         </label>
         <p className="text-sm text-text-secondary">
           {auto === "on"
@@ -36,7 +36,7 @@ export function UpdatesCard() {
           </>
         ) : null}
       </div>
-    </Card>
+    </section>
   );
 }
 

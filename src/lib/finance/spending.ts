@@ -25,7 +25,7 @@ export function spendKeys(s: Spend, by: SpendBy): string[] {
   return s.tags.length ? s.tags : [""];
 }
 
-export type SpendGroup = { key: string; name: string; amountMinor: Minor; count: number; /** Of all the groups together, 0 to 1: the same as its slice of the pie. */ share: number };
+export type SpendGroup = { key: string; name: string; amountMinor: Minor; count: number; /** Of all the groups together, 0 to 1. */ share: number };
 
 const NONE: Record<SpendBy, string> = { category: "No category", tag: "No tag", shop: "No name" };
 
@@ -65,13 +65,26 @@ export function monthlySpending(rows: readonly Spend[], last: DateString): { mon
   });
 }
 
-/** Slices as [start, length] out of 100, with a small gap between them that never swallows a thin slice. */
-export function pieSlices(amounts: readonly number[], gap = 0.6): { start: number; length: number }[] {
-  const total = amounts.reduce((a, b) => a + b, 0);
-  let at = 0;
-  return amounts.map((amount) => {
-    const full = total ? (amount / total) * 100 : 0, start = at;
-    at += full;
-    return { start, length: amounts.length > 1 ? Math.max(full - gap, Math.min(full, 0.3)) : full };
-  });
+/** What the months before the last one usually came to, to the nearest whole amount. Null until there are two to go by. */
+export function usualMonth(months: readonly { amountMinor: Minor }[]): Minor | null {
+  const past = months.slice(0, -1).filter((m) => m.amountMinor > 0);
+  return past.length < 2 ? null : Math.round(sumMinor(past.map((m) => m.amountMinor)) / past.length / 100) * 100;
+}
+
+const PARTS: [atLeast: number, words: string][] = [[0.9, "nearly all"], [0.65, "most"], [0.53, "more than half"], [0.47, "half"], [0.4, "nearly half"], [0.3, "about a third"], [0.22, "about a quarter"]];
+const LACKS: Record<SpendBy, string> = { category: "category", tag: "tag", shop: "shop name" };
+
+/** The chart in a sentence or two: "Rent is half of it. Without rent, eating out leads." */
+export function spendFinding(groups: readonly SpendGroup[], by: SpendBy, overlaps = false): string {
+  const [top, ...others] = groups;
+  if (!top) return "";
+  // A category reads as a word inside a sentence; "EMI", a tag and a shop keep the way they are written.
+  const inside = (name: string) => (by === "category" ? name.replace(/\b[A-Z](?=[a-z])/g, (c) => c.toLowerCase()) : name);
+  const next = others.find((g) => g.key);
+  if (!others.length) return top.key ? `All of it is ${inside(top.name)}.` : `None of it has a ${LACKS[by]}.`;
+  // Tags can count the same money twice, so a part of the whole would not be true.
+  const part = overlaps ? undefined : PARTS.find(([atLeast]) => top.share >= atLeast)?.[1];
+  if (!top.key) return `${part ? `${part[0].toUpperCase()}${part.slice(1)} of it` : "The biggest part"} has no ${LACKS[by]}.${next ? ` Of the rest, ${inside(next.name)} leads.` : ""}`;
+  if (part) return `${top.name} is ${part} of it.${next ? ` Without ${inside(top.name)}, ${inside(next.name)} leads.` : ""}`;
+  return `${top.name} leads${next ? `, then ${inside(next.name)}` : ""}.`;
 }

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { WeekPlan } from "@/components/fitness/week-plan";
-import { Card, EmptyState } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import { getRoutines, getWeekPlan } from "@/lib/queries/fitness";
 import { userToday } from "@/lib/queries/today";
@@ -27,19 +28,12 @@ export default async function PlanPage() {
       />
 
       {routines.length === 0 ? (
-        <Card className="mt-4">
-          <EmptyState
-            message="A plan needs routines to point at. Build one first — then give it a day."
-            action={
-              <Link
-                href="/fitness/routines/new"
-                className={buttonVariants({ variant: "primary", size: "sm" })}
-              >
-                Build a routine
-              </Link>
-            }
-          />
-        </Card>
+        <EmptyState
+          icon={MODULES.fitness.icon}
+          family="body"
+          message="Save a routine first, then give it a day here."
+          action={<Link href="/fitness/routines/new" className={buttonVariants({ variant: "primary" })}>Add a routine</Link>}
+        />
       ) : (
         <WeekPlan initial={week} routines={routines} />
       )}

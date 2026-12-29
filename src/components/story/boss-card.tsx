@@ -17,16 +17,16 @@ export function BossCard({ initial, others, fight, name, says, moves, today, use
   const { box } = useFight({ moves, strikes });
   const state = left ? daysText(fight.daysLeft) : "One blow left", line = left ? lineOf(says, fight, left) : "Tap to finish it.";
   return (
-    <Link href="/story" aria-label={`${name}, ${state}. Open the story`} className="press flex items-center gap-4 rounded-card bg-surface p-4 hover:bg-surface-2">
-      <span ref={box} aria-hidden className="grid size-20 shrink-0 place-items-center">{children}</span>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-baseline justify-between gap-2">
-          <span className="font-display font-semibold">{name}</span>
-          <span data-numeric className="shrink-0 text-xs text-text-muted">{state}</span>
-        </p>
-        <HealthBar of={name} health={left / fight.full} />
-        <p className="mt-2 text-xs text-text-secondary">{line}</p>
-      </div>
+    <Link href="/story" aria-label={`${name}, ${state}. Open the story`} className="press block rounded-card">
+      <span className="cut-card flex items-center gap-4 bg-[light-dark(var(--surface),var(--surface-2))] p-4">
+        <span ref={box} aria-hidden className="grid size-20 shrink-0 place-items-center">{children}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-xl leading-tight font-semibold">{name}</span>
+          <HealthBar of={name} health={left / fight.full} />
+          <span data-numeric className="mt-2 block text-[0.8125rem] font-medium">{state}</span>
+          <span className="mt-0.5 block text-[0.8125rem] text-text-secondary">{line}</span>
+        </span>
+      </span>
     </Link>
   );
 }

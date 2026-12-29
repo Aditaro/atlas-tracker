@@ -5,14 +5,15 @@ import { useState } from "react";
 import { useEventPhotos } from "@/components/calendar/use-event-photos";
 import { PhotoPicker } from "@/components/media-files/photo-picker";
 import { PhotoViewer } from "@/components/media-files/photo-viewer";
+import { CardHeader } from "@/components/ui/card";
 import { confirmFirst } from "@/components/ui/confirm";
 
 export function EventPhotos({ eventId, photos }: { eventId: string; photos: { id: string; fileId: string }[] }) {
   const { list, msg, sending, onPhoto, remove } = useEventPhotos(eventId, photos);
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <section className="mt-6 space-y-2" aria-label="Photos">
-      <h2 className="text-sm font-semibold text-text-secondary">Photos</h2>
+    <div className="panels mt-4"><section className="space-y-2" aria-label="Photos">
+      <CardHeader title="Photos" />
       {list.length || sending ? (
         <div className="grid grid-cols-3 gap-2">
           {list.map((p, i) => (
@@ -29,6 +30,6 @@ export function EventPhotos({ eventId, photos }: { eventId: string; photos: { id
       {open !== null ? <PhotoViewer photos={list} at={open} onClose={() => setOpen(null)} /> : null}
       <PhotoPicker busy={!!sending} onPhoto={onPhoto} />
       {msg ? <p role="alert" className="text-sm text-critical">{msg}</p> : null}
-    </section>
+    </section></div>
   );
 }

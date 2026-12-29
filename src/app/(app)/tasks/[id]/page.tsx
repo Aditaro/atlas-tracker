@@ -39,7 +39,7 @@ export default async function TaskPage({
         module="tasks"
         title={done ? "Done" : "Task"}
         back={back}
-        actions={<ActButton icon="delete" url={`/api/tasks/${task.id}`} method="DELETE" goTo={back.href} ask={`Delete “${task.title}”? Its notes and reminders go too.${task.recurrenceRule ? " Future repeats go too." : ""}`} preview={task.notes} aria-label={`Delete ${task.title}`}>Delete</ActButton>}
+        actions={<ActButton icon="delete" url={`/api/tasks/${task.id}`} method="DELETE" goTo={back.href} ask={`Delete “${task.title}”? Its notes and reminders go too.${task.recurrenceRule ? (done ? " The other repeats stay." : " It stops repeating. Ones you finished stay.") : ""}`} preview={task.notes} aria-label={`Delete ${task.title}`}>Delete</ActButton>}
       />
 
       {done ? (

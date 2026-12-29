@@ -1,26 +1,39 @@
 import Link from "next/link";
+import { CardHeader } from "@/components/ui/card";
+import { DayMark, Row, Rows } from "@/components/ui/rows";
+import { SectionBoundary, SectionUnavailable } from "@/components/ui/section-boundary";
+import { shortDate, weekdayTitle, type DateString } from "@/lib/dates";
+import type { getSpecialDays, ScheduleEvent } from "@/lib/queries/calendar";
 
-import { Card, CardHeader } from "@/components/ui/card";
-import { shortDate } from "@/lib/dates";
-import type { ScheduleEvent } from "@/lib/queries/calendar";
+/** The day a thing falls on, as its marker: the number, and the month under it. */
+export const MonthMark = ({ date }: { date: DateString }) => <DayMark day={Number(date.slice(8))} weekday={shortDate(date).split(" ")[1]} />;
 
-/** A short planning strip; the month grid remains the primary calendar tool. */
-export function UpcomingEvents({ events, today }: { events: ScheduleEvent[]; today: string }) {
-  if (events.length === 0) return null;
-
+function UpcomingEvents({ events, today }: { events: ScheduleEvent[]; today: string }) {
   return (
-    <Card className="mt-3">
-      <CardHeader title="Coming up" action={<Link href="/calendar" className="tap text-xs text-accent hover:underline">Calendar</Link>} />
-      <ul className="divide-y divide-border">
-        {events.map((event) => (
-          <li key={event.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-            <span className="min-w-0 flex-1 truncate text-sm">{event.title}</span>
-            <span className="shrink-0 text-xs text-text-muted">
-              {shortDate(event.date, { relativeTo: today })}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <Rows>
+      {events.map((event) => {
+        const day = event.date === today ? "Today" : weekdayTitle(event.date);
+        return <Row key={event.id} href={`/calendar/${event.id}`} lead={<MonthMark date={event.date} />} title={event.title} detail={event.allDay ? day : `${day}, ${event.startTime}`} />;
+      })}
+    </Rows>
+  );
+}
+
+/** The next few events, then birthdays and anniversaries. Null is a list that failed to load. */
+export function ComingUp({ events, days, today }: { events: ScheduleEvent[] | null; days: Awaited<ReturnType<typeof getSpecialDays>> | null; today: string }) {
+  return (
+    <section aria-label="Coming up">
+      <CardHeader title="Coming up" />
+      {days === null ? <SectionUnavailable name="Birthdays and anniversaries" /> : null}
+      {events === null ? <SectionUnavailable name="Coming up" /> : null}
+      {events?.length ? <SectionBoundary name="Coming up"><UpcomingEvents events={events} today={today} /></SectionBoundary> : null}
+      {days?.length ? (
+        <Rows className={events?.length ? "border-t border-border" : undefined}>
+          {days.map((r) => <Row key={r.id} lead={<MonthMark date={r.date} />} title={r.name} detail={`${r.kind === "birthday" ? "Birthday" : "Anniversary"}${r.turns ? `, ${r.turns}` : ""}`} end={<span className="text-[0.8125rem] font-normal text-text-muted">{r.inDays === 0 ? "Today" : r.inDays === 1 ? "Tomorrow" : `In ${r.inDays} days`}</span>} />)}
+        </Rows>
+      ) : null}
+      {events?.length || days?.length || !events || !days ? null : <p className="py-2 text-[0.9375rem] text-text-muted">Nothing in the next few days.</p>}
+      <Link href="/calendar/special" className="mt-1 -mb-2 inline-flex min-h-11 items-center text-[0.9375rem] text-accent hover:underline">Birthdays &amp; anniversaries</Link>
+    </section>
   );
 }

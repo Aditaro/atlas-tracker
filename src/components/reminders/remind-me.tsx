@@ -24,8 +24,8 @@ export function AllowNotifications() {
   if (allowed === "granted" || allowed === "unsupported") return null;
   const blocked = allowed === "denied";
   return (
-    <div role="status" className="space-y-3 rounded-card border border-border bg-surface p-4">
-      <p className="flex items-center gap-2 text-sm font-medium"><BellRing className="size-4 text-spark" aria-hidden />{blocked ? "Notifications are blocked" : "Notifications are off"}</p>
+    <div role="status" className="space-y-3 rounded-card bg-surface-2 p-4">
+      <p className="flex items-center gap-2 text-sm font-medium"><BellRing className="size-4 text-accent" aria-hidden />{blocked ? "Notifications are blocked" : "Notifications are off"}</p>
       <p className="text-sm text-text-secondary">
         {onPhone
           ? blocked ? "Android isn't letting Atlas remind you. Switch notifications on in Android's settings." : "Reminders can only reach you with Atlas closed if notifications are allowed."
@@ -41,7 +41,7 @@ function DayPicker({ value, onChange }: { value: number[]; onChange: (days: numb
     <div role="group" aria-label="On which days" className="grid grid-cols-7 gap-1">
       {DAYS.map(([day, label]) => {
         const on = value.includes(day), last = on && value.length === 1; // no days at all would mean never
-        return <button key={day} type="button" aria-pressed={on} onClick={() => { if (!last) onChange(on ? value.filter((d) => d !== day) : [...value, day]); }} className={`press h-11 rounded-lg border text-xs ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-muted"}`}>{label}</button>;
+        return <button key={day} type="button" aria-pressed={on} onClick={() => { if (!last) onChange(on ? value.filter((d) => d !== day) : [...value, day]); }} className={`press h-11 rounded-card border text-xs ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-muted"}`}>{label}</button>;
       })}
     </div>
   );
@@ -53,7 +53,7 @@ export function EditReminder({ row }: { row: ReminderRow }) {
     <div className="space-y-2">
       {days ? <DayPicker value={days} onChange={pickDays} /> : null}
       <div className="flex items-center gap-3">
-        <input type="time" aria-label={`Time for ${row.label}`} {...field} className="h-11 rounded-lg border border-border bg-surface-2 px-2 text-sm text-text" />
+        <input type="time" aria-label={`Time for ${row.label}`} {...field} className="h-11 rounded-card border border-border bg-surface-2 px-3 text-[0.9375rem] text-text" />
         {saving ? <span className="text-xs text-text-muted">Saving…</span> : null}
       </div>
       <FormError error={error} />
@@ -67,12 +67,12 @@ export function OwnReminder({ row, named, next }: { row: ReminderRow; named?: bo
   const [editing, setEditing] = useState(false);
   const note = [named && row.enabled ? next : null, QUIET[row.kind]].filter(Boolean).join(". ");
   return (
-    <li className="space-y-2 px-4 py-3">
+    <li className="space-y-2 py-3">
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
-          {named ? <p className="text-sm font-medium break-words">{row.label}</p> : null}
+          {named ? <p className="text-[0.9375rem] font-medium break-words">{row.label}</p> : null}
           <p className={`text-sm ${named ? "text-text-secondary" : "font-medium"} ${row.enabled ? "" : "text-text-muted line-through"}`}>{whenText(row)}</p>
-          <p className="text-xs text-text-muted">{row.enabled ? note : "Off"}</p>
+          <p className="text-[0.8125rem] text-text-muted">{row.enabled ? note : "Off"}</p>
         </div>
         <label className="flex size-11 shrink-0 items-center justify-center">
           <input type="checkbox" role="switch" aria-label={`Reminder for ${row.label}`} checked={row.enabled} disabled={pending} onChange={() => void act(`/api/reminders/${row.id}`, "PATCH", { enabled: !row.enabled }, undefined, undefined, row.enabled ? "Off" : "Back on")} />
@@ -92,7 +92,7 @@ export function NewReminder({ about, pickDays, reminders, onStart, onDone }: { a
   return (
     <div className="space-y-3">
       {days ? <DayPicker value={days} onChange={setDays} /> : null}
-      <label className="block text-xs text-text-secondary">
+      <label className="block text-sm text-text-secondary">
         {saving ? "Saving…" : "Pick a time and it's set"}
         <input type="time" disabled={!about} {...field} onFocus={() => { onStart?.(); field.onFocus(); }} className={`${INPUT_CLASS} disabled:opacity-50`} />
       </label>
@@ -118,7 +118,7 @@ export function RemindMe({ kind, targetId, name, reminders }: { kind: TargetKind
       </summary>
       <div className="space-y-3 pt-1 pb-2">
         <AllowNotifications />
-        {mine.length ? <ul className="-mx-4 divide-y divide-border">{mine.map((r) => <OwnReminder key={r.id} row={r} />)}</ul> : null}
+        {mine.length ? <ul className="divide-y divide-border">{mine.map((r) => <OwnReminder key={r.id} row={r} />)}</ul> : null}
         {adding || !mine.length
           ? <NewReminder key={round} about={{ kind, [REMINDER_TARGETS[kind]]: targetId }} pickDays={hasDays(kind)} reminders={mine} onStart={() => setAdding(true)} onDone={done} />
           : <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add another time</Button>}

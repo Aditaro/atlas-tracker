@@ -206,33 +206,6 @@ export async function getFrequentFoods(
   }));
 }
 
-/** Daily calorie totals over a window, for the trend on /food. */
-export async function getDailyKcal(
-  userId: string,
-  today: DateString,
-  days = 14,
-): Promise<{ date: DateString; kcal: number }[]> {
-  const rows = await db
-    .select({
-      date: foodEntries.date,
-      kcal: sql<number>`coalesce(sum(
-        ${foods.kcal} * ${foodEntries.amount} / nullif(${foods.servingSize}, 0)
-      ), 0)::float`,
-    })
-    .from(foodEntries)
-    .innerJoin(foods, eq(foods.id, foodEntries.foodId))
-    .where(
-      and(
-        eq(foodEntries.userId, userId),
-        gte(foodEntries.date, addDays(today, -(days - 1))),
-      ),
-    )
-    .groupBy(foodEntries.date)
-    .orderBy(asc(foodEntries.date));
-
-  return rows.map((row) => ({ date: row.date, kcal: Math.round(row.kcal) }));
-}
-
 /**
  * What you have actually been eating, per nutrient.
  *

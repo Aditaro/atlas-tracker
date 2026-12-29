@@ -124,6 +124,7 @@ class MainActivity : Activity() {
                 if (url.toString() == "atlas://reset") { reset(); return true }
                 if (url.toString() == "atlas://notifications") { askNotifications(); return true }
                 if (url.toString().startsWith("atlas://reminders/")) { reminders(url.lastPathSegment); return true }
+                if (url.toString().startsWith("atlas://copies/")) { copies(url.lastPathSegment); return true }
                 if (url.toString() == "atlas://feedback") { feedback(); return true }
                 if (url.toString().startsWith("atlas://updates/")) { updates(url.lastPathSegment); return true }
                 if (url.toString().startsWith("${Server.ORIGIN}/")) return false
@@ -133,7 +134,7 @@ class MainActivity : Activity() {
                 return true
             }
 
-            override fun onPageCommitVisible(v: WebView, url: String) { opening?.leave(); opening = null; tellNotifications(); tellUpdates(); syncReminders() }
+            override fun onPageCommitVisible(v: WebView, url: String) { opening?.leave(); opening = null; tellNotifications(); tellUpdates(); tellCopies(); syncReminders() }
 
             override fun onPageFinished(v: WebView, url: String) = matchTheme(v)
             override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
@@ -315,6 +316,17 @@ class MainActivity : Activity() {
         tellUpdates()
     }
 
+    /** Let the page show how the daily copy stands. */
+    fun tellCopies() { web?.evaluateJavascript("window.__atlasCopies=${Copies.describe(this)};dispatchEvent(new Event('atlas-copies'))", null) }
+
+    private fun copies(what: String?) {
+        when (what) {
+            "choose" -> startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "Atlas backup.atlas"), COPY)
+            "now" -> thread { Copies.copy(applicationContext) }
+            "stop" -> { Copies.stop(this); tellCopies() }
+        }
+    }
+
     private fun allowInstalls() = startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
 
     /** A restored database is swapped in when Atlas starts, so start it again. */
@@ -326,6 +338,7 @@ class MainActivity : Activity() {
     /** After "Reset Atlas": forget what the window itself kept (drafts, choices) and the old reminders too. */
     private fun reset() {
         Reminders.clear(this)
+        Copies.stop(this) // or tomorrow's empty backup would write over the copy you kept
         File(cacheDir, "camera").deleteRecursively()
         val storage = WebStorage.getInstance()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) WebStorageCompat.deleteBrowsingData(storage, ::restart)
@@ -358,6 +371,10 @@ class MainActivity : Activity() {
             if (result == RESULT_OK && to != null) save(from, to)
             return
         }
+        if (request == COPY) {
+            if (result == RESULT_OK) intent?.data?.let { if (!Copies.choose(applicationContext, it)) Toast.makeText(this, "That place can't keep a daily copy. Pick another.", Toast.LENGTH_LONG).show() }
+            return tellCopies()
+        }
         if (request != PICK) return
         val taken = shot
         shot = null
@@ -386,6 +403,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Allowed. Atlas goes on with the update.", Toast.LENGTH_LONG).show()
         }
         thread { Reminders.look(applicationContext) } // some phones drop an app's alarms when they stop it
+        Copies.opened(this)
         tellUpdates()
     }
 
@@ -408,6 +426,7 @@ class MainActivity : Activity() {
         const val PICK = 1
         const val MIC = 2
         const val SAVE = 3
+        const val COPY = 5
         const val NOTIFY = 4
 
         /** The theme chosen, whether it is dark now, the story worn, and its ground, ink and accent. */

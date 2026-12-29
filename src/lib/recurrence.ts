@@ -13,7 +13,7 @@
  */
 import { RRule, RRuleSet, rrulestr } from "rrule";
 
-import { type DateString, parseDateString, toUTCDateString } from "./dates";
+import { addDays, addMonths, type DateString, endOfMonth, minDate, parseDateString, startOfMonth, toUTCDateString } from "./dates";
 
 export type RecurrenceOptions = {
   /**
@@ -136,8 +136,14 @@ export function expandBetweenDates(
 export function nextInstanceAfterCompletion(
   rruleString: string,
   completedOn: Date | DateString,
-  options: RecurrenceOptions = {},
+  options: RecurrenceOptions & { /** The day of the month it is really for, when a short month moved it: 31 for one now on 28 February. */ monthDay?: number } = {},
 ): DateString | null {
+  // The standard skips months without the day; a person paying on the 31st means the last day.
+  if (rruleString.trim() === "FREQ=MONTHLY" && !options.dtstart) {
+    const on = typeof completedOn === "string" ? completedOn : toUTCDateString(completedOn);
+    const last = endOfMonth(addMonths(startOfMonth(on), 1)), day = Math.max(options.monthDay ?? 0, parseDateString(on).day);
+    return minDate(last, addDays(startOfMonth(last), (on === endOfMonth(on) ? day : parseDateString(on).day) - 1));
+  }
   return nextOccurrenceDate(rruleString, completedOn, options);
 }
 

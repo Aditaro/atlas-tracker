@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 28 December 2026. This covers the Atlas app and code published at
+Last updated 29 December 2026. This covers the Atlas app and code published at
 [github.com/Aditaro/atlas-tracker](https://github.com/Aditaro/atlas-tracker) by Aditaro, one person in India.
 
 **In short:** what you write in Atlas stays on your own phone or computer. It is never sent to us. We have no
@@ -31,6 +31,11 @@ Nothing, unless you choose one of these:
   you open; the picture may come from another site the page names. Nothing else you wrote is sent, there are no cookies,
   and Atlas doesn't go back later. To avoid it, type a name in place of the link.
 - **You save a backup or an export.** The file goes where you put it.
+- **You switch on a daily copy** (Settings, Backups; off to begin with). You pick one file, such as one in Google Drive, and
+  once a day on Wi-Fi Atlas writes its newest backup over it. Android gives Atlas that one file only: it never sees your
+  Google account or anything else in Drive. The copy holds everything and is not locked with a password, so whoever can open
+  that account can read it. [Google's privacy policy](https://policies.google.com/privacy) applies to what you keep in
+  Drive. "Stop" ends it and leaves the file for you to delete.
 - **You send feedback.** Your phone's share screen opens with the Atlas version, Android version and phone model
   filled in. You see it before you send it, and none of your entries are in it.
 - **You open a link,** such as one you saved. It opens in your browser.
@@ -70,7 +75,7 @@ Taking a photo opens your phone's own camera app. Atlas doesn't read your contac
 - **There is no lock inside Atlas.** Anyone holding your unlocked phone can open it. Use a screen lock. The app
   switcher hides Atlas, but screenshots are allowed.
 - **Reminders can show names** of habits, tasks and birthdays. Your lock screen settings decide who sees them.
-- **If you lose the phone, or uninstall Atlas, the data is gone** unless you saved a backup. We can't bring it back.
+- **If you lose the phone, or uninstall Atlas, the data is gone** unless you saved a backup somewhere else. We can't bring it back.
 - **It is an early version,** made by one person. Security problems are possible. Please report them (see below).
 
 ## Seeing, moving and deleting your data
@@ -79,7 +84,7 @@ Taking a photo opens your phone's own camera app. Atlas doesn't read your contac
 - **Delete one thing:** open it and tap Delete. It is removed from the database. Backups made earlier still have it:
   Atlas keeps its own daily backups for a week, inside the app.
 - **Delete everything on a phone:** Settings, then Reset Atlas and choose to delete the backups too, or uninstall the
-  app. Files you saved elsewhere are yours to delete.
+  app. Files you saved elsewhere, a daily copy in Drive among them, are yours to delete.
 
 You don't need to ask us for any of this, because we hold nothing about you.
 

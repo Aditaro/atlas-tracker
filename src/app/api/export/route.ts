@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { csvCell } from "@/lib/csv";
-import { toDecimalString } from "@/lib/money";
+import { decimalsForCurrency, toDecimalString } from "@/lib/money";
 
 const EXPORT_SCHEMA_VERSION = 1;
 type ExportRow = Record<string, unknown>;
@@ -66,9 +66,9 @@ async function coreCsvExport(user: CurrentUser) {
     ? await db.select().from(workoutSets).where(inArray(workoutSets.workoutExerciseId, exerciseIds))
     : [];
   const sections: [string, ExportRow[]][] = [
-    ["accounts", accountRows.map((row) => ({ ...row, opening_balance: toDecimalString(row.openingBalanceMinor) }))],
+    ["accounts", accountRows.map((row) => ({ ...row, opening_balance: toDecimalString(row.openingBalanceMinor, decimalsForCurrency(row.currency)) }))],
     ["categories", categoryRows],
-    ["transactions", txRows.map((row) => ({ ...row, amount: toDecimalString(row.amountMinor) }))],
+    ["transactions", txRows.map((row) => ({ ...row, amount: toDecimalString(row.amountMinor, decimalsForCurrency(accountRows.find((a) => a.id === row.accountId)?.currency)) }))],
     ["habits", habitRows], ["habit_logs", logRows], ["tasks", taskRows], ["notes", noteRows],
     ["events", eventRows], ["metric_series", seriesRows], ["metric_points", pointRows],
     ["workouts", workoutRows], ["workout_exercises", exerciseRows], ["workout_sets", setRows],

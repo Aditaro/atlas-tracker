@@ -14,6 +14,8 @@ export type NoteListItem = {
   linkCount: number;
   tags: string[];
   mood: number | null;
+  /** The start of what's written, still in markdown. */
+  start: string;
 };
 
 /** How many there are, the newest title, and the days with a journal entry: all without loading the notes. */
@@ -52,6 +54,7 @@ export async function getNotes(userId: string, query = "", tag = "", limit = 60)
       updatedAt: notes.updatedAt,
       tags: notes.tags,
       mood: notes.mood,
+      start: sql<string>`left(${notes.bodyMd}, 600)`,
     })
     .from(notes)
     .where(where)

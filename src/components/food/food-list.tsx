@@ -4,9 +4,14 @@ import Link from "next/link";
 import { Pencil, Plus, Search } from "lucide-react";
 import { useFoodList } from "@/components/food/use-food-list";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, EmptyState } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/card";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { cn } from "@/lib/cn";
+import { Rows } from "@/components/ui/rows";
 import { Sheet } from "@/components/ui/sheet";
-import { NUTRIENT_SHORT, scaleFood } from "@/lib/nutrition/macros";
+import { MODULES } from "@/config/modules";
+import { LOCALE } from "@/lib/dates";
+import { scaleFood } from "@/lib/nutrition/macros";
 import { describeFood, describeServing } from "@/lib/nutrition/shared";
 import type { FoodRow } from "@/lib/queries/nutrition";
 
@@ -40,86 +45,42 @@ export function FoodList({
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search your foods"
           aria-label="Search your foods"
-          className="h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-sm placeholder:text-text-muted focus:border-border-strong focus:outline-none"
+          className="h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-base"
         />
       </div>
 
       {visible.length === 0 ? (
-        <Card className="mt-4">
-          <EmptyState
-            message={
-              foods.length === 0
-                ? "No foods yet. Add the things you eat often — after a couple of weeks this list is most of your diet, and logging is two taps."
-                : "Nothing matches that."
-            }
-            action={
-              foods.length === 0 ? (
-                <Link href="/food/new" className={buttonVariants({ variant: "primary", size: "sm" })}>
-                  <Plus className="size-4" />
-                  Add a food
-                </Link>
-              ) : undefined
-            }
-          />
-        </Card>
+        <EmptyState
+          icon={MODULES.food.icon}
+          family="body"
+          message={foods.length === 0 ? "No foods yet. Add the things you eat often, and logging one is two taps." : "Nothing matches that."}
+          action={foods.length === 0 ? <Link href="/food/new" className={buttonVariants()}><Plus className="size-4" aria-hidden />Add a food</Link> : undefined}
+        />
       ) : (
-        <ul className="mt-4 space-y-2">
+        <Rows className="mt-3">
           {visible.map((food) => (
-            <li key={food.id}>
-              {/*
-                Two targets per row, because there are two things you do with
-                a food: log it, and correct it. Logging is the big one and
-                takes the whole row; editing is a small deliberate act and
-                takes the pencil. Before this, the edit page had no way in at
-                all — and an archived food could never be restored.
-              */}
-              <div className="flex items-stretch gap-2">
-                <button
-                  type="button"
-                  onClick={() => choose(food)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-card border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {describeFood(food)}
-                      {food.archived ? (
-                        <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-muted">
-                          Archived
-                        </span>
-                      ) : null}
-                    </span>
-                    <span data-numeric className="block truncate text-xs text-text-muted">
-                      {Math.round(food.kcal)} kcal {describeServing(food)}
-                      {food.proteinG != null
-                        ? ` · ${Math.round(food.proteinG)}${NUTRIENT_SHORT.proteinG}`
-                        : ""}
-                    </span>
-                  </span>
-                </button>
-
-                <Link
-                  href={`/food/foods/${food.id}`}
-                  aria-label={`Edit ${food.name}`}
-                  className="flex w-11 shrink-0 items-center justify-center rounded-card border border-border bg-surface text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                >
-                  <Pencil className="size-4" />
-                </Link>
-              </div>
+            // Two things you do with a food: log it, which takes the whole row, and correct it, which is the pencil.
+            <li key={food.id} className="flex items-center gap-1">
+              <button type="button" onClick={() => choose(food)} className="press min-h-14 min-w-0 flex-1 py-2 text-left">
+                <span className="block truncate text-[0.9375rem] font-medium">{describeFood(food)}</span>
+                <span data-numeric className="block truncate text-[0.8125rem] text-text-muted">{food.archived ? "Archived, " : ""}{Math.round(food.kcal)} kcal {describeServing(food)}</span>
+              </button>
+              <Link href={`/food/foods/${food.id}`} aria-label={`Edit ${food.name}`} className={buttonVariants({ variant: "ghost", size: "icon", className: "shrink-0" })}><Pencil className="size-[1.125rem]" aria-hidden /></Link>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
 
       {open ? (
         <Sheet label={`Log ${open.name}`} onClose={close} className="mb-4">
           <div className="p-4">
-            <p className="text-sm font-medium">{describeFood(open)}</p>
-            <p data-numeric className="mt-0.5 text-xs text-text-muted">
+            <h2 className="font-display text-xl font-bold">{describeFood(open)}</h2>
+            <p data-numeric className="text-sm text-text-muted">
               {Math.round(open.kcal)} kcal {describeServing(open)}
             </p>
 
             <label className="mt-4 block">
-              <span className="mb-1 block text-sm font-medium">
+              <span className="block text-sm font-medium">
                 How much? ({open.servingUnit})
               </span>
               <input
@@ -128,21 +89,13 @@ export function FoodList({
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 data-numeric
-                className="h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm focus:border-border-strong focus:outline-none"
+                onFocus={(event) => event.target.select()}
+                className={cn(INPUT_CLASS, "h-12 text-lg font-medium")}
               />
             </label>
 
-            {Number(amount) > 0 ? (
-              <p data-numeric className="mt-2 text-xs text-text-muted">
-                {Math.round(scaleFood(open, Number(amount)).kcal)} kcal
-              </p>
-            ) : null}
-
-            {error ? (
-              <p role="alert" className="mt-2 text-xs text-critical">
-                {error}
-              </p>
-            ) : null}
+            <p data-numeric className="mt-3 h-8 font-display text-2xl font-bold">{Number(amount) > 0 ? `${Math.round(scaleFood(open, Number(amount)).kcal).toLocaleString(LOCALE)} kcal` : null}</p>
+            <FormError error={error} />
 
             <div className="mt-4 flex gap-2">
               <Button

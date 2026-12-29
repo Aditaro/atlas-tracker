@@ -6,7 +6,6 @@ import {
   estimate1RM,
   estimateSeries,
   isEstimateRecord,
-  loadForReps,
   REP_CAP,
 } from "./onerm";
 import type { LoggedEntry, LoggedSet } from "./sets";
@@ -144,21 +143,5 @@ describe("series and records", () => {
     expect(isEstimateRecord([], [set({ weightKg: 60, reps: 5 })])).toMatchObject({
       previousKg: 0,
     });
-  });
-});
-
-describe("loadForReps", () => {
-  it("inverts the estimate", () => {
-    const oneRm = estimate1RM(100, 8)!;
-    expect(loadForReps(oneRm, 8)).toBeCloseTo(100, 1);
-  });
-
-  it("returns the max itself for a single rep", () => {
-    expect(loadForReps(140, 1)).toBe(140);
-  });
-
-  it("refuses beyond the rep cap, matching estimate1RM", () => {
-    expect(loadForReps(140, REP_CAP + 1)).toBeNull();
-    expect(loadForReps(0, 5)).toBeNull();
   });
 });

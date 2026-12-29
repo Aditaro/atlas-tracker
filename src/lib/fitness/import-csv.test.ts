@@ -318,7 +318,7 @@ describe("range checking", () => {
     expect(result.sets).toHaveLength(1);
     expect(result.sets[0].weightKg).toBe(100);
     expect(result.skipped).toEqual([
-      { line: 2, reason: "Numbers out of range — check the units on this row" },
+      { line: 2, reason: "These numbers can't be right. Check the units on this row" },
     ]);
   });
 

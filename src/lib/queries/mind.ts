@@ -17,11 +17,14 @@ export async function getPracticeProblems(userId: string) {
   return db.select().from(practiceProblems).where(eq(practiceProblems.userId, userId)).orderBy(desc(practiceProblems.date), desc(practiceProblems.createdAt));
 }
 
-/** Every hobby, newest first, with the days it was done since `from`. */
+/** Every hobby, newest first, with each time it was done since `from`, the latest first. */
 export async function getHobbies(userId: string, from: DateString) {
   const list = await db.select().from(hobbies).where(eq(hobbies.userId, userId)).orderBy(desc(hobbies.createdAt));
   const sessions = list.length
-    ? await db.select({ hobbyId: hobbySessions.hobbyId, date: hobbySessions.date }).from(hobbySessions).where(and(inArray(hobbySessions.hobbyId, list.map((h) => h.id)), gte(hobbySessions.date, from)))
+    ? await db.select({ id: hobbySessions.id, hobbyId: hobbySessions.hobbyId, date: hobbySessions.date, minutes: hobbySessions.minutes, note: hobbySessions.note }).from(hobbySessions).where(and(inArray(hobbySessions.hobbyId, list.map((h) => h.id)), gte(hobbySessions.date, from))).orderBy(desc(hobbySessions.date), desc(hobbySessions.id))
     : [];
-  return list.map((h) => ({ ...h, dates: sessions.filter((s) => s.hobbyId === h.id).map((s) => s.date) }));
+  return list.map((h) => {
+    const own = sessions.filter((s) => s.hobbyId === h.id);
+    return { ...h, sessions: own, dates: own.map((s) => s.date) };
+  });
 }

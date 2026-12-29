@@ -77,6 +77,8 @@ export function nextDay(item: PlanItem, today: DateString, nowHHMM: string): Dat
   return null;
 }
 
+const dayText = (date: DateString, today: DateString) => (date === today ? "today" : date === addDays(today, 1) ? "tomorrow" : shortDate(date, { relativeTo: today }));
+
 /** For each reminder in the plan, when it next comes: "today", "tomorrow", "4 Jan". */
 export function nextTexts(items: PlanItem[], today: DateString, nowHHMM: string): Record<string, string> {
   const next: Record<string, DateString> = {};
@@ -84,5 +86,14 @@ export function nextTexts(items: PlanItem[], today: DateString, nowHHMM: string)
     const id = item.id.split(":")[0], date = nextDay(item, today, nowHHMM);
     if (date && (!next[id] || date < next[id])) next[id] = date;
   }
-  return Object.fromEntries(Object.entries(next).map(([id, d]) => [id, d === today ? "today" : d === addDays(today, 1) ? "tomorrow" : shortDate(d, { relativeTo: today })]));
+  return Object.fromEntries(Object.entries(next).map(([id, d]) => [id, dayText(d, today)]));
+}
+
+/** The very next one to come, and when: "Tomorrow, 9:00 AM". */
+export function nextUp(items: PlanItem[], today: DateString, nowHHMM: string): { text: string; when: string } | null {
+  const [first] = items.flatMap((item) => { const date = nextDay(item, today, nowHHMM); return date ? [{ item, date }] : []; })
+    .sort((a, b) => `${a.date} ${a.item.time}`.localeCompare(`${b.date} ${b.item.time}`));
+  if (!first) return null;
+  const day = dayText(first.date, today);
+  return { text: first.item.text, when: `${day[0].toUpperCase()}${day.slice(1)}, ${clock(first.item.time)}` };
 }

@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Archive, Search } from "lucide-react";
 
 import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { CardHeader, EmptyState } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
+import { Row, Rows } from "@/components/ui/rows";
 import { lens } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import { shortDate } from "@/lib/dates";
@@ -52,14 +54,14 @@ export default async function StoragePage({
   return (
     <div>
       <ModuleHeader module={storageModule} back={{ href: "/more", label: "Review" }} />
-      <p className="mt-1 text-sm text-text-secondary">
+      <p className="text-[0.9375rem] text-text-secondary">
         Nothing is deleted, and it all still counts. <Link href="/settings" className="inline-flex min-h-11 items-center text-accent hover:underline">Change the number of days.</Link>
       </p>
 
       <nav aria-label="Storage kinds" className="mt-3 flex flex-wrap gap-2">
         {(Object.keys(STORAGE_KINDS) as StorageKind[]).map((key) => (
-          <Link key={key} href={href(key)} aria-current={kind === key ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${kind === key ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-secondary"}`}>
-            {STORAGE_KINDS[key]} <span data-numeric className="ml-1.5 text-xs text-text-muted">{counts[key]}</span>
+          <Link key={key} href={href(key)} aria-current={kind === key ? "page" : undefined} className={chip(kind === key)}>
+            {STORAGE_KINDS[key]} <span data-numeric className="text-xs text-text-muted">{counts[key]}</span>
           </Link>
         ))}
       </nav>
@@ -68,32 +70,24 @@ export default async function StoragePage({
         <input type="hidden" name="kind" value={kind} />
         <label className="sr-only" htmlFor="storage-search">Search storage</label>
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-3 left-3 size-4 text-text-muted" />
-          <input id="storage-search" name="q" defaultValue={query} placeholder="Search storage" className="h-11 w-full rounded-lg border border-border bg-surface-2 pr-3 pl-9 text-sm outline-none focus:border-accent" />
+          <Search aria-hidden className="pointer-events-none absolute top-3 left-3 size-4 text-text-muted" />
+          <input id="storage-search" name="q" defaultValue={query} placeholder="Search storage" className="h-11 w-full rounded-card border border-border bg-surface-2 pr-3 pl-9 text-sm outline-none focus:border-accent" />
         </div>
         <button className={buttonVariants({ size: "md" })}>Search</button>
       </form>
 
-      <Card className="mt-4">
-        <CardHeader title={STORAGE_KINDS[kind]} action={<span data-numeric className="text-xs text-text-muted">{counts[kind]}</span>} />
-        {rows.length === 0 ? <EmptyState message={empty} /> : (
-          <ul className="divide-y divide-border">
-            {rows.map((row) => {
-              const rowHref = kind === "tasks" || kind === "habits" ? `/${kind}/${row.id}` : `/${kind}?stored=1`;
-              return (
-                <li key={row.id}>
-                  <Link href={rowHref} className="-mx-1 flex min-h-11 items-center gap-3 rounded-lg px-1 py-2 text-sm hover:bg-surface-2">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{row.title}</span>
-                      <span className="block text-xs text-text-muted">{row.detail} · <time dateTime={row.finishedOn}>{shortDate(row.finishedOn, { relativeTo: today })}</time></span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+      {rows.length === 0 ? <div className="mt-6"><EmptyState icon={Archive} message={empty} /></div> : (
+        <div className="panels mt-6">
+          <section aria-label={STORAGE_KINDS[kind]}>
+            <CardHeader title={STORAGE_KINDS[kind]} />
+            <Rows className="-my-2">
+              {rows.map((row) => (
+                <Row key={row.id} href={kind === "tasks" || kind === "habits" ? `/${kind}/${row.id}` : `/${kind}?stored=1`} title={row.title} detail={row.detail} end={<time dateTime={row.finishedOn} className="text-[0.8125rem] font-normal text-text-muted">{shortDate(row.finishedOn, { relativeTo: today })}</time>} />
+              ))}
+            </Rows>
+          </section>
+        </div>
+      )}
       {more ? <Link href={more} scroll={false} className={`${buttonVariants({ size: "lg" })} mt-4 w-full`}>Show older</Link> : null}
     </div>
   );

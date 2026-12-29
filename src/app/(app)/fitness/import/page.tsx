@@ -11,9 +11,8 @@ export default function ImportPage() {
         title="Import history"
         back={{ href: "/fitness", label: "Fitness" }}
       />
-      <p className="mt-1 text-sm text-text-muted">
-        Bring your training in from another app. Export a CSV from it, then pick
-        the file here.
+      <p className="text-sm text-text-secondary">
+        Export a CSV from your other app, then pick the file here.
       </p>
       <ImportForm />
     </div>

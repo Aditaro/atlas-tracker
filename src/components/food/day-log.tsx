@@ -5,11 +5,12 @@ import { Plus } from "lucide-react";
 import { useDayLog } from "@/components/food/use-day-log";
 import { ActButton } from "@/components/ui/act-button";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
+import { Row, Rows } from "@/components/ui/rows";
+import { LOCALE } from "@/lib/dates";
 import {
   macroSplit,
   NUTRIENT_LABEL,
-  NUTRIENT_SHORT,
   NUTRIENT_UNIT,
   progressFor,
   scaleFood,
@@ -37,194 +38,69 @@ export function DayLog({
 
   const progress = progressFor(data.totals, data.targets);
   const kcal = progress.find((p) => p.key === "kcal")!;
-  // Named once under the grid rather than repeated on every tile — four
-  // copies of the same caveat reads as noise and stops being read.
+  // Named once, under the list.
   const incompleteFields = progress
     .filter((p) => p.incomplete && data.entries.length > 0)
     .map((p) => p.key as NutrientKey);
-  const split = macroSplit(data.totals.totals);
+  const split = macroSplit(data.totals.totals), share = (n: number) => `${Math.round(n * 100)}%`;
+  // Whatever has a goal is already in Daily goals, so only the rest is counted here.
+  const rest = progress.filter((p) => p.key !== "kcal" && !(p.target != null && GOALS.has(p.key)) && !(p.incomplete && p.total === 0) && data.entries.length > 0);
 
   return (
-    <div>
-      {/* Whatever has a target is already in Daily goals above, so only the rest is counted here. */}
-      {kcal.target ? null : <div className="mt-5 flex items-baseline gap-2">
-        <p className="font-display text-4xl leading-none font-bold text-body">
-          {Math.round(kcal.total)}
-        </p>
-        <p className="text-sm text-text-muted">
-          kcal today
-        </p>
-      </div>}
-
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {progress
-          .filter((p) => p.key !== "kcal" && !(p.target != null && GOALS.has(p.key)) && !(p.incomplete && p.total === 0))
-          .map((p) => (
-            <NutrientTile key={p.key} progress={p} />
-          ))}
-      </div>
-
-      {incompleteFields.length > 0 ? (
-        <p className="mt-2 text-xs text-text-muted">
-          Some of what you logged doesn&apos;t list {incompleteFields.map((key) => NUTRIENT_LABEL[key].toLowerCase()).join(", ")}, so the real number may be higher.
-        </p>
-      ) : null}
-
-      {split ? (
-        <p className="mt-2 text-xs text-text-muted">
-          {Math.round(split.proteinG * 100)}% protein ·{" "}
-          {Math.round(split.carbsG * 100)}% carbs ·{" "}
-          {Math.round(split.fatG * 100)}% fat
-          {split.coverage != null && split.coverage < 0.9
-            ? ` — covering ${Math.round(split.coverage * 100)}% of the calories logged`
-            : ""}
-        </p>
-      ) : null}
-
+    <>
       {frequent.length > 0 ? (
-        <Card className="mt-5">
-          <CardHeader title="Log again" accent="body" />
-          <div className="-mx-1 flex flex-wrap gap-2">
+        <section aria-label="Log again">
+          <CardHeader title="Log again" />
+          <div className="flex flex-wrap gap-2">
             {frequent.map((food) => (
-              <button
-                key={food.id}
-                type="button"
-                disabled={logging}
-                onClick={() => log({ food, amount: food.lastAmount })}
-                className="rounded-full border border-border bg-surface-2 px-3 py-2 text-left text-xs hover:bg-surface-3 disabled:opacity-60"
-              >
-                <span className="block max-w-[12rem] truncate font-medium">
-                  {food.name}
-                </span>
-                <span data-numeric className="block text-text-muted">
-                  {food.lastAmount} {food.servingUnit} ·{" "}
-                  {Math.round(scaleFood(food, food.lastAmount).kcal)} kcal
-                </span>
+              <button key={food.id} type="button" disabled={logging} onClick={() => log({ food, amount: food.lastAmount })} className="press min-h-11 max-w-full rounded-card bg-surface-2 px-3 py-1.5 text-left disabled:opacity-60">
+                <span className="block truncate text-sm font-medium">{food.name}</span>
+                <span data-numeric className="block text-xs text-text-muted">{food.lastAmount} {food.servingUnit}, {Math.round(scaleFood(food, food.lastAmount).kcal)} kcal</span>
               </button>
             ))}
           </div>
-        </Card>
+        </section>
       ) : null}
 
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-text-secondary">
-          Today
-        </h2>
-        <Link
-          href="/food/foods"
-          className={buttonVariants({ variant: "surface", size: "sm" })}
-        >
-          <Plus className="size-4" />
-          Log something
-        </Link>
-      </div>
+      <section aria-labelledby="eaten">
+        <header className="flex items-center justify-between gap-3">
+          <h2 id="eaten" className="text-base font-semibold">Today{kcal.total > 0 && !kcal.target ? <span data-numeric className="ml-2 font-sans text-sm font-normal text-text-secondary">{Math.round(kcal.total).toLocaleString(LOCALE)} kcal</span> : null}</h2>
+          <Link href="/food/foods" className={buttonVariants({ variant: "ghost", size: "sm", className: "-mr-3" })}><Plus className="size-4" aria-hidden />Log something</Link>
+        </header>
+        {data.entries.length === 0 ? <p className="text-sm text-text-secondary">Nothing logged yet today.</p> : <Rows className="-my-2">{data.entries.map((entry) => <EntryItem key={entry.id} entry={entry} />)}</Rows>}
+        {error ? <p role="alert" className="mt-3 text-sm text-critical">{error}</p> : null}
+      </section>
 
-      {data.entries.length === 0 ? (
-        <Card className="mt-2">
-          <EmptyState
-            message="Nothing logged yet today."
-            action={
-              <Link
-                href="/food/foods"
-                className={buttonVariants({ variant: "primary", size: "sm" })}
-              >
-                Pick from your foods
-              </Link>
-            }
-          />
-        </Card>
-      ) : (
-        <ul className="mt-2 space-y-2">
-          {data.entries.map((entry) => (
-            <EntryItem key={entry.id} entry={entry} />
-          ))}
-        </ul>
-      )}
-
-      {error ? (
-        <p role="alert" className="mt-3 text-sm text-critical">
-          {error}
-        </p>
+      {rest.length > 0 || split ? (
+        <section aria-label="What else was in it">
+          <CardHeader title="What else was in it" />
+          <Rows className="-my-2">
+            {rest.map((p) => (
+              <li key={p.key} className="flex min-h-11 items-center justify-between gap-3 text-[0.9375rem]">
+                <span>{NUTRIENT_LABEL[p.key]}</span>
+                <span data-numeric className="font-semibold">{p.incomplete ? <span className="text-[0.8125rem] font-normal text-text-muted">at least </span> : null}{Math.round(p.total)} {NUTRIENT_UNIT[p.key]}{p.target != null ? <span className="text-[0.8125rem] font-normal text-text-muted"> of {Math.round(p.target)}</span> : null}</span>
+              </li>
+            ))}
+          </Rows>
+          {split ? (
+            <p className="mt-4 text-[0.8125rem] text-text-muted">
+              Calories came {share(split.proteinG)} from protein, {share(split.carbsG)} from carbs and {share(split.fatG)} from fat.{split.coverage != null && split.coverage < 0.9 ? ` That explains ${share(split.coverage)} of what you logged.` : ""}
+            </p>
+          ) : null}
+          {incompleteFields.length > 0 ? (
+            <p className="mt-1 text-[0.8125rem] text-text-muted">Some of what you logged doesn&apos;t list {incompleteFields.map((key) => NUTRIENT_LABEL[key].toLowerCase()).join(", ")}, so the real number may be higher.</p>
+          ) : null}
+        </section>
       ) : null}
-    </div>
-  );
-}
-
-function NutrientTile({
-  progress,
-}: {
-  progress: ReturnType<typeof progressFor>[number];
-}) {
-  const key = progress.key as NutrientKey;
-  return (
-    <div className="rounded-card border border-border bg-surface p-3">
-      <p className="text-[11px] text-text-muted">
-        {NUTRIENT_LABEL[key]}
-      </p>
-      <p data-numeric className="mt-1 text-lg leading-none font-semibold">
-        {/* A total that is missing contributions is a floor, and says so in
-            one character rather than a sentence per tile. */}
-        {progress.incomplete ? (
-          <span
-            className="mr-0.5 text-text-muted"
-            title="At least this much — some items don't list it"
-          >
-            ≥
-          </span>
-        ) : null}
-        {Math.round(progress.total)}
-        <span className="ml-0.5 text-xs font-normal text-text-muted">
-          {NUTRIENT_UNIT[key]}
-        </span>
-        {progress.target != null ? (
-          <span className="ml-1 text-xs font-normal text-text-muted">
-            / {Math.round(progress.target)}
-          </span>
-        ) : null}
-      </p>
-
-      {progress.fraction != null ? (
-        <div
-          className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3"
-          role="img"
-          aria-label={`${Math.round(progress.fraction * 100)}% of target`}
-        >
-          <div
-            className="h-full rounded-full bg-body"
-            style={{ width: `${progress.fraction * 100}%` }}
-          />
-        </div>
-      ) : null}
-
-    </div>
+    </>
   );
 }
 
 function EntryItem({ entry }: { entry: EntryRow }) {
   const scaled = scaleFood(entry.food, entry.amount);
-
   return (
-    <li className="flex items-center gap-3 rounded-card border border-border bg-surface p-3">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">
-          {describeFood(entry.food)}
-        </span>
-        <span data-numeric className="block truncate text-xs text-text-muted">
-          {entry.amount} {entry.food.servingUnit}
-          {" · "}
-          {(["proteinG", "carbsG", "fatG"] as const)
-            .filter((macro) => scaled[macro] != null)
-            .map(
-              (macro) =>
-                `${Math.round(scaled[macro]!)}${NUTRIENT_SHORT[macro]}`,
-            )
-            .join(" ")}
-        </span>
-      </span>
-      <span data-numeric className="shrink-0 text-sm text-text-secondary">
-        {Math.round(scaled.kcal)}
-      </span>
+    <Row title={describeFood(entry.food)} detail={<span data-numeric>{entry.amount} {entry.food.servingUnit}{scaled.proteinG != null ? `, ${Math.round(scaled.proteinG)} g protein` : ""}</span>} end={<>{Math.round(scaled.kcal)} <span className="text-[0.8125rem] font-normal text-text-muted">kcal</span></>}>
       <ActButton icon="delete" url={`/api/food/entries/${entry.id}`} method="DELETE" ask={`Delete “${entry.food.name}”? It comes out of this day's food and totals.`} preview={entry.food.notes} aria-label={`Delete ${entry.food.name}`}>Delete</ActButton>
-    </li>
+    </Row>
   );
 }

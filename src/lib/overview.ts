@@ -49,9 +49,26 @@ export type DoneCounts = Record<keyof typeof DONE, number>;
 /** Everything done at least once. What didn't happen isn't mentioned. Focus and meditation are minutes. */
 export const doneList = (counts: DoneCounts) =>
   (Object.keys(DONE) as (keyof DoneCounts)[]).filter((key) => counts[key] > 0).map((key) => {
-    const [label, { href, icon }] = DONE[key];
-    return { key, label, href, icon, value: key === "focus" || key === "meditation" ? inHours(counts[key]) : counts[key].toLocaleString(LOCALE) };
+    const [label, from] = DONE[key], { href, icon } = from;
+    return { key, label, href, icon, family: "family" in from ? from.family : undefined, value: key === "focus" || key === "meditation" ? inHours(counts[key]) : counts[key].toLocaleString(LOCALE) };
   });
+
+const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n.toLocaleString(LOCALE)} times`);
+const some = (one: string, more: string) => (n: number) => (n === 1 ? one : more.replace("#", n.toLocaleString(LOCALE)));
+/** The same counts as something you did. */
+const DID: Record<keyof DoneCounts, (n: number) => string> = {
+  goals: some("reached a goal", "reached # goals"), projects: some("finished a project", "finished # projects"), challenges: some("finished a challenge", "finished # challenges"),
+  habits: some("ticked off a habit", "ticked off # habits"), challengeDays: some("passed a challenge day", "passed # challenge days"), tasks: some("finished a task", "finished # tasks"),
+  workouts: (n) => `worked out ${times(n)}`, records: some("set a personal best", "set # personal bests"), focus: (n) => `focused for ${inHours(n)}`, meditation: (n) => `meditated for ${inHours(n)}`,
+  hobbies: some("had a hobby session", "had # hobby sessions"), problems: some("solved a practice problem", "solved # practice problems"), food: some("logged a day of food", "logged # days of food"),
+  notes: some("wrote a note", "wrote # notes"), media: some("finished a title", "finished # titles"), photos: some("took a photo", "took # photos"), voice: some("recorded a voice note", "recorded # voice notes"),
+  ideas: some("saved an idea", "saved # ideas"), kept: some("added one thing to your lists", "added # things to your lists"),
+};
+/** The biggest few in one sentence, or null when there was nothing. */
+export function doneSentence(counts: DoneCounts, most = 3): string | null {
+  const said = (Object.keys(DONE) as (keyof DoneCounts)[]).filter((key) => counts[key] > 0).slice(0, most).map((key) => DID[key](counts[key]));
+  return said.length ? `You ${said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0]}.` : null;
+}
 
 type MoodSplit = { withAvg: number; withoutAvg: number; withDays: number; withoutDays: number };
 

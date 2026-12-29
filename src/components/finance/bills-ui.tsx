@@ -3,13 +3,12 @@
 import { useAddBill, useAddBudget, useAddEntry, type EntryKind } from "@/components/finance/use-bills";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
+import { chip } from "@/components/ui/chip";
 import { FormError as Err, INPUT_CLASS as INPUT } from "@/components/ui/form";
 import { REGULAR, type RegularKind } from "@/lib/finance/bills";
 import { LOCALE } from "@/lib/dates";
 
 type Opt = { id: string; name: string };
-
-const chip = (on: boolean) => `press min-h-11 rounded-full border px-4 text-sm ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-secondary"}`;
 
 export function AddBill({ accounts, categories, investments, currency }: { currency: string; accounts: Opt[]; categories: (Opt & { kind: string })[]; investments: Opt[] }) {
   const f = useAddBill(accounts[0]?.id ?? "", currency), { kind } = f;

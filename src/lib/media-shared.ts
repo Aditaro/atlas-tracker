@@ -5,10 +5,24 @@ export const MEDIA_KINDS = ["anime", "movie", "show", "manga", "book", "game", "
 export const KIND_LABEL: Record<(typeof MEDIA_KINDS)[number], string> = {
   anime: "Anime", movie: "Films", show: "Shows", manga: "Manga", book: "Books", game: "Games", other: "Other",
 };
+/** One of them. */
+export const KIND_ONE: typeof KIND_LABEL = { anime: "Anime", movie: "Film", show: "Show", manga: "Manga", book: "Book", game: "Game", other: "Other" };
 export const MEDIA_STATUSES = ["in_progress", "planned", "completed", "paused", "dropped"] as const;
 export const STATUS_LABEL: Record<(typeof MEDIA_STATUSES)[number], string> = {
   planned: "Planned", in_progress: "In progress", completed: "Completed", paused: "Paused", dropped: "Dropped",
 };
+
+/** What one step of it is called. Only things with steps have a "one more". */
+const STEP: Partial<Record<(typeof MEDIA_KINDS)[number], [short: string, one: string]>> = { anime: ["Ep ", "episode"], show: ["Ep ", "episode"], manga: ["Ch ", "chapter"], book: ["", ""] };
+export const hasSteps = (kind: (typeof MEDIA_KINDS)[number]) => kind in STEP;
+
+/** How far along it is, in words: "Ep 5 of 12". Films and games keep whatever you wrote yourself. */
+export function progressText({ kind, done, total, progress }: { kind: (typeof MEDIA_KINDS)[number]; done: number; total: number | null; progress: string | null }): string | null {
+  const step = STEP[kind];
+  if (!step || (!done && !total)) return progress;
+  if (!done && step[1]) return `${total} ${step[1]}${total === 1 ? "" : "s"}`;
+  return total ? `${step[0]}${done} of ${total}` : `${step[0]}${done}${step[1] ? "" : " so far"}`;
+}
 
 const day = z.string().refine(isValidDateString, "Use a real date");
 const fields = {

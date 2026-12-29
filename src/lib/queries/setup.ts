@@ -9,6 +9,7 @@ export type SetupStep = { key: string; title: string; why: string; href: string;
 export async function getSetupSteps(userId: string): Promise<SetupStep[]> {
   const [r] = await db.execute<Record<string, boolean>>(sql`select
     exists(select 1 from habits where user_id = ${userId}) as habits,
+    exists(select 1 from user_preferences where user_id = ${userId} and cardinality(home_parts) > 0) as home,
     exists(select 1 from accounts where user_id = ${userId} and type <> 'cash') as accounts,
     exists(select 1 from recurring_bills where user_id = ${userId}) as regular,
     exists(select 1 from workouts where user_id = ${userId}) as workouts,
@@ -18,6 +19,7 @@ export async function getSetupSteps(userId: string): Promise<SetupStep[]> {
     exists(select 1 from reminders where user_id = ${userId}) as reminders`);
   return [
     { key: "habits", title: "Add your first habit", why: "One tap a day on Home. Start with one or two.", href: "/habits/new" },
+    { key: "home", title: "Choose your Home sections", why: "Keep what you'll use, add more, and put them in your order.", href: "/settings/home" },
     { key: "accounts", title: "Add your bank and card", why: "Banks and cash show as one total; a card stays separate.", href: "/finance/accounts/new" },
     { key: "regular", title: "Add salary, subscriptions and SIPs", why: "Then mark each one with a tap when it happens.", href: "/finance#plan" },
     { key: "workouts", title: "Log a workout, or bring in Hevy", why: "Write it as a note, or import your history from a file.", href: "/fitness" },

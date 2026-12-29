@@ -8,13 +8,12 @@ import { buildTimerPlan, type StudyMethod } from "@/lib/study-timer";
 
 export function useStartSession(presets: StudyPreset[]) {
   const router = useRouter();
-  // A new session starts intentionally blank. Existing saved modes remain
-  // available, but no legacy 25-minute rhythm is silently selected.
   const [presetId, setPresetId] = useState("custom");
   const preset = presets.find((item) => item.id === presetId);
   const [label, setLabel] = useState("");
   const [notes, setNotes] = useState("");
-  const [minutes, setMinutes] = useState("");
+  // Ready to start: one tap changes it.
+  const [minutes, setMinutes] = useState("25");
   const [flow, setFlow] = useState(false);
   const [method, setMethod] = useState<StudyMethod | "">(preset?.defaultMethod ?? "");
   const [pending, setPending] = useState(false);

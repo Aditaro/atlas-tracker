@@ -345,7 +345,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
       skipped: [
         {
           line: 1,
-          reason: "No date and exercise columns — this doesn't look like a set log.",
+          reason: "No date and exercise columns. This doesn't look like a set log.",
         },
       ],
       exerciseNames: [],
@@ -459,7 +459,7 @@ export function parseWorkoutCSV(text: string): ParseResult {
     if (outOfRange) {
       skipped.push({
         line,
-        reason: "Numbers out of range — check the units on this row",
+        reason: "These numbers can't be right. Check the units on this row",
       });
       continue;
     }

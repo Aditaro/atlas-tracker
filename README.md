@@ -15,7 +15,7 @@ about 140 MB because Atlas carries its own server and database, so it works with
 
 **Please know before you rely on it:**
 
-- This is an early version made by one person. Save a backup now and then: Settings, Save a backup file.
+- This is an early version made by one person. In Settings, Backups, switch on a daily copy to Google Drive, or save a backup file now and then.
 - Read the [privacy page](docs/PRIVACY.md), which covers what Atlas keeps, where, and the risks, and the short
   [terms of use](docs/TERMS.md). Both are in Settings too.
 - Atlas is for your own records. It is not medical, nutrition, financial or investment advice.
@@ -29,8 +29,8 @@ about 140 MB because Atlas carries its own server and database, so it works with
 
 - **Money:** one screen. Log in one line, like "groceries 975 from salary #home". Save your salary, investing,
   subscriptions, bills and wish list as a monthly plan, and it says what is free to spend. Set a budget for each
-  thing you care about, see how your investments are doing, and mark regular payments with one tap. There is a
-  spending pie by category, tag or shop, and a wish list that says when you can afford each thing. Imports bank CSV files.
+  thing you care about, see how your investments are doing, and mark regular payments with one tap. See what you
+  spent by category, tag or shop, and keep a wish list that says when you can afford each thing. Imports bank CSV files.
 - **Habits, goals and challenges:** counted for you from what you log, or followed with plain notes when
   there is no number, with optional reminders. A habit can say when it happens, like "After I brush my teeth".
 - **Projects:** put the tasks and goals that belong together in one place, log what you do on them, and see how far along
@@ -41,11 +41,14 @@ about 140 MB because Atlas carries its own server and database, so it works with
   challenge rules. Do every habit due that day and you keep its piece.
 - **A story, if you want one:** three original tales to choose from. Chapters open as the weeks go by, and your habits
   wear down the boss at the end of each part, in pixel art.
-- **Everything else:** tasks, calendar, journal, notes, lists of things worth keeping with links and pictures, daily photos, hobbies, a study timer, and a list of
+- **Moments:** a full-screen scene for a streak, a finished challenge, a goal reached and more. One switch turns them off.
+- **Home and calendar:** put the sections you want on Home, in your order. See your calendar by day, week or month.
+- **Everything else:** tasks, calendar, journal, notes, lists of things worth keeping with links and pictures, photos in sets that show a change over time, hobbies, a study timer, and a list of
   what you watch and read. Finished things move to Storage after a while, and nothing in it is deleted.
 
 The app you download contacts no outside service, with two exceptions: GitHub, when you check for an update or let Atlas
-do it, and the page of a link you add to a list, once, for its title and picture. If you run your own copy, you can switch on AniList search with
+do it, and the page of a link you add to a list, once, for its title and picture. If you switch on the daily copy, Atlas
+hands your backup to the file you picked, and the app that owns it, such as Google Drive, sends it on. If you run your own copy, you can switch on AniList search with
 `ANILIST_URL` in `.env`: read [their terms](https://docs.anilist.co/guide/terms-of-use) first, since they limit use in
 anime list apps.
 

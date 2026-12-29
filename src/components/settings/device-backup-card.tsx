@@ -1,10 +1,10 @@
 "use client";
 
-import { ArchiveRestore } from "lucide-react";
+import { DailyCopy } from "@/components/settings/daily-copy";
 import { RestoreBackup } from "@/components/settings/restore-backup";
 import { useDeviceBackups } from "@/components/settings/use-device-backups";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { LOCALE } from "@/lib/dates";
 
 const when = (name: string) => {
@@ -15,14 +15,16 @@ const when = (name: string) => {
 export function DeviceBackupCard() {
   const backups = useDeviceBackups();
   return (
-    <Card className="mt-4 space-y-4">
-      <CardHeader title="Backups" icon={ArchiveRestore} />
-      <p className="text-sm text-text-secondary">
-        Atlas backs itself up every day you use it and keeps the last 7{backups?.length ? `. Latest: ${when(backups[0].name)}` : ""}. Those live on this phone, so save a copy somewhere else too: if the phone is lost or Atlas is uninstalled, they go with it.
+    <Card className="cut-card space-y-3 p-5">
+      <h2 className="text-base font-semibold">Backups</h2>
+      {backups?.length ? <p data-numeric className="font-display text-2xl leading-tight font-bold"><span className="block font-sans text-[0.8125rem] font-normal text-text-muted">Last backed up</span> {when(backups[0].name)}</p> : null}
+      <p className="text-[0.9375rem] text-text-secondary">
+        Atlas backs itself up every day you use it and keeps the last 7. Those live on this phone, so keep a copy somewhere else too: if the phone is lost or Atlas is uninstalled, they go with it.
       </p>
-      <a href="/__device/backup" download className={`${buttonVariants({ variant: "primary", size: "lg" })} w-full`}>Save a backup file</a>
+      <DailyCopy />
+      <a href="/__device/backup" download className={`${buttonVariants({ size: "lg" })} w-full`}>Save a backup file</a>
       <RestoreBackup replacing />
-      <p className="text-xs text-text-muted">The file holds everything, journals and photos included, and isn&apos;t locked with a password. Keep it private.</p>
+      <p className="text-[0.8125rem] text-text-muted">The file holds everything, journals and photos included, and isn&apos;t locked with a password. Keep it private.</p>
     </Card>
   );
 }

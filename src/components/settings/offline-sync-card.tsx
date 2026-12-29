@@ -1,9 +1,9 @@
 "use client";
 
-import { Cloud, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useOfflineSync } from "@/components/settings/use-offline-sync";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
 
 /**
  * The visible control for the intentionally narrow offline-write slice. Keep
@@ -14,8 +14,8 @@ export function OfflineSyncCard({ userId }: { userId: string }) {
   const { queued, syncing, message, retry } = useOfflineSync(userId);
   const hasQueued = (queued ?? 0) > 0;
   return (
-    <Card className="mt-4 space-y-3">
-      <CardHeader title="Sync" icon={Cloud} />
+    <section aria-label="Sync" className="space-y-3">
+      <CardHeader title="Sync" />
       {queued === null ? (
         <p className="text-sm text-text-muted">Checking pending changes…</p>
       ) : hasQueued ? (
@@ -25,7 +25,7 @@ export function OfflineSyncCard({ userId }: { userId: string }) {
       ) : (
         <p className="text-sm text-text-secondary">No habit changes are waiting to sync.</p>
       )}
-      <p className="text-xs text-text-muted">
+      <p className="text-[0.8125rem] text-text-muted">
         Only Today habit check-ins can queue offline today. Other changes still need a connection.
       </p>
       <div className="flex items-center gap-3">
@@ -33,8 +33,8 @@ export function OfflineSyncCard({ userId }: { userId: string }) {
           <RefreshCw className={syncing ? "size-4 animate-spin" : "size-4"} />
           {syncing ? "Syncing…" : "Retry sync"}
         </Button>
-        {message ? <p className="text-xs text-text-muted" role="status">{message}</p> : null}
+        {message ? <p className="text-[0.8125rem] text-text-muted" role="status">{message}</p> : null}
       </div>
-    </Card>
+    </section>
   );
 }

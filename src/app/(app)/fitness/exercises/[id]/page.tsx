@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { TrendingUp } from "lucide-react";
 import { EstimateChart } from "@/components/fitness/estimate-chart";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { Card, CardHeader } from "@/components/ui/card";
+import { Row, Rows } from "@/components/ui/rows";
 import { requireUser } from "@/lib/auth";
 import {
   formatKg,
@@ -14,6 +14,8 @@ import {
 import { MUSCLE_NAME, muscleSlug } from "@/lib/fitness/muscles";
 import { REP_CAP } from "@/lib/fitness/onerm";
 import { workSetsOf } from "@/lib/fitness/sets";
+import { shortDate } from "@/lib/dates";
+import { changeIn } from "@/lib/measure-chart";
 import { getExerciseDetail } from "@/lib/queries/fitness";
 import { userToday } from "@/lib/queries/today";
 
@@ -41,152 +43,71 @@ export default async function ExerciseDetailPage({
     .map((session, index) => ({ session, key: `${session.date}-${index}` }));
   const otherRecords = records.filter((record) => record.kind !== "1rm");
 
-  const muscles = [
-    exercise.targetMuscle ? { name: exercise.targetMuscle, primary: true } : null,
-    ...exercise.secondaryMuscles.map((name) => ({ name, primary: false })),
-  ].filter((m): m is { name: string; primary: boolean } => m !== null);
+  const muscle = (name: string) => { const slug = muscleSlug(name); return slug ? MUSCLE_NAME[slug] : name; };
+  const helpers = exercise.secondaryMuscles.map((name) => muscle(name).toLowerCase());
+  const change = changeIn(estimates.map((e) => ({ date: e.date, value: Math.round(e.estimateKg * 10) / 10 })), "all", "kg", today);
 
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader
         module="fitness"
         title={exercise.name}
         back={{ href: "/fitness/exercises", label: "Exercises" }}
       />
 
-      <p className="mt-1 text-sm text-text-muted">
-        {[
-          exercise.equipment,
-          exercise.bodyPart,
-          exercise.bodyweight ? "bodyweight" : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
+      <p className="text-sm text-text-secondary first-letter:uppercase">{[exercise.equipment, exercise.bodyPart].filter(Boolean).join(", ")}</p>
 
       {best ? (
-        <Card className="mt-4">
-          <CardHeader title="Estimated 1RM" accent="body" icon={TrendingUp} />
-          <p className="font-display text-3xl leading-none font-bold text-body">
-            {formatKg(best.estimateKg)}
-          </p>
-          {/* Name the set behind it: "142.5 kg from 100×10" is a very
-              different claim from "from 140×1". */}
-          <p className="mt-1 text-xs text-text-muted">
-            from {formatKg(best.weightKg)} × {best.reps} on{" "}
-            {formatWorkoutDate(best.date, today)}
-          </p>
-          {estimates.length > 1 ? (
-            <EstimateChart data={estimates} className="mt-3" />
-          ) : null}
-        </Card>
+        <div><Card className="cut-card">
+          <h2 className="font-sans text-[0.8125rem] text-text-secondary">Estimated 1RM</h2>
+          <p data-numeric className="font-display text-4xl leading-tight font-bold">{formatKg(best.estimateKg)}</p>
+          {/* Name the set behind it: "142.5 kg from 100×10" is a very different claim from "from 140×1". */}
+          <p className="text-[0.8125rem] text-text-muted">from {formatKg(best.weightKg)} × {best.reps}, {shortDate(best.date, { relativeTo: today })}</p>
+          {estimates.length > 1 ? <><h3 className="mt-5 mb-1 text-base font-semibold first-letter:uppercase">{change}</h3><EstimateChart data={estimates} /></> : null}
+        </Card></div>
       ) : history.length > 0 ? (
-        <Card className="mt-4">
-          <p className="text-sm text-text-muted">
-            No 1RM estimate yet — these sets are either unloaded or above{" "}
-            {REP_CAP} reps, where an estimate says more about work capacity than
-            about strength.
-          </p>
-        </Card>
+        <p className="text-sm text-text-secondary">No 1RM estimate yet. It needs a set with weight on it and {REP_CAP} reps or fewer.</p>
+      ) : null}
+
+      {exercise.targetMuscle || helpers.length ? (
+        <section>
+          <CardHeader title="Trains" />
+          <p className="text-[0.9375rem]">{exercise.targetMuscle ? muscle(exercise.targetMuscle) : null}{helpers.length ? <span className="text-text-secondary">{exercise.targetMuscle ? ", with help from " : ""}{helpers.join(", ")}</span> : null}</p>
+        </section>
       ) : null}
 
       {/*
-        `1rm` is deliberately excluded: the card above computes it from the
-        log, names the set it came from, and is therefore the authority. The
-        stored `personal_records` row is a cache written at save time and can
-        disagree — showing both is how you get "101.3 kg" and "99.8 kg" on one
-        screen with no way to tell which is true.
+        `1rm` is left out: the card above works it out from the log and names the set it came from. The stored row is a
+        copy made when a set was saved and can disagree, and two answers on one screen can't both be right.
       */}
       {otherRecords.length > 0 ? (
-        <Card className="mt-3">
-          <CardHeader title="Personal bests" accent="body" />
-          <ul>
-            {otherRecords.map((record) => (
-              <li
-                key={record.id}
-                className="flex items-baseline justify-between gap-3 py-1"
-              >
-                <span className="text-sm text-text-secondary">
-                  {PR_LABEL[record.kind]}
-                </span>
-                <span data-numeric className="text-sm font-medium">
-                  {formatRecord(record.kind, record.value)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {muscles.length > 0 ? (
-        <Card className="mt-3">
-          <CardHeader title="Trains" accent="body" />
-          <div className="flex flex-wrap gap-2">
-            {muscles.map((muscle) => {
-              const slug = muscleSlug(muscle.name);
-              const label = slug ? MUSCLE_NAME[slug] : muscle.name;
-              return (
-                <span
-                  key={muscle.name}
-                  className={`rounded-full px-2.5 py-1 text-xs ${
-                    muscle.primary
-                      ? "bg-surface-3 text-text"
-                      : "bg-surface-2 text-text-secondary"
-                  }`}
-                >
-                  {label}
-                </span>
-              );
-            })}
-          </div>
-        </Card>
+        <section>
+          <CardHeader title="Personal bests" />
+          <Rows className="-my-2">{otherRecords.map((record) => <Row key={record.id} title={<span className="block truncate first-letter:uppercase">{PR_LABEL[record.kind]}</span>} end={formatRecord(record.kind, record.value)} />)}</Rows>
+        </section>
       ) : null}
 
       {sessions.length > 0 ? (
-        <>
-          <h2 className="mt-6 mb-2 text-sm font-semibold text-text-secondary">
-            Recent sessions
-          </h2>
-          <ul className="space-y-2">
-            {sessions.map(({ session, key }) => {
-              const mode = session.target?.mode ?? defaultMode;
-              const perSide = session.target?.perSide ?? false;
-              const done = workSetsOf(session.sets).filter((s) => s.completed);
-              return (
-                <li
-                  key={key}
-                  className="rounded-card border border-border bg-surface p-3"
-                >
-                  <p className="text-xs text-text-muted">
-                    {formatWorkoutDate(session.date, today)}
-                  </p>
-                  <ul className="mt-1 space-y-0.5">
-                    {done.map((set) => (
-                      <li
-                        key={set.setIndex}
-                        data-numeric
-                        className="text-sm text-text-secondary"
-                      >
-                        {formatSet(set, mode, perSide)}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+        <section>
+          <CardHeader title="Recent sessions" />
+          <Rows className="-my-3">
+            {sessions.map(({ session, key }) => (
+              <li key={key} className="py-3">
+                <p className="text-[0.8125rem] text-text-muted">{formatWorkoutDate(session.date, today)}</p>
+                <p data-numeric className="text-[0.9375rem]">{workSetsOf(session.sets).filter((s) => s.completed).map((set) => formatSet(set, session.target?.mode ?? defaultMode, session.target?.perSide ?? false)).join(", ") || "Nothing finished"}</p>
+              </li>
+            ))}
+          </Rows>
+        </section>
       ) : null}
 
       {exercise.instructions.length > 0 ? (
-        <Card className="mt-6">
-          <CardHeader title="How to" accent="body" />
-          <ol className="list-decimal space-y-1.5 pl-4 text-sm text-text-secondary">
-            {exercise.instructions.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
+        <section>
+          <CardHeader title="How to" />
+          <ol className="list-decimal space-y-2 pl-5 text-[0.9375rem] leading-relaxed text-text-secondary">
+            {exercise.instructions.map((step, i) => <li key={i}>{step}</li>)}
           </ol>
-        </Card>
+        </section>
       ) : null}
     </div>
   );

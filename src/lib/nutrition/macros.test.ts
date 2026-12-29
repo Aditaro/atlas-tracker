@@ -5,6 +5,7 @@ import {
   hitGoal,
   impliedKcal,
   kcalLooksWrong,
+  macroWords,
   macroSplit,
   NUTRIENTS,
   progressFor,
@@ -249,5 +250,22 @@ describe("dayAmounts and withTypedDay", () => {
 
   it("leaves a logged-only day exactly as it was", () => {
     expect(withTypedDay(logged, null)).toBe(logged);
+  });
+});
+
+describe("macroWords", () => {
+  const targets = { kcal: 2000, proteinG: 120, carbsG: 200, fatG: 60 };
+  it("puts protein first, then calories, and says over as well as under", () => {
+    expect(macroWords({ kcal: 900, proteinG: 75, carbsG: 90, fatG: 20 }, targets)).toBe("45 g of protein to go");
+    expect(macroWords({ kcal: 900, proteinG: 130, carbsG: 90, fatG: 20 }, targets)).toBe("1,100 kcal to go");
+    expect(macroWords({ kcal: 2300, proteinG: 130, carbsG: 200, fatG: 60 }, targets)).toBe("300 kcal over");
+  });
+  it("only claims every goal when every one is known", () => {
+    expect(macroWords({ kcal: 1950, proteinG: 120, carbsG: 200, fatG: 60 }, targets)).toBe("Every goal met today");
+    expect(macroWords({ kcal: 1950, proteinG: 120, carbsG: null, fatG: 60 }, targets)).toBe("On target so far");
+  });
+  it("says so when nothing is logged, and nothing without a goal", () => {
+    expect(macroWords({}, targets)).toBe("Nothing logged yet today");
+    expect(macroWords({ kcal: 900 }, {})).toBeNull();
   });
 });

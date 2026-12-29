@@ -1,15 +1,15 @@
 import { expect, it } from "vitest";
-import { DETAIL, HAIR, HEAD, MUSCLE_SHAPES, OUTLINE } from "./body-paths";
+import { FACETS } from "./body-paths";
 import { MUSCLES } from "./muscles";
 
-it("draws every muscle a workout can train, once in each view at most", () => {
-  const drawn = Object.values(MUSCLE_SHAPES).map((shapes) => shapes.map(([slug]) => slug));
-  for (const slugs of drawn) expect(new Set(slugs).size).toBe(slugs.length);
-  expect(MUSCLES.filter((slug) => !drawn.flat().includes(slug))).toEqual([]);
+it("draws every muscle a workout can train", () => {
+  const drawn = new Set(Object.values(FACETS).flat().map(([slug]) => slug));
+  expect(MUSCLES.filter((slug) => !drawn.has(slug))).toEqual([]);
 });
 
-it("closes every muscle, and has no broken numbers", () => {
-  for (const [, d] of [...MUSCLE_SHAPES.front, ...MUSCLE_SHAPES.back]) expect(d).toMatch(/^M.*Z$/);
-  const all = [OUTLINE, HEAD, ...Object.values(HAIR), ...Object.values(DETAIL).flat(), ...Object.values(MUSCLE_SHAPES).flat().map(([, d]) => d)];
-  for (const d of all) expect(d).toMatch(/^[MLCZ0-9 .-]+$/);
+it("keeps every facet closed, whole and on its own half", () => {
+  for (const [, points] of Object.values(FACETS).flat()) {
+    expect(points).toMatch(/^\d+,\d+( \d+,\d+){2,}$/); // no minus sign: the other half is this one flipped
+    for (const p of points.split(" ")) { const [x, y] = p.split(",").map(Number); expect(x).toBeLessThanOrEqual(110); expect(y).toBeLessThanOrEqual(424); }
+  }
 });

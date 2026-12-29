@@ -1,29 +1,19 @@
 "use client";
 
+import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useWeekPlan, type PlanChange } from "@/components/fitness/use-week-plan";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Rows } from "@/components/ui/rows";
 import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import type { PlannedDay, RoutineSummary } from "@/lib/queries/fitness";
 import { LOCALE } from "@/lib/dates";
 
 /**
- * The week, drawn in the spine's grammar.
- *
- * Seven cells across, body hue, 2px corners, `ring-accent` on today — the same
- * vocabulary as DaySpine, because both answer "what did this stretch of days
- * look like" and someone who has learned one should not have to learn the
- * other.
- *
- * It extends the spine's own rule that today renders hollow because it has not
- * happened yet, into three states:
- *
- *   solid     a session was logged
- *   outlined  planned, not done
- *   flat      rest, or nothing planned
- *
- * So the strip shows the plan and what actually came of it on one axis. A plan
- * you never compare against what you did is just a wish.
+ * The week, seven cells across. Solid is a workout you logged, outlined is planned and not done, flat is rest. Today has
+ * a ring. So the plan and what came of it are on one line.
  */
 
 const DAY_INITIAL = ["S", "M", "T", "W", "T", "F", "S"];
@@ -43,127 +33,54 @@ export function WeekPlan({
   const done = days.filter((day) => day.logged).length;
 
   return (
-    <div>
-      <div className="mt-4 mb-2 flex items-baseline justify-between gap-2">
-        <p className="text-sm text-text-secondary">This week</p>
-        <p className="text-xs text-text-muted">
-          {planned === 0
-            ? "nothing planned yet"
-            : `${done} of ${planned} done`}
-        </p>
-      </div>
-
-      <ul className="flex gap-[3px]">
-        {days.map((day) => (
-          <li key={day.date} className="min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={() => {
-                // The strip is about THIS week, so it moves one day.
-                edit(day, "once");
-              }}
-              aria-label={`${dayLabel(day.date)} — ${describe(day)}. Change.`}
-              className="group flex w-full flex-col items-center gap-1"
-            >
-              <span
-                className={cn(
-                  "text-[11px]",
-                  day.isToday ? "text-text" : "text-text-muted",
-                )}
-              >
-                {DAY_INITIAL[day.weekday]}
-              </span>
-
-              {/* The cell. Solid = logged, outlined = planned, flat = rest. */}
-              <span
-                aria-hidden
-                className={cn(
-                  "h-12 w-full rounded-[3px] border transition-colors",
-                  day.isToday && "ring-1 ring-accent/70 ring-offset-1 ring-offset-bg",
-                  day.logged
-                    ? "border-transparent"
-                    : day.routineId
-                      ? "border-body/70 bg-transparent"
-                      : "border-transparent bg-surface-3",
-                )}
-                style={
-                  day.logged ? { background: "var(--f-body)" } : undefined
-                }
-              />
-
-              <span
-                className={cn(
-                  "block w-full truncate text-center text-[10px]",
-                  day.routineId ? "text-text-secondary" : "text-text-muted",
-                )}
-              >
-                {day.rest ? "rest" : (shortName(day.routineName) ?? "—")}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <p className="mt-3 text-xs text-text-muted">
-        Filled means you trained. An outline is still ahead of you. Tap a day to
-        move just that one.
-      </p>
-
-      {/*
-        Two different questions, so two different shapes.
-        The strip above is THIS week — plan against what actually happened.
-        The list below is the week itself, the thing that repeats. Editing one
-        moves a single day; editing the other changes every Monday from now on.
-      */}
-      <h2 className="mt-8 mb-2 text-sm font-semibold text-text-secondary">
-        Every week
-      </h2>
-      <ul className="space-y-1.5">
-        {WEEK_ORDER.map((weekday) => {
-          const day = days.find((d) => d.weekday === weekday);
-          const scheduled = routines.find(
-            (routine) => routine.weekdays.includes(weekday),
-          );
-
-          return (
-            <li key={weekday}>
-              <button
-                type="button"
-                onClick={() => {
-                  // This section IS the repeating week, so it defaults to
-                  // changing every Monday — which is what the heading above
-                  // it says. Defaulting to "just this day" here made the list
-                  // quietly do the opposite of what it promised.
-                  if (day) edit(day, "always");
-                }}
-                className="flex w-full items-center gap-3 rounded-card border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
-              >
-                <span className="w-20 shrink-0 text-sm text-text-secondary">
-                  {weekdayName(weekday)}
-                </span>
+    <div className="panels mt-3 space-y-4">
+      <div><Card className="cut-card">
+        <h2 className="font-sans text-[0.8125rem] text-text-secondary">This week</h2>
+        <p className="mb-3 font-display text-2xl font-bold">{planned === 0 ? "Nothing planned yet" : `${done} of ${planned} done`}</p>
+        <ul className="flex gap-1">
+          {days.map((day) => (
+            <li key={day.date} className="min-w-0 flex-1">
+              {/* The strip is about THIS week, so it moves one day. */}
+              <button type="button" onClick={() => edit(day, "once")} aria-label={`${dayLabel(day.date)}, ${describe(day)}. Change.`} className="press flex w-full flex-col items-center gap-1">
+                <span className={cn("text-xs", day.isToday ? "font-semibold text-text" : "text-text-muted")}>{DAY_INITIAL[day.weekday]}</span>
+                {/* The cell. Solid = logged, outlined = planned, flat = rest. */}
                 <span
+                  aria-hidden
                   className={cn(
-                    "min-w-0 flex-1 truncate text-sm",
-                    scheduled ? "font-medium" : "text-text-muted",
+                    "h-12 w-full rounded-[3px] border",
+                    day.isToday && "ring-1 ring-accent ring-offset-2 ring-offset-surface",
+                    day.logged ? "border-transparent bg-body" : day.routineId ? "border-body" : "border-transparent bg-surface-3",
                   )}
-                >
-                  {scheduled ? scheduled.name : "Nothing scheduled"}
-                </span>
-                {scheduled ? (
-                  <span className="shrink-0 text-xs text-text-muted">
-                    {scheduled.exerciseCount} ex
-                  </span>
-                ) : null}
+                />
+                <span className="block h-4 w-full truncate text-center text-xs text-text-secondary">{day.rest ? "Rest" : day.routineName}</span>
               </button>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+        <p className="mt-3 text-[0.8125rem] text-text-muted">Filled means you trained. An outline is still ahead of you. Tap a day to change just that one.</p>
+      </Card></div>
 
-      <p className="mt-3 text-xs text-text-muted">
-        A day left empty is a rest day by default — nothing is scheduled, and
-        nothing goes wrong if you train anyway.
-      </p>
+      {/* Two questions, two shapes. Above is THIS week, planned against done. Below is the week that repeats, so a tap
+          here starts on "Every Monday" and a tap above on "Just this day". */}
+      <section>
+        <CardHeader title="Every week" />
+        <Rows className="-mt-2">
+          {WEEK_ORDER.map((weekday) => {
+            const day = days.find((d) => d.weekday === weekday);
+            const scheduled = routines.find((routine) => routine.weekdays.includes(weekday));
+            return (
+              <li key={weekday}>
+                <button type="button" onClick={() => { if (day) edit(day, "always"); }} className="press flex min-h-14 w-full items-center gap-3 text-left text-[0.9375rem]">
+                  <span className="w-24 shrink-0 text-text-secondary">{weekdayName(weekday)}</span>
+                  <span className={cn("min-w-0 flex-1 truncate", scheduled ? "font-medium" : "text-text-muted")}>{scheduled ? scheduled.name : "Nothing planned"}</span>
+                  <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </Rows>
+        <p className="mt-3 text-[0.8125rem] text-text-muted">A day left empty is a rest day. Train on it anyway if you like.</p>
+      </section>
 
       {editing ? (
         <DayEditor
@@ -216,91 +133,32 @@ function DayEditor({
   return (
     <Sheet label={`Plan ${dayLabel(day.date)}`} onClose={onClose} className="mb-4">
       <div className="p-4">
-        <p className="font-display text-lg font-bold">{dayLabel(day.date)}</p>
-        <p className="mt-0.5 text-xs text-text-muted">{describe(day)}</p>
+        <h2 className="font-display text-xl font-bold">{dayLabel(day.date)}</h2>
+        <p className="text-sm text-text-muted first-letter:uppercase">{describe(day)}</p>
 
-        <div className="mt-4 flex gap-1 rounded-lg bg-surface-2 p-1">
-          {(
-            [
-              ["once", "Just this day"],
-              ["always", `Every ${weekdayName(day.weekday)}`],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setScope(value)}
-              aria-pressed={scope === value}
-              className={cn(
-                "flex-1 rounded px-2 py-2 text-xs",
-                scope === value
-                  ? "bg-surface text-text"
-                  : "text-text-muted hover:text-text-secondary",
-              )}
-            >
-              {label}
-            </button>
+        <div role="group" aria-label="Which days to change" className="segs mt-4">
+          {([["once", "Just this day"], ["always", `Every ${weekdayName(day.weekday)}`]] as const).map(([value, label]) => (
+            <button key={value} type="button" onClick={() => setScope(value)} aria-pressed={scope === value}>{label}</button>
           ))}
         </div>
 
-        <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+        <Rows className="mt-3 max-h-72 overflow-y-auto">
           {routines.map((routine) => (
             <li key={routine.id}>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => apply(routine.id)}
-                className={cn(
-                  "w-full rounded-lg border p-3 text-left text-sm transition-colors disabled:opacity-60",
-                  routine.id === day.routineId
-                    ? "border-body bg-surface-2"
-                    : "border-border bg-surface-2 hover:bg-surface-3",
-                )}
-              >
-                <span className="block truncate font-medium">{routine.name}</span>
-                <span className="block truncate text-xs text-text-muted">
-                  {routine.exerciseCount} exercise
-                  {routine.exerciseCount === 1 ? "" : "s"}
-                </span>
+              <button type="button" disabled={pending} onClick={() => apply(routine.id)} className="press flex min-h-14 w-full items-center gap-3 text-left disabled:opacity-60">
+                <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{routine.name}</span>
+                {routine.id === day.routineId ? <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] text-text-secondary"><Check className="size-4 text-body" aria-hidden />Planned</span> : null}
               </button>
             </li>
           ))}
-        </ul>
+        </Rows>
 
-        {error ? (
-          <p role="alert" className="mt-2 text-xs text-critical">
-            {error}
-          </p>
-        ) : null}
+        {error ? <p role="alert" className="mt-2 text-sm text-critical">{error}</p> : null}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => apply(null)}
-            className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs hover:bg-surface-3 disabled:opacity-60"
-          >
-            {scope === "always" ? "No routine on this day" : "Rest today"}
-          </button>
-          {day.overridden && scope === "once" ? (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                onChange({ date: day.date, routineId: null, clear: true })
-              }
-              className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs hover:bg-surface-3 disabled:opacity-60"
-            >
-              Back to the weekly plan
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={onClose}
-            className="ml-auto rounded-lg px-3 py-2 text-xs text-text-muted hover:text-text"
-          >
-            Close
-          </button>
+          <Button type="button" disabled={pending} onClick={() => apply(null)}>{scope === "always" ? "No routine on this day" : "Rest that day"}</Button>
+          {day.overridden && scope === "once" ? <Button type="button" disabled={pending} onClick={() => onChange({ date: day.date, routineId: null, clear: true })}>Back to the weekly plan</Button> : null}
+          <Button type="button" variant="ghost" className="ml-auto" onClick={onClose}>Close</Button>
         </div>
       </div>
     </Sheet>
@@ -312,14 +170,8 @@ function DayEditor({
 function describe(day: PlannedDay): string {
   if (day.logged) return "trained";
   if (day.rest) return "rest day";
-  if (day.routineName) return day.isPast ? `${day.routineName} — missed` : day.routineName;
+  if (day.routineName) return day.isPast ? `${day.routineName}, not done` : day.routineName;
   return "nothing planned";
-}
-
-/** Routines get long names; the strip has about six characters to work with. */
-function shortName(name: string | null): string | null {
-  if (!name) return null;
-  return name.length > 8 ? `${name.slice(0, 7)}…` : name;
 }
 
 const WEEKDAYS = [

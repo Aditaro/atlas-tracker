@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { jsonRequest } from "@/lib/api-client";
-import { parseBankCSV, type BankParse } from "@/lib/finance/import-bank";
+import { parseBankCSV } from "@/lib/finance/import-bank";
+import { decimalsForCurrency } from "@/lib/money";
 
 export type ImportAccount = { id: string; name: string; currency: string };
 
@@ -11,11 +12,12 @@ export type ImportAccount = { id: string; name: string; currency: string };
 export function useBankImport(accounts: ImportAccount[]) {
   const router = useRouter();
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
-  const [file, setFile] = useState<{ name: string; parse: BankParse } | null>(null);
+  const [picked, setFile] = useState<{ name: string; text: string } | null>(null);
   const [result, setResult] = useState<{ imported: number; duplicates: number; categorised: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const currency = accounts.find((a) => a.id === accountId)?.currency ?? "INR";
+  const currency = accounts.find((a) => a.id === accountId)?.currency ?? "INR", decimals = decimalsForCurrency(currency);
+  const file = useMemo(() => picked && { name: picked.name, parse: parseBankCSV(picked.text, decimals) }, [picked, decimals]);
 
   async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.target;
@@ -28,9 +30,9 @@ export function useBankImport(accounts: ImportAccount[]) {
     try {
       // The phone lets you pick any file. A film would run the page out of memory.
       if (picked.size > 24_000_000) return setError(`${picked.name} is too big to be a statement.`);
-      const parse = parseBankCSV(await picked.text());
+      const text = await picked.text(), parse = parseBankCSV(text, decimals);
       if (parse.rows.length > 20_000) return setError(`${picked.name} has more than 20,000 entries. Export a shorter time at once.`);
-      setFile({ name: picked.name, parse });
+      setFile({ name: picked.name, text });
     } catch {
       setError(`Couldn't read ${picked.name}. Is it a CSV?`);
     }

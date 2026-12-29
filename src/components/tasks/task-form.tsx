@@ -3,6 +3,7 @@
 import { useTaskForm, type TaskFormInitial, type TaskFormValues } from "@/components/tasks/use-task-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
 import type { ProjectRow } from "@/lib/queries/tasks";
 import { PRIORITIES } from "@/lib/tasks/grouping";
 import { PRIORITY_LABELS, REPEAT_PRESETS } from "@/lib/tasks/shared";
@@ -73,14 +74,9 @@ export function TaskForm({
 
         <fieldset>
           <legend className="mb-1.5 text-sm text-text-secondary">Repeats</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {REPEAT_PRESETS.map((preset) => (
-              <Chip
-                key={preset.key}
-                label={preset.label}
-                selected={values.repeat === preset.key}
-                onClick={() => set("repeat", preset.key)}
-              />
+              <button key={preset.key} type="button" aria-pressed={values.repeat === preset.key} onClick={() => set("repeat", preset.key)} className={chip(values.repeat === preset.key)}>{preset.label}</button>
             ))}
           </div>
           {repeatNeedsDate ? (
@@ -89,22 +85,16 @@ export function TaskForm({
             </p>
           ) : repeats ? (
             <p className="mt-2 text-xs text-text-muted">
-              The next one appears when you tick this off — the list never fills
-              with a year of future copies.
+              The next one appears when you tick this off.
             </p>
           ) : null}
         </fieldset>
 
         <fieldset>
           <legend className="mb-1.5 text-sm text-text-secondary">Priority</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="segs *:px-0!">
             {PRIORITIES.map((priority) => (
-              <Chip
-                key={priority}
-                label={PRIORITY_LABELS[priority]}
-                selected={values.priority === priority}
-                onClick={() => set("priority", priority)}
-              />
+              <button key={priority} type="button" aria-pressed={values.priority === priority} onClick={() => set("priority", priority)}>{PRIORITY_LABELS[priority]}</button>
             ))}
           </div>
         </fieldset>
@@ -164,28 +154,3 @@ export function TaskForm({
 
 const INPUT =
   "h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm placeholder:text-text-muted focus:border-border-strong focus:outline-none";
-
-function Chip({
-  label,
-  selected,
-  onClick,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={
-        selected
-          ? "h-11 rounded-lg border border-border-strong bg-surface-3 px-3 text-sm font-medium"
-          : "h-11 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-secondary hover:text-text"
-      }
-    >
-      {label}
-    </button>
-  );
-}

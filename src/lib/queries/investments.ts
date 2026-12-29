@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { budgets, categories, investmentEntries, investments } from "@/db/schema";
 import { addMonths, startOfMonth, type DateString } from "@/lib/dates";
-import { investmentSummary, portfolio } from "@/lib/finance/bills";
+import { growth, investmentSummary, portfolio } from "@/lib/finance/bills";
 import { getMoneyTags } from "@/lib/queries/finance";
 
 export type MoneyChoices = { investments: { id: string; name: string }[]; budgets: { id: string; name: string }[]; /** The ones you have used most in the last three months. */ tags: string[] };
@@ -32,11 +32,16 @@ export async function getInvestmentChoices(userId: string): Promise<{ id: string
   return db.select({ id: investments.id, name: investments.name }).from(investments).where(and(eq(investments.userId, userId), eq(investments.archived, false))).orderBy(asc(investments.name));
 }
 
-export async function getInvestments(userId: string) {
+export async function getInvestments(userId: string, today: DateString) {
   const list = await db.select().from(investments).where(eq(investments.userId, userId)).orderBy(asc(investments.archived), desc(investments.createdAt));
   const entries = list.length ? await db.select().from(investmentEntries).where(inArray(investmentEntries.investmentId, list.map((i) => i.id))).orderBy(desc(investmentEntries.date), desc(investmentEntries.createdAt)) : [];
   const each = list.map((i) => ({ ...i, ...investmentSummary(entries.filter((e) => e.investmentId === i.id)) }));
-  return { each, total: portfolio(each.filter((i) => !i.archived)) };
+  const held = each.filter((i) => !i.archived);
+  // Money that went through an account is deleted there, with its payment. Only what was typed in here can go from here.
+  const paid = new Set((await db.execute<{ id: string }>(sql`
+    select t.id from transactions t where t.user_id = ${userId} and t.invested
+    union select p.investment_entry_id from bill_payments p join recurring_bills b on b.id = p.bill_id where b.user_id = ${userId} and p.investment_entry_id is not null`)).map((r) => r.id));
+  return { each: each.map((i) => ({ ...i, typed: entries.filter((e) => e.investmentId === i.id && !paid.has(e.id)) })), total: portfolio(held), growth: growth(held.map((i) => entries.filter((e) => e.investmentId === i.id)), today) };
 }
 
 /**

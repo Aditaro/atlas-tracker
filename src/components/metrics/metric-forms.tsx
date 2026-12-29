@@ -3,7 +3,11 @@
 import { useAddReading, useCsvImport, useEditMeasure, useNewSeries, type Direction } from "@/components/metrics/use-metric-forms";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
+import { shortDate } from "@/lib/dates";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { cn } from "@/lib/cn";
+
+const INPUT = cn(INPUT_CLASS, "text-base");
 
 const PRESETS = [
   { label: "Weight kg", name: "Weight", unit: "kg", direction: "down" },
@@ -34,7 +38,7 @@ export function NewSeriesForm({ existing }: { existing: string[] }) {
       {shown.length ? (
         <div className="flex flex-wrap gap-2">
           {shown.map((p) => (
-            <Button key={p.label} type="button" variant="surface" className="rounded-full" disabled={pending} onClick={() => create({ name: p.name, unit: p.unit, direction: p.direction })}>{p.label}</Button>
+            <Button key={p.label} type="button" variant="surface" className="rounded-full font-normal" disabled={pending} onClick={() => create({ name: p.name, unit: p.unit, direction: p.direction })}>{p.label}</Button>
           ))}
         </div>
       ) : null}
@@ -58,11 +62,11 @@ export function NewSeriesForm({ existing }: { existing: string[] }) {
 export function AddReading({ seriesId, today }: { seriesId: string; today: string }) {
   const { date, setDate, value, setValue, submit, error, pending } = useAddReading(seriesId, today);
   return (
-    <form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
-      <label className="text-sm">Date<input type="date" max={today} className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+    <form className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 min-[23rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={submit}>
+      <label className="col-span-full text-sm min-[23rem]:col-span-1">Date<input type="date" max={today} className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
       <label className="text-sm">Value<input inputMode="decimal" className={INPUT} value={value} onChange={(e) => setValue(e.target.value)} required /></label>
       <Button type="submit" variant="primary" disabled={pending}>{pending ? "Adding…" : "Add"}</Button>
-      <FormError error={error} />
+      <div className="col-span-full empty:hidden"><FormError error={error} /></div>
     </form>
   );
 }
@@ -89,7 +93,7 @@ export function CsvImport({ seriesId }: { seriesId: string }) {
 }
 
 export function DeleteReading({ seriesId, name, date }: { seriesId: string; name: string; date: string }) {
-  return <ActButton icon="delete" url={`/api/metrics/${seriesId}/points`} method="DELETE" body={{ date }} ask={`Delete “${name} on ${date}”?`} aria-label={`Delete ${name} reading from ${date}`}>Delete</ActButton>;
+  return <ActButton icon="delete" url={`/api/metrics/${seriesId}/points`} method="DELETE" body={{ date }} ask={`Delete “${name} on ${shortDate(date)}”?`} aria-label={`Delete ${name} reading from ${date}`}>Delete</ActButton>;
 }
 
 export function ArchiveSeries({ id, name, archived }: { id: string; name: string; archived: boolean }) {
@@ -112,4 +116,3 @@ export function EditMeasure({ id, name, unit, direction }: { id: string; name: s
     </form>
   );
 }
-

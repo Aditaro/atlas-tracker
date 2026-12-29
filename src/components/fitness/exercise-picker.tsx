@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import { useExercisePicker } from "@/components/fitness/use-exercise-picker";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/rows";
 import { Sheet } from "@/components/ui/sheet";
 import type { ExerciseRow } from "@/lib/queries/fitness";
 
@@ -40,7 +41,7 @@ export function ExercisePicker({
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search exercises"
             aria-label="Search exercises"
-            className="h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-sm placeholder:text-text-muted focus:border-border-strong focus:outline-none"
+            className="h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-base placeholder:text-text-muted focus:border-border-strong focus:outline-none"
           />
         </div>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
@@ -56,27 +57,16 @@ export function ExercisePicker({
             {search ? "Nothing matches that." : "Start typing to search."}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <Rows>
             {rows.map((exercise) => (
               <li key={exercise.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onPick(exercise)}
-                  className="w-full rounded-card border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-2 disabled:opacity-60"
-                >
-                  <span className="block truncate text-sm font-medium">
-                    {exercise.name}
-                  </span>
-                  <span className="block truncate text-xs text-text-muted">
-                    {[exercise.targetMuscle, exercise.equipment]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+                <button type="button" disabled={busy} onClick={() => onPick(exercise)} className="press min-h-14 w-full py-2 text-left disabled:opacity-60">
+                  <span className="block truncate text-[0.9375rem] font-medium">{exercise.name}</span>
+                  <span className="block truncate text-[0.8125rem] text-text-muted first-letter:uppercase">{[exercise.targetMuscle, exercise.equipment].filter(Boolean).join(", ")}</span>
                 </button>
               </li>
             ))}
-          </ul>
+          </Rows>
         )}
       </div>
     </Sheet>

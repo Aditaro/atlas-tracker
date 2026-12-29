@@ -38,7 +38,8 @@ export async function getProgress(userId: string, on: Tx | typeof db = db): Prom
       union all select 'mind', case when kind = 'journal' then 5 else 3 end from notes where user_id = ${userId}
       union all select 'craft', 10 from practice_problems where user_id = ${userId}
       union all select 'craft', least(30, greatest(5, coalesce(s.minutes, 0) / 5)) from hobby_sessions s join hobbies b on b.id = s.hobby_id where b.user_id = ${userId}
-      union all select 'life', 3 from daily_photos where user_id = ${userId}
+      -- A day with a photo counts once, however many sets and candid ones it has.
+      union all select 'life', 3 from (select distinct date from daily_photos where user_id = ${userId}) photo_days
       union all select 'life', 100 from goals where user_id = ${userId} and status = 'achieved'
       union all select 'life', 40 from goal_milestones m join goals g on g.id = m.goal_id where g.user_id = ${userId} and m.done_on is not null
     )

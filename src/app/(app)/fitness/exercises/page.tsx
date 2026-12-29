@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { ChevronRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { Card, EmptyState } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
+import { Row, Rows } from "@/components/ui/rows";
+import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import {
   getBodyPartOptions,
   getEquipmentOptions,
   getExercises,
-  type ExerciseRow,
 } from "@/lib/queries/fitness";
 
 export const metadata = { title: "Exercises" };
@@ -81,7 +83,7 @@ export default async function ExerciseLibraryPage({
             defaultValue={filters.search ?? ""}
             placeholder="Search 1,300 exercises"
             aria-label="Search exercises"
-            className="h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-sm placeholder:text-text-muted focus:border-border-strong focus:outline-none"
+            className="h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-base placeholder:text-text-muted focus:border-border-strong focus:outline-none"
           />
         </div>
       </form>
@@ -100,27 +102,25 @@ export default async function ExerciseLibraryPage({
       />
 
       {!filters.search && !filters.bodyPart && !filters.equipment ? (
-        <p className="mt-4 text-center text-xs text-text-muted">
+        <p className="mt-4 text-sm text-text-muted">
           Training history in another app?{" "}
-          <Link href="/fitness/import" className="underline">
+          <Link href="/fitness/import" className="underline underline-offset-4">
             Import it from a CSV
           </Link>
         </p>
       ) : null}
 
       {rows.length === 0 ? (
-        <Card className="mt-4">
-          <EmptyState message="Nothing matches. Try a shorter search, or clear a filter." />
-        </Card>
+        <EmptyState icon={MODULES.fitness.icon} family="body" message="Nothing matches. Try a shorter search, or clear a filter." />
       ) : (
         <>
-          <ul className="mt-4 space-y-2">
-            {rows.map((exercise) => (
-              <ExerciseRowItem key={exercise.id} exercise={exercise} />
-            ))}
-          </ul>
+          <div className="mt-3">
+            <Rows>
+              {rows.map((e) => <Row key={e.id} href={`/fitness/exercises/${e.id}`} title={e.name} detail={<span className="block truncate first-letter:uppercase">{[e.targetMuscle, e.equipment].filter(Boolean).join(", ")}</span>} end={e.isCustom ? <span className="text-xs font-normal text-text-muted">Yours</span> : null} />)}
+            </Rows>
+          </div>
           {rows.length === LIMIT ? (
-            <p className="mt-3 text-center text-xs text-text-muted">
+            <p className="mt-3 text-[0.8125rem] text-text-muted">
               Showing the first {LIMIT}. Narrow the search to see more.
             </p>
           ) : null}
@@ -143,83 +143,18 @@ function ChipRow({
 }) {
   if (options.length === 0) return null;
   return (
-    <div className="mt-3">
-      <p className="mb-1.5 text-[11px] text-text-muted">
-        {label}
-      </p>
+    <nav aria-label={label} className="mt-3">
+      <p aria-hidden className="mb-1.5 text-[0.8125rem] text-text-muted">{label}</p>
       <div className="-mx-4 overflow-x-auto px-4">
         <div className="flex w-max gap-2">
-          <Chip href={href(undefined)} active={!selected}>
-            All
-          </Chip>
-          {options.map((option) => (
-            <Chip
-              key={option.value}
-              href={href(option.value === selected ? undefined : option.value)}
-              active={option.value === selected}
-            >
-              {option.value}
-              <span className="ml-1 text-text-muted">{option.count}</span>
-            </Chip>
+          <Link href={href(undefined)} aria-current={selected ? undefined : "true"} className={chip(!selected)}>All</Link>
+          {options.map(({ value, count }) => (
+            <Link key={value} href={href(value === selected ? undefined : value)} aria-current={value === selected ? "true" : undefined} className={`${chip(value === selected)} whitespace-nowrap`}>
+              <span className="first-letter:uppercase">{value}</span><span className="text-xs text-text-muted">{count}</span>
+            </Link>
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-function Chip({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "true" : undefined}
-      className={`flex h-9 shrink-0 items-center rounded-full border px-3 text-xs whitespace-nowrap transition-colors ${
-        active
-          ? "border-transparent bg-text text-bg"
-          : "border-border bg-surface text-text-secondary hover:bg-surface-2"
-      }`}
-    >
-      {children}
-    </Link>
-  );
-}
-
-function ExerciseRowItem({ exercise }: { exercise: ExerciseRow }) {
-  const detail = [exercise.targetMuscle, exercise.equipment]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <li>
-      <Link
-        href={`/fitness/exercises/${exercise.id}`}
-        className="flex items-center gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:bg-surface-2"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">
-            {exercise.name}
-            {exercise.isCustom ? (
-              <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-muted">
-                Yours
-              </span>
-            ) : null}
-          </span>
-          {detail ? (
-            <span className="block truncate text-xs text-text-muted">
-              {detail}
-            </span>
-          ) : null}
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-text-muted" />
-      </Link>
-    </li>
+    </nav>
   );
 }

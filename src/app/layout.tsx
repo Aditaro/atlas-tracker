@@ -18,8 +18,8 @@ export const viewport: Viewport = {
   // Keeps the layout under the Android status bar / gesture area.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f3f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#14171c" },
+    { media: "(prefers-color-scheme: light)", color: "#edf5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1c20" },
   ],
 };
 

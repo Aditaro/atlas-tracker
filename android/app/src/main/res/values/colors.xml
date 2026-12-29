@@ -2,11 +2,11 @@
 <!-- The same colours as :root in src/app/globals.css. Dark ones are in values-night. -->
 <resources>
     <color name="icon_ground">#0B0B0D</color>
-    <color name="accent">#33596E</color>
-    <color name="ground">#F1F3F5</color>
-    <color name="surface">#FAFBFC</color>
-    <color name="ink">#20252E</color>
-    <color name="picker_header">#33596E</color>
-    <color name="clock_face">#EEF1F4</color>
+    <color name="accent">#007190</color>
+    <color name="ground">#EDF5F7</color>
+    <color name="surface">#FAFCFD</color>
+    <color name="ink">#0E262D</color>
+    <color name="picker_header">#007190</color>
+    <color name="clock_face">#E1EFF2</color>
     <bool name="light">true</bool>
 </resources>

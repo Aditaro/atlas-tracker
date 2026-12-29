@@ -16,10 +16,10 @@ export function ReminderPoller() {
       {shown.map((d) => (
         <div key={d.id} className="flex items-start gap-2 rounded-card border border-border bg-surface p-3 text-sm shadow-[var(--shadow)]">
           <div className="flex-1">
-            <p className="text-xs text-text-muted">Reminder · {clock(d.timeOfDay)}</p>
+            <p className="text-xs text-text-muted">Reminder, {clock(d.timeOfDay)}</p>
             <p>{d.label}</p>
           </div>
-          <button type="button" aria-label="Dismiss" className="text-text-muted hover:text-text" onClick={() => dismiss(d.id)}>
+          <button type="button" aria-label="Dismiss" className="-my-1.5 -mr-1.5 grid size-11 shrink-0 place-items-center text-text-muted hover:text-text" onClick={() => dismiss(d.id)}>
             <X className="size-4" />
           </button>
         </div>

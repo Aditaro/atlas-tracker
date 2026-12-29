@@ -71,13 +71,19 @@ export async function getStory(userId: string, today: DateString): Promise<{ sto
 /** Days with nothing logged before the story says something about it. */
 const AWAY = 4;
 
+/** The arc and chapter a step is in. Neither, past the last one written. */
+export function sceneAt(id: StoryId, step: number) {
+  const arc = STORIES[id].arcs.at(arcOf(step));
+  return { arc, chapter: arc?.chapters[(step - 1) % CHAPTERS_PER_ARC] };
+}
+
 /** The chapters you have opened, and the last scene of each boss you beat. */
 export async function getOpened(userId: string, id: StoryId): Promise<{ step: number; arc: string; chapter: Chapter; boss: Boss | null }[]> {
   const rows = await db.select({ step: storySteps.step, wonOn: storySteps.wonOn }).from(storySteps)
     .where(and(eq(storySteps.userId, userId), eq(storySteps.story, id))).orderBy(asc(storySteps.step));
   return rows.flatMap(({ step, wonOn }) => {
-    const arc = STORIES[id].arcs[arcOf(step)], chapter = arc?.chapters[(step - 1) % CHAPTERS_PER_ARC];
-    return chapter ? [{ step, arc: arc.name, chapter, boss: wonOn ? arc.boss : null }] : [];
+    const { arc, chapter } = sceneAt(id, step);
+    return arc && chapter ? [{ step, arc: arc.name, chapter, boss: wonOn ? arc.boss : null }] : [];
   });
 }
 

@@ -1,47 +1,45 @@
-import { lens } from "@/config/modules";
-import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { CheckSquare, Dumbbell, Repeat, Wallet } from "lucide-react";
+import { BarChart3, CheckSquare, Dumbbell, Repeat, Wallet } from "lucide-react";
+import { lens } from "@/config/modules";
 import { VolumeChart } from "@/components/fitness/volume-chart";
-import { Money } from "@/components/finance/money-figure";
-import { Pending } from "@/components/module-scaffold";
-import { StatRow } from "@/components/stats/stat-row";
-import { Card, CardHeader } from "@/components/ui/card";
+import { ModuleHeader } from "@/components/module-scaffold";
+import { DayGrid } from "@/components/stats/day-grid";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { Bars, Trend } from "@/components/ui/charts";
+import { Row, Rows } from "@/components/ui/rows";
 import { SectionBoundary, SectionUnavailable } from "@/components/ui/section-boundary";
 import { requireUser } from "@/lib/auth";
+import { addDays, addMonths, eachDay, monthLabel, shortDate, startOfWeek } from "@/lib/dates";
+import { decimalsForCurrency, formatMoney } from "@/lib/money";
 import { settle } from "@/lib/settle";
 import { getHabits } from "@/lib/queries/habits";
 import { getWeeklyVolume } from "@/lib/queries/fitness";
 import { getNutritionAverages } from "@/lib/queries/nutrition";
-import { getActiveDayCount, getFinanceTrend, getTaskCompletion } from "@/lib/queries/stats";
+import { getMood } from "@/lib/queries/overview";
+import { getActiveDayCount, getDoneDays, getFinanceTrend, getTaskCompletion } from "@/lib/queries/stats";
 import { getSpineDays, userToday } from "@/lib/queries/today";
+import { areaCoverage } from "@/lib/stats/coverage";
+import { doneDays } from "@/lib/stats/done";
+import { findSomething, habitDays, habitWeeks } from "@/lib/stats/finding";
+import { aggregateHabitCompletion, longestActiveStreak } from "@/lib/stats/habits";
 import { previousStatsPeriod, resolveStatsPeriod, resolveStatsWindow, STATS_WINDOW_OPTIONS } from "@/lib/stats/period";
 import { ratio } from "@/lib/stats/shared";
-import { aggregateHabitCompletion, longestActiveStreak } from "@/lib/stats/habits";
 import { compareToAverage } from "@/lib/stats/trend";
-import { areaCoverage } from "@/lib/stats/coverage";
 
 export const metadata = { title: "Stats" };
 
-const EXAMPLE = [
-  { title: "Days logged", detail: "Last 30 days", value: "27 / 30" },
-  { title: "Habit rate", detail: "Across all habits", value: "78%" },
-  { title: "Spend vs 3-month average", detail: "This month", value: "−6%" },
-];
+const FITNESS_WEEKS = 14, GRID_WEEKS = 15;
 
-const FITNESS_WEEKS = 14;
-
-/**
- * "+12%" / "−12%", never a bare number, since the sign is the point.
- *
- * The sign is picked from the ROUNDED value, not the raw ratio — a −0.3%
- * swing must read as "0%", not "−0%".
- */
-function changeLabel(changeRatio: number): string {
-  const pct = Math.round(Math.abs(changeRatio) * 100);
-  if (pct === 0) return "0%";
-  return `${changeRatio > 0 ? "+" : "−"}${pct}%`;
+const percent = (rate: number) => `${Math.round(rate * 100)}%`;
+/** "4 points more than the 30 days before", from two rates. Points are taken from the rounded difference, so nothing reads as "0 points less". */
+function rateChange(now: number, before: number, days: number): string {
+  const points = Math.round((now - before) * 100);
+  return points === 0 ? `the same as the ${days} days before` : `${Math.abs(points)} point${Math.abs(points) === 1 ? "" : "s"} ${points > 0 ? "more" : "less"} than the ${days} days before`;
 }
+
+/** What the section found, before its chart. */
+const Says = ({ children }: { children: React.ReactNode }) => <p className="mb-4 text-[0.9375rem] text-pretty text-text-secondary">{children}</p>;
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const user = await requireUser();
@@ -51,7 +49,12 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const previousPeriod = previousStatsPeriod(period);
   const currency = user.currency;
 
-  const [activeDays, habits, previousHabits, weeks, food, tasks, previousTasks, financeTrend, spine] = await Promise.all([
+  const gridFrom = addDays(startOfWeek(today), -(GRID_WEEKS - 1) * 7), gridDays = eachDay(gridFrom, today);
+
+  const [doneRows, longHabits, mood, activeDays, habits, previousHabits, weeks, food, tasks, previousTasks, financeTrend, spine] = await Promise.all([
+    settle("stats-grid", getDoneDays(user.id, gridFrom, today, user.timezone)),
+    settle("stats-habit-weeks", getHabits(user.id, today, { historyDays: gridDays.length })),
+    settle("stats-mood", getMood(user.id, gridFrom, today)),
     settle("stats-active-days", getActiveDayCount(user.id, period.from, period.to)),
     settle("stats-habits", getHabits(user.id, today, { historyDays: period.days })),
     settle("stats-previous-habits", getHabits(user.id, previousPeriod.to, { historyDays: previousPeriod.days })),
@@ -63,14 +66,23 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     settle("stats-areas", getSpineDays(user.id, today, period.days)),
   ]);
 
-  const habitStats = habits ? aggregateHabitCompletion(habits) : null;
-  const previousHabitStats = previousHabits ? aggregateHabitCompletion(previousHabits) : null;
+  // Day by day, because a "4 times a week" habit is counted over its whole life, not over this period.
+  const kept = (list: typeof habits, until: string) => (list ? aggregateHabitCompletion(habitDays(list, until).map((d) => ({ scheduledCount: d.due, completedCount: d.done }))) : null);
+  const habitStats = kept(habits, today), previousHabitStats = kept(previousHabits, period.from);
   const longestStreak = habits ? longestActiveStreak(habits) : 0;
   const workoutsInWindow = weeks?.reduce((sum, w) => sum + w.workouts, 0) ?? 0;
-  const habitCandidates = habits?.filter((habit) => habit.scheduledCount > 0) ?? [];
+  const habitCandidates = habits?.filter((habit) => habit.streakUnit === "day" && habit.scheduledCount > 0) ?? [];
   const strongestHabit = [...habitCandidates].sort((a, b) => b.completionRate - a.completionRate || b.scheduledCount - a.scheduledCount)[0];
   const attentionHabit = [...habitCandidates].filter((habit) => habit.scheduledCount >= 3).sort((a, b) => a.completionRate - b.completionRate || b.scheduledCount - a.scheduledCount)[0];
-  const coverage = spine ? areaCoverage(spine) : [];
+  const coverage = spine ? areaCoverage(spine).sort((a, b) => b.daysTracked - a.daysTracked) : [];
+  const running = longestStreak ? habits?.find((h) => h.currentStreak === longestStreak) : undefined;
+
+  const days15 = longHabits ? habitDays(longHabits, today) : [];
+  const finding = doneRows ? findSomething({ habits: days15, mood: mood?.mood ?? new Map(), workouts: new Set(doneRows.filter((r) => r.kind === "workout").map((r) => r.date)), today }) : null;
+  // This week isn't over, and one Monday would read as a collapse.
+  const habitTrend = habitWeeks(days15).filter((w) => w.week < startOfWeek(today));
+  const taskWeeks = doneRows ? Array.from({ length: GRID_WEEKS }, (_, i) => addDays(gridFrom, i * 7)).map((week) => ({ week, n: doneRows.filter((r) => r.kind === "task" && startOfWeek(r.date) === week).reduce((sum, r) => sum + r.n, 0) })) : [];
+  const tasksDone = taskWeeks.reduce((sum, w) => sum + w.n, 0);
 
   // .at(-1) / .slice(0, -1) rather than a fixed index: "current" is always
   // the last entry regardless of how many months getFinanceTrend fetches, so
@@ -87,7 +99,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
 
   const netWorthNow = financeTrend?.netWorthByMonth.at(-1)?.netWorthMinor ?? 0;
   const netWorthThen = financeTrend?.netWorthByMonth[0]?.netWorthMinor;
-  const netWorthVsThen =
+  const netWorthChange =
     netWorthThen === undefined ? null : compareToAverage(netWorthNow, [netWorthThen]);
 
   const hasAnyData =
@@ -104,159 +116,115 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     activeDays !== null && habits !== null && weeks !== null && food !== null &&
     tasks !== null && financeTrend !== null && spine !== null && !hasAnyData;
 
-  return (
+  const spendMonths = financeTrend?.monthlySpend.filter((m) => m.hasHistory) ?? [];
+  const unit = 10 ** decimalsForCurrency(currency), money = (minor: number) => formatMoney(Math.round(minor / unit) * unit, { currency });
+  const spendGap = spendVsAverage ? Math.round(spendVsAverage.deltaValue / unit) : 0;
+  const worthPct = netWorthChange ? Math.round(netWorthChange.changeRatio * 100) : null;
+  const logged = activeDays === null ? null : `Something is logged on ${activeDays} of the last ${period.days} days.`;
+
+  if (showEmptyState) return (
     <div>
       <ModuleHeader module={lens("stats")} />
+      <EmptyState icon={BarChart3} message="Log a few days and this page will show you what they have in common." action={<Link href="/track" className={buttonVariants({ variant: "primary" })}>Log something</Link>} />
+    </div>
+  );
 
-      {showEmptyState ? (
-        <Pending
-          what="The whole year as one spine, habit heatmaps, spending trends and training volume — everything you track, over time."
-          rows={EXAMPLE}
-        />
-      ) : (
-        <div className="mt-4 space-y-3">
-          <div className="flex flex-wrap gap-2" aria-label="Review period">
-            {STATS_WINDOW_OPTIONS.map((option) => <Link key={option} href={`/stats?days=${option}`} aria-current={option === period.days ? "page" : undefined} className={`rounded-lg border px-3 py-2 text-sm ${option === period.days ? "border-accent bg-accent/10 text-text" : "border-border bg-surface text-text-secondary hover:bg-surface-2"}`}>Last {option} days</Link>)}
-          </div>
+  return (
+    <div className="panels space-y-4">
+      <div>
+        <ModuleHeader module={lens("stats")} />
+        {doneRows ? (
+          <SectionBoundary name="Your last 15 weeks">
+            <Card className="cut-card mt-3 p-5">
+              <h2 className={`font-display font-bold ${finding ? "text-[1.75rem] leading-tight" : "text-xl"}`}>{finding?.says ?? "Your last 15 weeks"}</h2>
+              <p className="mt-2 mb-5 text-[0.9375rem] text-pretty text-text-secondary">{finding?.because ?? "The stronger the square, the more you did that day."}</p>
+              <DayGrid days={doneDays(gridDays, doneRows)} />
+            </Card>
+          </SectionBoundary>
+        ) : <SectionUnavailable name="Your last 15 weeks" />}
+      </div>
 
-          {activeDays !== null ? (
-            <SectionBoundary name="Tracking coverage">
-              <Card>
-                <p className="text-sm text-text-secondary">Tracking coverage</p>
-                <p className="font-display text-4xl font-bold">
-                  <span data-numeric>
-                    {activeDays} / {period.days}
-                  </span>
-                </p>
-                <p className="mt-1 text-sm text-text-secondary">
-                  days with a recorded Atlas event in this {period.days}-day review
-                </p>
-              </Card>
-            </SectionBoundary>
-          ) : <SectionUnavailable name="Tracking coverage" />}
+      <div>
+        <nav className="segs" aria-label="How far back">
+          {STATS_WINDOW_OPTIONS.map((option) => <Link key={option} href={`/stats?days=${option}`} aria-current={option === period.days ? "page" : undefined}>{option} days</Link>)}
+        </nav>
+        {logged ? <p className="mt-3 text-[0.8125rem] text-text-muted">{logged}</p> : <div className="mt-3"><SectionUnavailable name="Days logged" /></div>}
+      </div>
 
-          {spine ? (
-            <SectionBoundary name="Your areas">
-              <Card>
-                <CardHeader title="Your areas" />
-                <p className="mb-3 text-sm text-text-secondary">
-                  Where Atlas has a dated record in the last {period.days} days.
-                </p>
-                <ul className="grid grid-cols-2 gap-x-4 divide-y divide-border sm:grid-cols-3">
-                  {coverage.map((area) => (
-                    <li key={area.family} className="flex items-baseline justify-between gap-2 py-2 text-sm">
-                      <span className="flex min-w-0 items-center gap-2"><span className="size-2 shrink-0 rounded-full" style={{ background: `var(--f-${area.family})` }} aria-hidden />{area.label}</span>
-                      <span data-numeric className="shrink-0 text-xs text-text-muted">{area.daysTracked}d</span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </SectionBoundary>
-          ) : <SectionUnavailable name="Your areas" />}
+      {spine ? (
+        <SectionBoundary name="Your areas">
+          <section>
+            <CardHeader title="Where your days went" />
+            <ul className="space-y-1">
+              {coverage.map((area) => (
+                <li key={area.family} className="flex min-h-8 items-center gap-3 text-[0.9375rem]">
+                  <span className="w-14 shrink-0">{area.label}</span>
+                  <span aria-hidden className="h-2.5 flex-1 bg-surface-2"><span className="grow-in block h-full" style={{ width: `${ratio(area.daysTracked, period.days) * 100}%`, background: `var(--f-${area.family})` }} /></span>
+                  <span data-numeric className="w-16 shrink-0 text-right text-[0.8125rem] text-text-muted">{area.daysTracked} day{area.daysTracked === 1 ? "" : "s"}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </SectionBoundary>
+      ) : <SectionUnavailable name="Your areas" />}
 
-          {weeks || food ? (
-            <SectionBoundary name="Body">
-              <Card>
-                <CardHeader title="Body" accent="body" icon={Dumbbell} />
-                <ul>
-                  {weeks ? (
-                    <StatRow
-                      title="Workouts logged"
-                      detail={`Last ${FITNESS_WEEKS} weeks`}
-                      value={String(workoutsInWindow)}
-                    />
-                  ) : null}
-                  {food ? <>
-                  <StatRow
-                    title="Food logged"
-                    detail={`Last ${period.days} days`}
-                    value={`${food.daysLogged} / ${period.days}`}
-                  />
-                  <StatRow title="Average energy" detail="On food-logged days" value={food.averages.kcal ? `${Math.round(food.averages.kcal)} kcal` : "—"} />
-                  <StatRow title="Average protein" detail="On food-logged days" value={food.averages.proteinG ? `${Math.round(food.averages.proteinG)} g` : "—"} />
-                  </> : null}
-                </ul>
-                {!weeks ? <SectionUnavailable name="Workouts" /> : !food ? <SectionUnavailable name="Food" /> : null}
-                {weeks && workoutsInWindow > 0 ? (
-                  <div className="mt-3">
-                    <VolumeChart data={weeks} />
-                  </div>
-                ) : null}
-              </Card>
-            </SectionBoundary>
-          ) : <SectionUnavailable name="Body" />}
+      {habits && habitStats ? (habits.length ? (
+        <SectionBoundary name="Habits">
+          <section>
+            <CardHeader title="Habits" accent="habits" icon={Repeat} />
+            {habitStats.scheduledCount ? <Says>You kept {percent(habitStats.rate)} of your daily habits in the last {period.days} days{previousHabitStats?.scheduledCount ? `, ${rateChange(habitStats.rate, previousHabitStats.rate, period.days)}` : ""}.</Says> : null}
+            {habitTrend.length > 1 ? <Trend label="Habits kept each week" color="var(--f-habits)" points={habitTrend.map((w) => ({ label: `Week of ${shortDate(w.week)}`, value: Math.round(ratio(w.done, w.due) * 100), shown: percent(ratio(w.done, w.due)), note: `${w.done} of ${w.due}` }))} /> : null}
+            <Rows className="mt-2">
+              {running ? <Row href={`/habits/${running.id}`} title={running.name} detail={running.id === strongestHabit?.id ? "Your longest run, and the one you keep most" : "Your longest run going"} end={<span className="text-spark">{longestStreak} {running.streakUnit}{longestStreak === 1 ? "" : "s"}</span>} /> : null}
+              {strongestHabit && strongestHabit.id !== running?.id ? <Row href={`/habits/${strongestHabit.id}`} title={strongestHabit.name} detail={`Kept most, ${strongestHabit.completedCount} of ${strongestHabit.scheduledCount}`} end={percent(strongestHabit.completionRate)} /> : null}
+              {attentionHabit && attentionHabit.id !== strongestHabit?.id ? <Row href={`/habits/${attentionHabit.id}`} title={attentionHabit.name} detail={`Kept least, ${attentionHabit.completedCount} of ${attentionHabit.scheduledCount}`} end={percent(attentionHabit.completionRate)} /> : null}
+            </Rows>
+          </section>
+        </SectionBoundary>
+      ) : null) : <SectionUnavailable name="Habits" />}
 
-          {financeTrend ? (
-            <SectionBoundary name="Money">
-              <Card>
-                <CardHeader title="Money" accent="money" icon={Wallet} />
-                <ul>
-                  <StatRow
-                    title="Spend vs 3-month average"
-                    detail="This month, same point"
-                    value={
-                      spendVsAverage
-                        ? changeLabel(spendVsAverage.changeRatio)
-                        : "Not enough history"
-                    }
-                  />
-                  <StatRow
-                    title="Net worth"
-                    detail={
-                      netWorthVsThen
-                        ? `${changeLabel(netWorthVsThen.changeRatio)} vs 6 months ago`
-                        : undefined
-                    }
-                    value={<Money minor={netWorthNow} currency={currency} tone="plain" />}
-                  />
-                </ul>
-              </Card>
-            </SectionBoundary>
-          ) : <SectionUnavailable name="Money" />}
+      {weeks || food ? (
+        <SectionBoundary name="Body">
+          <section>
+            <CardHeader title="Body" accent="body" icon={Dumbbell} />
+            {weeks ? <Says>{workoutsInWindow ? `You worked out ${workoutsInWindow === 1 ? "once" : `${workoutsInWindow} times`} in the last ${FITNESS_WEEKS} weeks.` : `No workouts in the last ${FITNESS_WEEKS} weeks.`}</Says> : <SectionUnavailable name="Workouts" />}
+            {weeks && workoutsInWindow > 0 ? <VolumeChart data={weeks} /> : null}
+            {food ? (food.daysLogged ? (
+              <Rows className="mt-2">
+                <Row href="/food" title="Energy on a usual day" detail={`From ${food.daysLogged} day${food.daysLogged === 1 ? "" : "s"} of food`} end={food.averages.kcal ? `${Math.round(food.averages.kcal).toLocaleString("en-IN")} kcal` : "Not known"} />
+                <Row href="/food" title="Protein on a usual day" end={food.averages.proteinG ? `${Math.round(food.averages.proteinG)} g` : "Not known"} />
+              </Rows>
+            ) : <p className="mt-3 text-[0.8125rem] text-text-muted">No food logged in the last {period.days} days.</p>) : <div className="mt-3"><SectionUnavailable name="Food" /></div>}
+          </section>
+        </SectionBoundary>
+      ) : <><SectionUnavailable name="Workouts" /><SectionUnavailable name="Food" /></>}
 
-          {habits && habitStats ? (
-            <SectionBoundary name="Habits">
-              <Card>
-                <CardHeader title="Habits" accent="habits" icon={Repeat} />
-                <ul>
-                  <StatRow
-                    title="Completion rate"
-                    detail={`${habitStats.completedCount} of ${habitStats.scheduledCount} scheduled${previousHabitStats ? ` · ${rateChange(habitStats.rate, previousHabitStats.rate)}` : ""}`}
-                    value={`${Math.round(habitStats.rate * 100)}%`}
-                  />
-                  <StatRow
-                    title="Longest streak running"
-                    value={longestStreak > 0 ? String(longestStreak) : "—"}
-                  />
-                  {strongestHabit ? <StatRow title="Strongest habit" detail={`${strongestHabit.completedCount}/${strongestHabit.scheduledCount} scheduled`} value={`${strongestHabit.name} · ${Math.round(strongestHabit.completionRate * 100)}%`} /> : null}
-                  {attentionHabit && attentionHabit.id !== strongestHabit?.id ? <StatRow title="Worth reviewing" detail={`${attentionHabit.completedCount}/${attentionHabit.scheduledCount} scheduled — a signal, not a failure`} value={`${attentionHabit.name} · ${Math.round(attentionHabit.completionRate * 100)}%`} /> : null}
-                </ul>
-              </Card>
-            </SectionBoundary>
-          ) : <SectionUnavailable name="Habits" />}
+      {financeTrend ? (
+        <SectionBoundary name="Money">
+          <section>
+            <CardHeader title="Money" accent="money" icon={Wallet} />
+            <Says>{!spendVsAverage ? "After a full month of spending, this compares it with your usual." : spendGap === 0 ? "You've spent what you usually have by this day of the month." : `You've spent ${money(Math.abs(spendVsAverage.deltaValue))} ${spendGap < 0 ? "less" : "more"} than you usually have by this day of the month.`}</Says>
+            {spendMonths.length > 1 ? <Bars label="Spent by this day of each month" color="var(--f-money)" start="last" points={spendMonths.map((m, i) => ({ label: monthLabel(m.month, { relativeTo: today }), value: Math.abs(m.spendMinor), shown: money(Math.abs(m.spendMinor)), note: `up to ${shortDate(addMonths(today, i + 1 - spendMonths.length))}` }))} /> : null}
+            <Rows className="mt-2">
+              {spendVsAverage ? <Row href="/finance" title="Your usual by now" detail={`Average of the last ${priorMonthsSpend.length === 1 ? "month" : `${priorMonthsSpend.length} months`}`} end={money(spendVsAverage.avgValue)} /> : null}
+              <Row href="/finance" title="Net worth" detail={worthPct === null ? undefined : worthPct === 0 ? "The same as 6 months ago" : `${Math.abs(worthPct)}% ${worthPct > 0 ? "more" : "less"} than 6 months ago`} end={formatMoney(netWorthNow, { currency })} />
+            </Rows>
+          </section>
+        </SectionBoundary>
+      ) : <SectionUnavailable name="Money" />}
 
-          {tasks ? (
-            <SectionBoundary name="Tasks">
-              <Card>
-                <CardHeader title="Tasks" accent="tasks" icon={CheckSquare} />
-                <ul>
-                  <StatRow
-                    title="Completion rate"
-                    detail={`${tasks.done} completed of ${tasks.total} scheduled${previousTasks ? ` · ${rateChange(ratio(tasks.done, tasks.total), ratio(previousTasks.done, previousTasks.total))}` : ""}`}
-                    value={`${Math.round(ratio(tasks.done, tasks.total) * 100)}%`}
-                  />
-                </ul>
-              </Card>
-            </SectionBoundary>
-          ) : <SectionUnavailable name="Tasks" />}
-        </div>
-      )}
+      {tasks ? (
+        <SectionBoundary name="Tasks">
+          <section>
+            <CardHeader title="Tasks" accent="tasks" icon={CheckSquare} />
+            <Says>{tasksDone ? `You finished ${tasksDone} ${tasksDone === 1 ? "task" : "tasks"} in the last ${taskWeeks.length} weeks.` : `No tasks finished in the last ${taskWeeks.length} weeks.`}</Says>
+            {tasksDone ? <Bars label="Tasks finished each week" color="var(--f-tasks)" points={taskWeeks.map((w) => ({ label: `Week of ${shortDate(w.week)}`, value: w.n, shown: `${w.n} finished` }))} /> : null}
+            {tasks.total ? <Rows className="mt-2"><Row href="/tasks" title={`Planned in the last ${period.days} days`} detail={previousTasks?.total ? sentence(rateChange(ratio(tasks.done, tasks.total), ratio(previousTasks.done, previousTasks.total), period.days)) : undefined} end={`${tasks.done} of ${tasks.total} done`} /></Rows> : null}
+          </section>
+        </SectionBoundary>
+      ) : <SectionUnavailable name="Tasks" />}
     </div>
   );
 }
 
-function rateChange(current: number, previous: number): string {
-  const points = Math.round((current - previous) * 100);
-  if (points === 0) return "unchanged from previous period";
-  return `${points > 0 ? "+" : "−"}${Math.abs(points)} percentage points vs previous period`;
-}
+const sentence = (words: string) => words[0].toUpperCase() + words.slice(1);

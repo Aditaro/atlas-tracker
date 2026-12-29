@@ -2,7 +2,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { addMonths, monthLabel, startOfMonth, shortDate } from "@/lib/dates";
 import { parseMonthParam } from "@/lib/goal-cadence";
@@ -31,13 +31,10 @@ export default async function GoalsReviewPage({ searchParams }: { searchParams: 
       } />
       <p className="mt-1 text-sm text-text-muted">How each goal went this month, from your own check-ins and records.</p>
       {rows.length === 0 ? <p className="py-10 text-center text-sm text-text-muted">No goals yet.</p> : (
-        <div className="mt-4 space-y-3">
+        <div className="panels mt-4 space-y-4">
           {rows.map((g) => (
             <Card key={g.id} className="space-y-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-medium">{g.title}</h2>
-                <span className="text-xs text-text-muted capitalize">{g.status}</span>
-              </div>
+              <CardHeader title={g.title} action={<span className="shrink-0 text-[0.8125rem] text-text-muted capitalize">{g.status}</span>} />
               {g.cadence ? (
                 <p className="text-sm">
                   {g.cadence.kind === "weekly"
@@ -66,7 +63,7 @@ export default async function GoalsReviewPage({ searchParams }: { searchParams: 
           ))}
           {blockers.length > 0 ? (
             <Card>
-              <h2 className="mb-2 font-medium">What got in the way</h2>
+              <CardHeader title="What got in the way" />
               <ul className="space-y-1 text-sm">
                 {blockers.map((b, i) => <li key={i}><span className="text-text-muted">{b.goal}, week of {shortDate(b.weekStart)}:</span> {b.text}</li>)}
               </ul>

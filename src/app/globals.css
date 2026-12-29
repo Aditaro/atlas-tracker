@@ -1,81 +1,77 @@
 @import "tailwindcss";
 
+@font-face { font-family: "Figtree"; src: url("./fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: block; }
+@font-face { font-family: "Figtree"; src: url("./fonts/figtree-ext.woff2") format("woff2"); font-weight: 300 900; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Chakra Petch"; src: url("./fonts/chakra-petch-500.woff2") format("woff2"); font-weight: 400 500; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("./fonts/chakra-petch-500-ext.woff2") format("woff2"); font-weight: 400 500; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Chakra Petch"; src: url("./fonts/chakra-petch-700.woff2") format("woff2"); font-weight: 600 700; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("./fonts/chakra-petch-700-ext.woff2") format("woff2"); font-weight: 600 700; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
 /* ---------------------------------------------------------------------------
-   Design system — "Day Spine"
+   Design system: "Blade"
    ---------------------------------------------------------------------------
-   The atomic unit of this app is a day. Every module writes dated rows that
-   converge on one timeline, so the interface is built around reading days:
-   a deep blue-slate ground with luminous data sitting on top of it.
+   Angular letters, one cut corner on the thing that matters most, and charts that open with what they found.
 
-   Dark is the primary mode — this gets used at night and in a gym — but light
-   is a fully selected palette, not an inversion.
+   Colour comes from Sanzo Wada's "A Dictionary of Color Combinations" (1933). Every accent, section and chart colour
+   below is a colour in the book, and each look takes its ground and accent from ONE of its numbered combinations:
+   plain is no. 302 (Antwarp Blue, Nile Blue). Grounds are that combination's deep colour thinned into white or black.
+   src/lib/look.test.ts checks both rules and that everything can be read.
 
-   Colour belongs to a FAMILY, not a screen. Six families carry the palette;
-   the screens inside a family share its hue and are told apart by icon and
-   label. Lenses (Calendar, Stats, Goals, Challenges) read data
-   rather than produce it, and take the accent instead of a family hue.
-
-   The six hues were selected as a categorical palette with colour-vision
-   distinction in mind. Colour is still never the only identifier: each use
-   must pair it with a label or icon.
-
-   Tuned for long, late use: body text sits near 13:1 rather than glaring white,
-   every muted label clears 4.5:1 on every surface, and family hues are softened
-   to one brightness so none of them shouts.
+   Colour belongs to a FAMILY, not a screen. Six families carry the palette; the screens inside a family share its hue
+   and are told apart by icon and label. Lenses (Calendar, Stats, Goals, Challenges) take the accent instead.
+   Colour is never the only identifier: pair it with a label or an icon.
 --------------------------------------------------------------------------- */
 
 :root {
   color-scheme: light; /* native date pickers, checkboxes and scrollbars follow the theme */
   /* Ground and surfaces */
-  --bg: #f1f3f5;
-  --surface: #fafbfc;
-  --surface-2: #eef1f4;
-  --surface-3: #e1e5ea;
-  --border: #e0e4e9;
-  --border-strong: #b9c0cb;
+  --bg: #edf5f7;
+  --surface: #fafcfd;
+  --surface-2: #e1eff2;
+  --surface-3: #d6e8ed;
+  --border: #d9eaee;
+  --border-strong: #94c3d0;
 
   /* Ink */
-  --text: #20252e;
-  --text-secondary: #4a5260;
-  --text-muted: #626a79;
+  --text: #0e262d;
+  --text-secondary: #094050;
+  --text-muted: #065166;
 
-  /* Family identity — six families from a categorical palette validated for
-     colour-vision deficiency and contrast in BOTH modes. Screens inside a
-     family share its hue and are told apart by their icon and label. */
-  --f-body: #b5532a;
-  --f-mind: #5b4fa8;
-  --f-money: #8f6410;
-  --f-habits: #1e7a58;
-  --f-tasks: #2f6cb0;
-  /* Sabi-ao: a muted blue-green slate. Events need not read as pink. */
-  --f-life: #4e6f74;
+  /* Families: Ochre Red, Blue Violet, Pale Raw Umber, Diamine Green, Deep Lyons Blue, Dark Medici Blue. In the dark:
+     Grenadine Pink, Grayish Lavender, Pyrite Yellow, Cobalt Green, Salvia Blue, Calamine Blue. */
+  --f-body: #ab544d;
+  --f-mind: #6450a1;
+  --f-money: #71502f;
+  --f-habits: #1a7444;
+  --f-tasks: #1c4286;
+  --f-life: #547076;
 
-  /* Status — reserved. Never used as a module or series colour, and always
+  /* Status: reserved. Never used as a module or series colour, and always
      shipped alongside an icon and a label. */
-  --good: #1e7a58;
-  --warn: #8f6410;
-  --critical: #bf3b39;
+  --good: #1a7444;
+  --warn: #71502f;
+  --critical: #a62c37;
 
   /* Accent — the progression/XP colour. Deliberately distinct from all
      module hues so "you levelled up" never reads as "this is a task". */
   /* Aizome-inspired indigo slate: quiet enough for long study sessions. */
   /* The star: streaks and finishing the day. Nothing else. */
-  --spark: #8f6410;
-  --accent: #33596e;
+  --spark: #ae5224;
+  --accent: #007190;
   --accent-ink: #ffffff;
   /* Slices of a chart, in this order. Checked for colour-blind readers side by side. */
-  --s1: #257de0;
-  --s2: #f47230;
-  --s3: #00b894;
-  --s4: #f2a600;
-  --s5: #ee7fac;
-  --s6: #008a17;
+  --s1: #006eb8;
+  --s2: #c53c69;
+  --s3: #00b49b;
+  --s4: #f37420;
+  --s5: #a36aa5;
+  --s6: #bc892b;
 
-  --radius: 0.875rem;
-  /* System fonts keep a fresh clone/build fully offline-capable. Browser
-     platform fonts are compact, readable and avoid a build-time font fetch. */
-  --atlas-font-display: ui-rounded, "Avenir Next", "Segoe UI", sans-serif;
-  --atlas-font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius: 0.5rem;
+  /* Both travel with the app, so it looks the same with no internet. What they lack (Devanagari, Japanese) falls to
+     the phone's own font. */
+  --atlas-font-display: "Chakra Petch", "Figtree", ui-sans-serif, sans-serif;
+  --atlas-font-sans: "Figtree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --atlas-font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   /* Flat by default. Depth is reserved for things that genuinely float —
      the quick-add sheet and the bottom bar — so nothing else competes. */
@@ -86,37 +82,37 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #14171c;
-    --surface: #1b1f26;
-    --surface-2: #222730;
-    --surface-3: #2c323d;
-    --border: #262b35;
-    --border-strong: #454d5c;
+    --bg: #0f1c20;
+    --surface: #122b32;
+    --surface-2: #17343c;
+    --surface-3: #2a505a;
+    --border: #204049;
+    --border-strong: #4b7480;
 
-    --text: #dde1e8;
-    --text-secondary: #aab1be;
-    --text-muted: #8f97a6;
+    --text: #e9eff0;
+    --text-secondary: #c1ced0;
+    --text-muted: #abbabd;
 
-    --f-body: #d98a68;
-    --f-mind: #a79ede;
-    --f-money: #cfa75a;
-    --f-habits: #6cb596;
-    --f-tasks: #7ba9dc;
-    --f-life: #8fb0b1;
+    --f-body: #f48067;
+    --f-mind: #b5b1d8;
+    --f-money: #cab356;
+    --f-habits: #96d1aa;
+    --f-tasks: #97acc8;
+    --f-life: #78cdd0;
 
-    --good: #6cb596;
-    --warn: #cfa75a;
-    --critical: #e58a86;
+    --good: #96d1aa;
+    --warn: #cab356;
+    --critical: #f58e84;
 
-    --spark: #e8b25c;
-    --accent: #9cc0cc;
-    --accent-ink: #14242c;
-    --s1: #338ced;
-    --s2: #e76624;
-    --s3: #00a888;
-    --s4: #d28e05;
-    --s5: #e24d8b;
-    --s6: #0aac23;
+    --spark: #fdbf68;
+    --accent: #bce4e5;
+    --accent-ink: #0b2a35;
+    --s1: #006eb8;
+    --s2: #c53c69;
+    --s3: #00b49b;
+    --s4: #f37420;
+    --s5: #a36aa5;
+    --s6: #bc892b;
 
     --shadow: none;
   }
@@ -125,37 +121,37 @@
 /* Explicit choice wins in both directions. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14171c;
-  --surface: #1b1f26;
-  --surface-2: #222730;
-  --surface-3: #2c323d;
-  --border: #262b35;
-  --border-strong: #454d5c;
+  --bg: #0f1c20;
+  --surface: #122b32;
+  --surface-2: #17343c;
+  --surface-3: #2a505a;
+  --border: #204049;
+  --border-strong: #4b7480;
 
-  --text: #dde1e8;
-  --text-secondary: #aab1be;
-  --text-muted: #8f97a6;
+  --text: #e9eff0;
+  --text-secondary: #c1ced0;
+  --text-muted: #abbabd;
 
-  --f-body: #d98a68;
-  --f-mind: #a79ede;
-  --f-money: #cfa75a;
-  --f-habits: #6cb596;
-  --f-tasks: #7ba9dc;
-  --f-life: #8fb0b1;
+  --f-body: #f48067;
+  --f-mind: #b5b1d8;
+  --f-money: #cab356;
+  --f-habits: #96d1aa;
+  --f-tasks: #97acc8;
+  --f-life: #78cdd0;
 
-  --good: #6cb596;
-  --warn: #cfa75a;
-  --critical: #e58a86;
+  --good: #96d1aa;
+  --warn: #cab356;
+  --critical: #f58e84;
 
-  --spark: #e8b25c;
-  --accent: #9cc0cc;
-  --accent-ink: #14242c;
-  --s1: #338ced;
-  --s2: #e76624;
-  --s3: #00a888;
-  --s4: #d28e05;
-  --s5: #e24d8b;
-  --s6: #0aac23;
+  --spark: #fdbf68;
+  --accent: #bce4e5;
+  --accent-ink: #0b2a35;
+  --s1: #006eb8;
+  --s2: #c53c69;
+  --s3: #00b49b;
+  --s4: #f37420;
+  --s5: #a36aa5;
+  --s6: #bc892b;
 
   --shadow: none;
 }
@@ -223,7 +219,8 @@
 
   h1, h2, h3, .display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
 
   ::selection {
@@ -434,6 +431,7 @@
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
@@ -442,6 +440,82 @@
 
 /* Motion: short, and only ever a response to something you did. The reduced-motion rule above switches it all off. */
 @layer utilities {
+  /* One corner cut, top right and bottom left. For the one thing a page is about, never for every card on it. */
+  .cut-card {
+    border: 0;
+    clip-path: polygon(0 0, calc(100% - 1rem) 0, 100% 1rem, 100% 100%, 1rem 100%, 0 calc(100% - 1rem));
+  }
+
+  /* Put `panels` on a page's stack of sections: each becomes its own solid panel, its title (CardHeader) on a band across the top. */
+  .panels > :is(section, nav):not(.cut-card) {
+    overflow: clip;
+    border: 1px solid var(--border-strong);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+
+  .panels > :is(section, nav):not(.bg-surface) {
+    padding: 1rem;
+  }
+
+  .panels > section > header:first-child {
+    margin: -1rem -1rem 0.75rem;
+    padding: 0.375rem 1rem;
+    min-height: 3rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  /* The slider that reads a chart: there for fingers, keys and screen readers, with the chart itself as its face. */
+  .scrub {
+    appearance: none;
+    margin: 0;
+    background: none;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .scrub::-webkit-slider-thumb {
+    appearance: none;
+    width: 2.75rem;
+    height: 100%;
+    opacity: 0;
+  }
+
+  .scrub::-moz-range-thumb {
+    opacity: 0;
+  }
+
+  /* A choice of a few: one tray, the picked one raised. Links or buttons, marked with aria-current or aria-pressed. */
+  .segs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+
+  .segs > * {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: calc(var(--radius) * 0.7);
+    padding-inline: 0.375rem;
+    text-align: center;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    color: var(--text-secondary);
+  }
+
+  .segs > :is([aria-current="true"], [aria-current="page"], [aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--accent);
+    font-weight: 600;
+    color: var(--accent-ink);
+  }
+
   .page-in {
     animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -478,12 +552,12 @@
   /* A bar filling up from nothing. */
   .grow-in {
     transform-origin: left;
-    animation: grow-in 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: grow-in 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .rise-in {
     transform-origin: bottom;
-    animation: rise-in 600ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: rise-in 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   /* A pie turning into place. */
@@ -649,50 +723,50 @@
    previews it. Contrast is checked in src/lib/story/look.test.ts.
 --------------------------------------------------------------------------- */
 [data-tale] { background: var(--bg); accent-color: var(--accent); }
-/* Burden: warm iron and pale copper, with the round corners of riveted plate. */
+/* Burden: warm iron and pale copper. No. 296: Pale Raw Umber, Ochraceous Salmon. */
 [data-tale][data-tale="burden"] {
-  --bg: light-dark(#f3efed, #1a1513);
-  --surface: light-dark(#fcfaf9, #221c19);
-  --surface-2: light-dark(#f3eeeb, #2b2420);
-  --surface-3: light-dark(#e4dcd7, #382f2a);
-  --border: light-dark(#e4dcd7, #322924);
-  --border-strong: light-dark(#bfb0a7, #5c4d45);
-  --text: light-dark(#2a221e, #e8e0da);
-  --text-secondary: light-dark(#574a43, #bbaea5);
-  --text-muted: light-dark(#6b5c54, #a4968b);
-  --accent: light-dark(#7d4a2c, #e3b995);
-  --accent-ink: light-dark(#ffffff, #2b1a10);
-  --radius: 1.125rem;
+  --bg: light-dark(#f5f3f0, #1b1917);
+  --surface: light-dark(#fcfcfb, #29241e);
+  --surface-2: light-dark(#efebe7, #332c24);
+  --surface-3: light-dark(#e8e3de, #4e453b);
+  --border: light-dark(#eae5e0, #3f372f);
+  --border-strong: light-dark(#c3b6a8, #73695e);
+  --text: light-dark(#241f19, #ece8e5);
+  --text-secondary: light-dark(#3f3021, #c8bdb5);
+  --text-muted: light-dark(#503b26, #b4a69d);
+  --accent: light-dark(#71502f, #d8a37b);
+  --accent-ink: light-dark(#ffffff, #2a1a0c);
+  --radius: 0.75rem;
 }
-/* Twice: ash and rose, cut square like a printed slip. */
+/* Twice: ash and rose. No. 337: Violet Carmine, Laelia Pink. */
 [data-tale][data-tale="twice"] {
-  --bg: light-dark(#f3f1f4, #18151a);
-  --surface: light-dark(#fcfbfc, #201c22);
-  --surface-2: light-dark(#efecf0, #29242c);
-  --surface-3: light-dark(#e3dee5, #352f39);
-  --border: light-dark(#e2dde4, #2e2832);
-  --border-strong: light-dark(#bcb2c0, #564d5d);
-  --text: light-dark(#27212a, #e6e0e8);
-  --text-secondary: light-dark(#524a57, #b6adb9);
-  --text-muted: light-dark(#655c6a, #a096a4);
-  --accent: light-dark(#84405f, #e0adc4);
-  --accent-ink: light-dark(#ffffff, #311522);
-  --radius: 0.5rem;
+  --bg: light-dark(#f5f1f2, #1b171a);
+  --surface: light-dark(#fcfbfc, #291f24);
+  --surface-2: light-dark(#efe8ea, #33262c);
+  --surface-3: light-dark(#e8e0e2, #4e3e44);
+  --border: light-dark(#eae2e4, #3f3137);
+  --border-strong: light-dark(#c3adb4, #736168);
+  --text: light-dark(#241b1f, #eae7ea);
+  --text-secondary: light-dark(#3f262f, #c5b8c0);
+  --text-muted: light-dark(#502d39, #afa1ab);
+  --accent: light-dark(#713b4c, #ca92a8);
+  --accent-ink: light-dark(#ffffff, #2c141d);
+  --radius: 0.25rem;
 }
-/* Morning: midnight, and the glow of a vending machine. */
+/* Morning: deep night, and the glow of a vending machine. No. 284: Dusky Green, Sea Green. */
 [data-tale][data-tale="morning"] {
-  --bg: light-dark(#ebeff5, #0c111d);
-  --surface: light-dark(#f8fafd, #131a29);
-  --surface-2: light-dark(#eaeff6, #1a2334);
-  --surface-3: light-dark(#d8e0ec, #243046);
-  --border: light-dark(#dbe2ed, #1f293b);
-  --border-strong: light-dark(#a9b6cb, #3f4e69);
-  --text: light-dark(#1a2334, #dbe3f0);
-  --text-secondary: light-dark(#414e64, #a6b2c6);
-  --text-muted: light-dark(#55637b, #8f9cb3);
-  --accent: light-dark(#17635f, #84d6cf);
-  --accent-ink: light-dark(#ffffff, #07262a);
-  --radius: 0.875rem;
+  --bg: light-dark(#edf3f2, #0f1919);
+  --surface: light-dark(#fafcfc, #122422);
+  --surface-2: light-dark(#e1ebe9, #172c2a);
+  --surface-3: light-dark(#d6e3e1, #2a4542);
+  --border: light-dark(#d9e5e3, #203735);
+  --border-strong: light-dark(#94b5b1, #4b6866);
+  --text: light-dark(#0e1f1e, #d6eae8);
+  --text-secondary: light-dark(#09302c, #90c1bd);
+  --text-muted: light-dark(#063b35, #73aca7);
+  --accent: light-dark(#004f46, #00b49b);
+  --accent-ink: light-dark(#ffffff, #03231f);
+  --radius: 0.5rem;
 }
 
 .skyline { display: none; }
@@ -719,3 +793,66 @@
 @keyframes shake { 15%, 55% { transform: translate(-3px, 2px); } 35%, 75% { transform: translate(3px, -1px); } }
 @keyframes white-sky { 20% { filter: brightness(2.2) saturate(0.2); } }
 @keyframes lamps { 0%, 30%, 55% { filter: brightness(0.35); } 15%, 45%, 70% { filter: none; } }
+
+/* Full-screen moments: see src/components/moments. Every one ends where it would have been drawn, so with less motion only the picture is left. */
+/* Only what moves turns about its own middle; a drawing placed with `transform` keeps the middle it was given. */
+/* No weight of its own, so a scene can turn about another point. */
+:where(.moment [class*="m-"]:is(path, circle, rect, g, svg)) { transform-box: fill-box; transform-origin: center; }
+.moment .m-draw, .moment .m-brush, .moment .m-cut, .moment .m-spark { stroke-dasharray: 1; }
+.moment .m-hit { animation: m-hit 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.moment .m-draw { animation: m-draw 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.moment .m-brush { animation: m-draw 1300ms cubic-bezier(0.6, 0, 0.25, 1) backwards; }
+.moment .m-cut { opacity: 0.14; animation: m-cut 420ms linear backwards; }
+.moment .m-spark { opacity: 0; animation: m-spark 420ms ease-out backwards; }
+.moment .m-fade { animation: from-dark 500ms ease-out backwards; }
+.moment .m-pop { animation: m-pop 460ms cubic-bezier(0.34, 1.5, 0.64, 1) backwards; }
+.moment .m-rise { animation: m-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.moment .m-last { animation: m-last 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.moment .m-eclipse { transform: translateX(212px); animation: m-eclipse 1600ms cubic-bezier(0.45, 0, 0.3, 1) backwards; }
+.moment .m-walk { transform-box: view-box; transform-origin: 180px 300px; animation: m-walk 2200ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.moment .m-cool { animation: m-cool 2100ms ease-in backwards; }
+.moment .m-petal { opacity: 0; animation: m-petal 2600ms linear backwards; }
+.moment .m-drop-left, .moment .m-drop-right { opacity: 0; animation: m-drop 1500ms cubic-bezier(0.5, 0, 0.9, 0.6) backwards; --by: -50px; --turn: -24deg; }
+.moment .m-drop-right { --by: 50px; --turn: 24deg; }
+.moment .m-land { animation: m-land 480ms cubic-bezier(0.5, 0, 0.4, 1) backwards; }
+.moment .m-ring { opacity: 0; animation: m-ring 800ms ease-out backwards; }
+.moment .m-shake { animation: m-shake 420ms ease-out; }
+.moment .m-arrow { animation: m-arrow 230ms ease-in backwards; }
+.moment .m-old { opacity: 0; animation: m-old 1100ms ease-in backwards; }
+.moment .m-stand { animation: m-stand 700ms cubic-bezier(0.34, 1.4, 0.64, 1) 1000ms backwards; }
+.moment .m-tip { transform-origin: 85% 100%; transform: rotate(82deg); animation: m-tip 420ms cubic-bezier(0.5, 0, 0.75, 0.4) backwards; }
+.moment .m-set { animation: m-set 420ms cubic-bezier(0.5, 0, 0.4, 1) backwards; }
+.moment .m-from-left, .moment .m-from-right { --by: -220px; animation: m-slide 380ms cubic-bezier(0.5, 0, 0.3, 1.2) backwards; }
+.moment .m-from-right { --by: 220px; }
+.moment .m-heave { animation: m-heave 700ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.moment .m-chalk { opacity: 0; animation: m-chalk 1100ms ease-out backwards; }
+.moment .m-throw { animation: m-throw 260ms cubic-bezier(0.5, 0, 0.9, 0.8) backwards; }
+.moment .m-film { animation: m-film 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.moment .m-pan { transform: translateX(-2%); animation: m-pan 5s cubic-bezier(0.2, 0.6, 0.3, 1) backwards; }
+
+@keyframes m-hit { from { transform: scale(1.3); } }
+@keyframes m-draw { from { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes m-cut { from { stroke-dashoffset: 1; opacity: 1; } 35% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes m-spark { from { stroke-dashoffset: 1; opacity: 0; } 20% { opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -1; opacity: 0; } }
+@keyframes m-pop { from { transform: scale(0); } }
+@keyframes m-rise { from { transform: translateY(160px); opacity: 0; } }
+@keyframes m-last { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes m-eclipse { from { transform: none; } }
+@keyframes m-walk { from { transform: scale(0.5); } }
+@keyframes m-cool { from, 55% { fill: var(--spark); } }
+@keyframes m-petal { from { opacity: 0; transform: none; } 15% { opacity: 0.9; } to { opacity: 0; transform: translate(-70px, 420px) rotate(320deg); } }
+@keyframes m-drop { from, 55% { opacity: 1; transform: none; } to { opacity: 0; transform: translate(var(--by), 420px) rotate(var(--turn)); } }
+@keyframes m-land { from { transform: translateY(-420px); opacity: 0; } 60% { opacity: 1; } 80% { transform: translateY(8px) scaleY(0.94); } }
+@keyframes m-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes m-shake { 20% { transform: translate(7px, -9px); } 45% { transform: translate(-5px, 6px); } 70% { transform: translate(3px, -3px); } }
+@keyframes m-arrow { from { transform: translate(-280px, 474px); } }
+@keyframes m-old { from, 45% { opacity: 1; transform: none; } to { opacity: 0; transform: translate(26px, 40px) rotate(70deg); } }
+@keyframes m-stand { from { transform: translateY(60px) scale(0.5); opacity: 0; } }
+@keyframes m-tip { from { transform: none; } }
+@keyframes m-set { from { transform: translateY(-260px); opacity: 0; } 85% { transform: translateY(4px); } }
+@keyframes m-slide { from { transform: translateX(var(--by)); opacity: 0; } }
+@keyframes m-heave { 30% { transform: translateY(26px); } 65% { transform: translateY(-14px); } }
+@keyframes m-chalk { from { opacity: 0.5; transform: scale(0.2); } to { opacity: 0; transform: translateY(-50px) scale(2.2); } }
+@keyframes m-throw { from { transform: translate(-200px, 420px) scale(3) rotate(-540deg); opacity: 0; } 30% { opacity: 1; } }
+@keyframes m-film { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
+@keyframes m-pan { from { transform: translateX(-32%); } }

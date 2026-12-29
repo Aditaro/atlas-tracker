@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { Pencil, Star } from "lucide-react";
 import { IngredientChecklist } from "@/components/food/ingredient-checklist";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { ActButton } from "@/components/ui/act-button";
@@ -33,46 +33,41 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   ].filter(Boolean);
 
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader module="food" title={recipe.name} back={{ href: "/food", label: "Food" }} actions={<><Link href={`/food/recipes/${id}/edit`} className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={`Edit ${recipe.name}`}><Pencil className="size-[1.125rem]" /></Link><ActButton icon="delete" url={`/api/food/recipes/${id}`} method="DELETE" ask={`Delete “${recipe.name}”? Its ingredients and steps go too.`} preview={recipe.method} goTo="/food" aria-label={`Delete ${recipe.name}`}>Delete</ActButton></>} />
 
-      {recipe.tags.length > 0 || facts.length > 0 || recipe.favourite ? (
-        <p className="mt-1 text-sm text-text-muted">
-          {[recipe.favourite && "Favourite", ...facts, ...recipe.tags].filter(Boolean).join(" · ")}
-        </p>
+      <div className="empty:hidden">
+        {facts.length || recipe.favourite ? <p className="flex items-center gap-1.5 text-sm text-text-secondary">{recipe.favourite ? <><Star className="size-4 fill-current text-body" aria-hidden /><span className="sr-only">Favourite.</span></> : null}{facts.join(", ")}</p> : null}
+        {recipe.tags.length ? <p className="mt-0.5 text-sm text-text-muted">{recipe.tags.join(", ")}</p> : null}
+      </div>
+
+      <div><Card className="cut-card">
+        <h2 className="mb-1 text-base font-semibold">Ingredients</h2>
+        {ingredients.length > 0 ? <IngredientChecklist items={ingredients} /> : <p className="text-sm text-text-muted">No ingredients listed yet.</p>}
+      </Card></div>
+
+      <section>
+        <CardHeader title="Method" />
+        {steps.length > 0 ? (
+          <ol className="-my-2">
+            {steps.map((step, index) => (
+              <li key={index} className="flex gap-3 py-2">
+                <span aria-hidden data-numeric className="w-6 shrink-0 font-display text-xl leading-6 font-bold text-body">{index + 1}</span>
+                <span className="min-w-0 text-base leading-relaxed break-words">{step}</span>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="text-sm text-text-muted">No steps written yet.</p>}
+      </section>
+
+      {perServing.length > 0 ? (
+        <section>
+          <CardHeader title="Per serving" />
+          <p data-numeric className="text-[0.9375rem]">{perServing.join(", ")}</p>
+        </section>
       ) : null}
 
-      <div className="mt-4 space-y-3">
-        <Card>
-          <CardHeader title="Ingredients" />
-          {ingredients.length > 0 ? <IngredientChecklist items={ingredients} /> : <p className="text-sm text-text-muted">No ingredients listed yet.</p>}
-        </Card>
-
-        <Card>
-          <CardHeader title="Method" />
-          {steps.length > 0 ? (
-            <ol className="list-decimal space-y-2 pl-5 text-sm">
-              {steps.map((step, index) => <li key={index}>{step}</li>)}
-            </ol>
-          ) : (
-            <p className="text-sm text-text-muted">No steps written yet.</p>
-          )}
-        </Card>
-
-        {perServing.length > 0 ? (
-          <Card>
-            <CardHeader title="Per serving" />
-            <p className="text-sm">{perServing.join(" · ")}</p>
-          </Card>
-        ) : null}
-
-        {recipe.link ? (
-          <a href={recipe.link} target="_blank" rel="noreferrer noopener" className={buttonVariants({ variant: "surface" })}>
-            Open the original recipe
-          </a>
-        ) : null}
-
-      </div>
+      {recipe.link ? <a href={recipe.link} target="_blank" rel="noreferrer noopener" className={buttonVariants()}>Open the original recipe</a> : null}
     </div>
   );
 }

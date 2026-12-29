@@ -3,7 +3,6 @@ import { ActButton } from "@/components/ui/act-button";
 import { TransactionForm } from "@/components/finance/transaction-form";
 import { Money } from "@/components/finance/money-figure";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { addMonths, shortDate } from "@/lib/dates";
@@ -70,14 +69,10 @@ export default async function TransactionPage({
       />
 
       {isTransfer ? (
-        <Card className="mt-4">
-          <p className="text-sm text-text-secondary">
-            Both sides of this transfer move together. Changing the amount or
-            the date here changes them on the other side too — a transfer that
-            disagrees with itself would invent money out of nowhere.
-          </p>
+        <div className="mt-2">
+          <p className="text-[0.9375rem] text-text-secondary">Change the amount or the date here, and the other side changes with it.</p>
           {other ? (
-            <p className="mt-2 text-sm">
+            <p className="mt-1 text-[0.9375rem]">
               The other side:{" "}
               <span className="font-medium">{other.accountName}</span>{" "}
               <Money minor={other.amountMinor} currency={user.currency} />{" "}
@@ -86,7 +81,7 @@ export default async function TransactionPage({
               </span>
             </p>
           ) : null}
-        </Card>
+        </div>
       ) : null}
 
       <TransactionForm

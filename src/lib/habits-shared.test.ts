@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { amountInName, describeSchedule } from "./habits-shared";
+import { amountInName, daysText, describeSchedule, lastDays } from "./habits-shared";
+import type { DayCell } from "./streaks";
 import { habitInputSchema, scheduleSchema, slipInputSchema } from "./habit-schemas";
 
 const validHabit = { name: "Read", schedule: { kind: "daily" } };
@@ -167,5 +168,15 @@ describe("amountInName", () => {
     expect(amountInName("Sleep by 11 pm")).toBeNull();
     expect(amountInName("Wake up at 6am")).toBeNull();
     expect(amountInName("Meditate")).toBeNull();
+  });
+});
+
+describe("a strip of days", () => {
+  it("starts with days off when the habit is newer, and never calls an open day missed", () => {
+    const cell = (status: DayCell["status"], value = 0) => ({ date: "2026-12-28", status, value, scheduled: true });
+    const week = lastDays([cell("completed", 1), cell("missed", 0.5), cell("missed"), cell("not_scheduled"), cell("pending")], 7);
+    expect(week).toEqual(["off", "off", "done", "part", "missed", "off", "off"]);
+    expect(daysText(week)).toBe("Last seven days: kept 1 of 3");
+    expect(daysText(lastDays([], 7))).toBe("Last seven days: nothing yet");
   });
 });

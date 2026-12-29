@@ -7,10 +7,11 @@ export function useMeasureToday({ id, today, value }: { id: string; today: strin
   const { act, error, pending } = useAct();
   const [text, setText] = useState(value === null ? "" : String(value));
   const n = Number(text);
-  const valid = text.trim() !== "" && Number.isFinite(n);
+  /** A real number, and not the one already saved. */
+  const changed = text.trim() !== "" && Number.isFinite(n) && n !== value;
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (valid) void act(`/api/metrics/${id}/points`, "POST", { points: [{ date: today, value: n }] });
+    if (changed) void act(`/api/metrics/${id}/points`, "POST", { points: [{ date: today, value: n }] });
   }
-  return { text, setText, valid, error, pending, submit };
+  return { text, setText, changed, error, pending, submit };
 }

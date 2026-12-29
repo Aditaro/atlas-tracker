@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, ne } from "drizzle-orm";
+import { decimalsForCurrency } from "@/lib/money";
 import { db } from "@/db";
 import { accounts, goalCheckins, goalLinks, goalMilestones, goalNotes, goals, habits, hobbies, metricPoints, metricSeries, projects, routines, transactions } from "@/db/schema";
 import { computeGoalProgressFromPoints, reachedOn, type GoalProgress, type SourcePoint } from "@/lib/goals";
@@ -66,9 +67,10 @@ export async function getGoalSources(userId: string): Promise<GoalSourceOption[]
 /**
  * Goal progress reads existing domain records. Nothing in this query is a
  * progress cache: stale derived values are worse than a slightly heavier read.
+ * `brief` is for where each one stands and no more: no notes, check-ins, checkpoints or day it was reached, and none you stopped.
  */
-export async function getGoalSummaries(userId: string, today: DateString): Promise<GoalSummary[]> {
-  const goalRows = await db.select().from(goals).where(eq(goals.userId, userId)).orderBy(asc(goals.status), desc(goals.createdAt));
+export async function getGoalSummaries(userId: string, today: DateString, { brief = false } = {}): Promise<GoalSummary[]> {
+  const goalRows = await db.select().from(goals).where(and(eq(goals.userId, userId), brief ? ne(goals.status, "abandoned") : undefined)).orderBy(asc(goals.status), desc(goals.createdAt));
   if (goalRows.length === 0) return [];
   const links = await db.select().from(goalLinks).where(inArray(goalLinks.goalId, goalRows.map((goal) => goal.id)));
   type StoredGoalLink = (typeof links)[number];
@@ -82,7 +84,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
     );
   }
   const goalIds = goalRows.map((goal) => goal.id);
-  const [checkinRows, milestoneRows, noteRows] = await Promise.all([
+  const [checkinRows, milestoneRows, noteRows] = brief ? [[], [], []] : await Promise.all([
     db.select().from(goalCheckins).where(inArray(goalCheckins.goalId, goalIds)).orderBy(desc(goalCheckins.weekStart)),
     db.select().from(goalMilestones).where(inArray(goalMilestones.goalId, goalIds)).orderBy(asc(goalMilestones.dueOn)),
     db.select().from(goalNotes).where(inArray(goalNotes.goalId, goalIds)).orderBy(desc(goalNotes.date), desc(goalNotes.createdAt)),
@@ -117,8 +119,9 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
   for (const row of routineRows) labelBySource.set(`workout:${row.id}`, { label: row.name, unit: "workouts" });
   const addPoint = (key: string, point: SourcePoint) => { const group = pointGroups.get(key); if (group) group.push(point); else pointGroups.set(key, [point]); };
   for (const row of pointRows) addPoint(`metric_series:${row.seriesId}`, { date: row.date, value: row.value });
-  for (const row of transactionRows) addPoint(`account:${row.accountId}`, { date: row.date, value: row.amountMinor / 100 });
-  const openingByAccount = new Map(accountRows.map((row) => [row.id, row.openingBalanceMinor / 100]));
+  const unitOf = new Map(accountRows.map((row) => [row.id, 10 ** decimalsForCurrency(row.currency)]));
+  for (const row of transactionRows) addPoint(`account:${row.accountId}`, { date: row.date, value: row.amountMinor / (unitOf.get(row.accountId) ?? 100) });
+  const openingByAccount = new Map(accountRows.map((row) => [row.id, row.openingBalanceMinor / unitOf.get(row.id)!]));
 
   return goalRows.map((goal) => {
     const goalLinkList = linksByGoal.get(goal.id) ?? [];
@@ -170,7 +173,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
       ...base, cadence, unit: goal.unit ?? (link.sourceType === "hobby" ? (link.aggregation === "count" ? "sessions" : "hours") : source.unit), breakdown,
       source: { type: link.sourceType, label: keys.length > 1 ? keys.map((k) => labelBySource.get(k)!.label).join(" + ") : source.label, aggregation: link.aggregation },
       progress: computeGoalProgressFromPoints(...measured),
-      reachedOn: reachedOn(...measured),
+      reachedOn: brief ? null : reachedOn(...measured),
     } satisfies GoalSummary;
   });
 }

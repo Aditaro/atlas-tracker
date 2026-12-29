@@ -51,3 +51,7 @@ describe("readMoney", () => {
     }
   });
 });
+
+describe("commas", () => {
+  it.each([["lunch 12,50", "12.50"], ["lunch 1,250", "1250"], ["rent 1,25,000", "125000"]])("%s is %s", (line, amount) => expect(readMoney(line, "2026-12-29").amount).toBe(amount));
+});

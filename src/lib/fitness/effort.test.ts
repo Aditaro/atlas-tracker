@@ -1,31 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  averageRir,
   displayEffort,
-  effortSummary,
-  HARD_RIR,
-  hasAnyEffort,
-  isHardSet,
-  MIN_RATED,
   rirOf,
-  SCALE_BOUNDS,
-  stepEffort,
   toScale,
-  type EffortScale,
 } from "./effort";
-import type { SetKind } from "./sets";
-
-const rated = (
-  rpe: number | null,
-  effortScale: EffortScale | null,
-  over: { kind?: SetKind; completed?: boolean } = {},
-) => ({
-  rpe,
-  effortScale,
-  kind: over.kind ?? ("normal" as SetKind),
-  completed: over.completed ?? true,
-});
 
 describe("rirOf", () => {
   it("passes an RIR rating through", () => {
@@ -104,101 +83,5 @@ describe("displayEffort", () => {
 
   it("keeps an unrated set unrated", () => {
     expect(displayEffort({ rpe: null, effortScale: null }, "rir")).toBeNull();
-  });
-});
-
-describe("isHardSet", () => {
-  it("counts a set at or under the threshold", () => {
-    expect(isHardSet({ rpe: HARD_RIR, effortScale: "rir" })).toBe(true);
-    expect(isHardSet({ rpe: HARD_RIR + 1, effortScale: "rir" })).toBe(false);
-  });
-
-  it("does not count an unrated set as hard", () => {
-    expect(isHardSet({ rpe: null, effortScale: null })).toBe(false);
-  });
-});
-
-describe("averageRir", () => {
-  const five = Array.from({ length: MIN_RATED }, () => rated(2, "rir"));
-
-  it("averages once there are enough ratings to mean something", () => {
-    expect(averageRir(five)).toBe(2);
-  });
-
-  it("refuses to average a single tap", () => {
-    expect(averageRir([rated(1, "rir")])).toBeNull();
-  });
-
-  it("ignores warm-ups and unticked sets", () => {
-    const polluted = [
-      ...five,
-      rated(5, "rir", { kind: "warmup" }),
-      rated(5, "rir", { completed: false }),
-    ];
-    expect(averageRir(polluted)).toBe(2);
-  });
-
-  it("mixes the two scales correctly", () => {
-    // RIR 2 and RPE 8 are the same effort, so the mean is 2, not 5.
-    const mixed = [
-      rated(2, "rir"), rated(8, "rpe"), rated(2, "rir"),
-      rated(8, "rpe"), rated(2, "rir"),
-    ];
-    expect(averageRir(mixed)).toBe(2);
-  });
-});
-
-describe("effortSummary", () => {
-  it("separates how much you did from how hard it was", () => {
-    const sets = [
-      rated(1, "rir"), rated(2, "rir"), rated(3, "rir"),
-      rated(4, "rir"), rated(5, "rir"),
-    ];
-    const summary = effortSummary(sets);
-    expect(summary.rated).toBe(5);
-    expect(summary.hard).toBe(3);
-    expect(summary.hardShare).toBeCloseTo(0.6, 6);
-  });
-
-  it("does not count unrated sets against the share", () => {
-    const summary = effortSummary([
-      rated(1, "rir"),
-      rated(null, null),
-      rated(null, null),
-    ]);
-    expect(summary.rated).toBe(1);
-    expect(summary.hardShare).toBe(1);
-  });
-
-  it("reports null rather than zero when nothing was rated", () => {
-    const summary = effortSummary([rated(null, null)]);
-    expect(summary.hardShare).toBeNull();
-    expect(summary.averageRir).toBeNull();
-  });
-});
-
-describe("hasAnyEffort", () => {
-  it("decides whether the column is worth showing", () => {
-    expect(hasAnyEffort([{ rpe: null, effortScale: null }])).toBe(false);
-    expect(hasAnyEffort([{ rpe: 0, effortScale: "rir" }])).toBe(true);
-  });
-});
-
-describe("stepEffort", () => {
-  it("starts at the easy end going up and the hard end coming down", () => {
-    expect(stepEffort("rir", null, 1)).toBe(SCALE_BOUNDS.rir.min);
-    expect(stepEffort("rir", null, -1)).toBe(SCALE_BOUNDS.rir.max);
-  });
-
-  it("clamps to the scale's bounds", () => {
-    expect(stepEffort("rir", 0, -1)).toBe(0);
-    expect(stepEffort("rir", 5, 1)).toBe(5);
-    expect(stepEffort("rpe", 6, -1)).toBe(6);
-    expect(stepEffort("rpe", 10, 1)).toBe(10);
-  });
-
-  it("steps by one inside them", () => {
-    expect(stepEffort("rpe", 8, 1)).toBe(9);
-    expect(stepEffort("rir", 3, -1)).toBe(2);
   });
 });

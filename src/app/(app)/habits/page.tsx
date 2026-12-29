@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { Heatmap } from "@/components/habits/heatmap";
+import { WeekLetters, WeekStrip } from "@/components/habits/heatmap";
 import { VitalityCard } from "@/components/habits/vitality-card";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, EmptyState } from "@/components/ui/card";
+import { CardHeader, EmptyState } from "@/components/ui/card";
+import { Rows } from "@/components/ui/rows";
 import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
+import { daysText, lastDays } from "@/lib/habits-shared";
 import { getHabits } from "@/lib/queries/habits";
 import { getStored } from "@/lib/queries/storage";
 import { userToday } from "@/lib/queries/today";
@@ -44,8 +46,9 @@ export default async function HabitsPage() {
       />
 
       {active.length === 0 ? (
-        <Card className="mt-4">
           <EmptyState
+            icon={MODULES.habits.icon}
+            family="habits"
             message="No habits yet. Pick one thing you want to do more often. You can change it later."
             action={
               <Link
@@ -56,17 +59,21 @@ export default async function HabitsPage() {
               </Link>
             }
           />
-        </Card>
       ) : (
-        <><VitalityCard vitality={vitality} /><ul className="mt-4 space-y-3">
-          {active.map((habit) => (
-            <HabitCard key={habit.id} habit={habit} />
-          ))}
-        </ul></>
+        <>
+          <VitalityCard vitality={vitality} />
+          <div className="panels mt-4">
+            <section>
+              <CardHeader title="The last seven days" />
+              <WeekLetters today={today} />
+              <Rows className="-mb-2">{active.map((habit) => <HabitLine key={habit.id} habit={habit} />)}</Rows>
+            </section>
+          </div>
+        </>
       )}
 
       {archived.length > 0 ? (
-        <Link href="/storage?kind=habits" className="mt-4 inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text">
+        <Link href="/storage?kind=habits" className="mt-4 inline-flex min-h-11 items-center text-[0.8125rem] text-text-muted hover:text-text">
           {archived.length} archived in storage
         </Link>
       ) : null}
@@ -76,51 +83,31 @@ export default async function HabitsPage() {
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
-function HabitCard({ habit }: { habit: HabitSummary }) {
+function HabitLine({ habit }: { habit: HabitSummary }) {
+  const slip = habit.breakStats?.daysSinceLastSlip;
   return (
     <li>
-      <Link
-        href={`/habits/${habit.id}`}
-        className="block rounded-card border border-border bg-surface p-4 transition-colors hover:bg-surface-2"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate font-medium">{habit.name}</p>
-            <p className="mt-0.5 truncate text-xs text-text-muted">
-              {habit.scheduleLabel}
-              {habit.unit ? ` · ${habit.targetValue} ${habit.unit}` : ""}
-              {habit.archived ? " · archived" : ""}
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {habit.currentStreak > 0 ? (
-              <span className="text-right">
-                <span className="block font-display text-lg leading-none font-bold text-habits">
-                  {habit.currentStreak}
-                </span>
-                <span className="block text-[10px] text-text-muted">
-                  {habit.streakUnit}{habit.currentStreak === 1 ? "" : "s"}
-                </span>
-              </span>
-            ) : null}
-            <ChevronRight className="size-4 text-text-muted" aria-hidden />
-          </div>
-        </div>
-
-        {habit.kind === "break" ? (
-          <p className="mt-3 text-xs text-text-secondary">
-            {habit.breakStats?.daysSinceLastSlip == null
-              ? "No slips yet"
-              : `${days(habit.breakStats.daysSinceLastSlip)} since last slip`}
-            {" · "}Best {days(habit.longestStreak)}
-            {habit.breakMode === "limit"
-              ? ` · Today ${habit.breakStats?.todayCount ?? 0}/${habit.dailyCap}`
-              : ""}
-          </p>
-        ) : (
-          <Heatmap days={habit.recent.slice(-7)} className="mt-3" />
-        )}
+      <Link href={`/habits/${habit.id}`} className="press block py-3">
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0">
+            <span className="block text-[0.9375rem] leading-tight font-medium break-words">{habit.name}</span>
+            <span className="mt-0.5 block truncate text-[0.8125rem] text-text-muted">{habit.scheduleLabel}{habit.unit ? `, ${habit.targetValue} ${habit.unit}` : ""}</span>
+          </span>
+          {habit.currentStreak > 0 ? (
+            <span className="flex shrink-0 items-baseline gap-1 text-spark">
+              <span data-numeric className="font-display text-xl leading-none font-bold">{habit.currentStreak}</span>
+              <span className="text-[0.8125rem]">{habit.streakUnit}{habit.currentStreak === 1 ? "" : "s"}</span>
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-2 block">
+          {habit.kind === "break" ? (
+            <span className="block text-[0.8125rem] text-text-secondary">
+              {slip == null ? "No slips yet" : `${days(slip)} since last slip`}, best {days(habit.longestStreak)}
+              {habit.breakMode === "limit" ? <span className="block">Today {habit.breakStats?.todayCount ?? 0} of {habit.dailyCap}</span> : null}
+            </span>
+          ) : <WeekStrip days={habit.recent} label={daysText(lastDays(habit.recent, 7))} />}
+        </span>
       </Link>
     </li>
   );

@@ -84,7 +84,7 @@ class Opening(context: Context, first: Boolean) : FrameLayout(context) {
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
-    private fun words(size: Float) = TextView(context).apply { textSize = size; setTextColor(ink); gravity = Gravity.CENTER; maxWidth = dp(320) }
+    private fun words(size: Float) = TextView(context).apply { textSize = size; setTextColor(ink); gravity = Gravity.CENTER; maxWidth = dp(320); typeface = resources.getFont(R.font.chakra_petch) }
 
     /** Takes turns, so it is never the same twice in a row. */
     private fun turn(of: String, count: Int): Int {

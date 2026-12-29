@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Network } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { Card } from "@/components/ui/card";
+import { Card, EmptyState } from "@/components/ui/card";
+import { Row, Rows } from "@/components/ui/rows";
 import { requireUser } from "@/lib/auth";
 import { dateTitle } from "@/lib/dates";
 import { getNoteGraph } from "@/lib/queries/notes";
@@ -24,22 +26,22 @@ export default async function GraphPage() {
   return (
     <div>
       <ModuleHeader module="notes" title="Link graph" back={{ href: "/notes", label: "Notes" }} />
-      <p className="mt-1 text-sm text-text-muted">Notes joined by [[wikilinks]]; the most connected {MAX_NODES} are shown.</p>
-      {nodes.length === 0 ? <Card className="mt-4"><p className="py-6 text-center text-sm text-text-muted">No linked notes yet. Write [[Another note&apos;s title]] inside a note.</p></Card> : (
+      {nodes.length === 0 ? <EmptyState icon={Network} family="mind" message="No linked notes yet. Write [[Another note's title]] inside a note." /> : (
         <>
-          <Card className="mt-4 p-2">
+          <p className="text-[0.9375rem] text-text-secondary">{nodes.length > 2 && nodes[0].links > nodes[1].links ? `“${nodes[0].title}” ties the most together.` : `${nodes.length} notes joined by [[wikilinks]].`}{degree.size > MAX_NODES ? ` The most connected ${MAX_NODES} are shown.` : ""}</p>
+          <Card className="cut-card mt-3 bg-mind/20 p-2">
             <svg viewBox="-4 -4 108 108" className="mx-auto w-full max-w-xl" role="img" aria-label={`Graph of ${nodes.length} linked notes`}>
               {lines.map(({ from, to }, i) => <line key={i} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="currentColor" strokeWidth="0.25" className="text-text-muted" />)}
               {/* Names run outwards like spokes, so they never cover each other. */}
               {nodes.map((n) => (
                 <Link key={n.id} href={`/notes/${n.id}`}>
-                  <circle cx={n.x} cy={n.y} r={1.2 + Math.min(2.5, n.links * 0.4)} className="fill-accent" />
+                  <circle cx={n.x} cy={n.y} r={1.2 + Math.min(2.5, n.links * 0.4)} className="fill-mind" />
                   <text transform={`translate(${n.x} ${n.y}) rotate(${n.spin})`} x={n.left ? -4.4 : 4.4} dy="0.85" fontSize="2.4" textAnchor={n.left ? "end" : "start"} className="fill-current text-text">{n.title.slice(0, 18)}</text>
                 </Link>
               ))}
             </svg>
           </Card>
-          <Card className="mt-3 p-0"><ul className="divide-y divide-border text-sm">{nodes.map((n) => <li key={n.id}><Link href={`/notes/${n.id}`} className="flex justify-between px-4 py-3 hover:bg-surface-2"><span>{n.title}</span><span className="text-text-muted">{n.links} link{n.links === 1 ? "" : "s"}</span></Link></li>)}</ul></Card>
+          <Rows className="mt-5">{nodes.map((n) => <Row key={n.id} href={`/notes/${n.id}`} title={n.title} end={<span className="text-[0.8125rem] font-normal text-text-muted">{n.links} link{n.links === 1 ? "" : "s"}</span>} />)}</Rows>
         </>
       )}
     </div>

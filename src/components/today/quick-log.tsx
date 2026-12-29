@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Tile } from "@/components/ui/rows";
 import { Apple, Camera, CheckSquare, Dumbbell, Film, Mic, NotebookPen, Wallet } from "lucide-react";
 
 /** The things people open the app to log, one tap from the top. Everything else is behind the plus. */
@@ -15,11 +16,11 @@ export function QuickLog({ today }: { today: string }) {
   ];
   return (
     <nav aria-label="Log something">
-      <ul className="grid grid-cols-4 gap-2">
-        {items.map(({ href, label, icon: Icon, tone }) => (
+      <ul className="grid grid-cols-4 gap-y-2">
+        {items.map(({ href, label, icon, tone }) => (
           <li key={label}>
-            <Link href={href} className="press flex h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-card bg-surface text-xs text-text-secondary">
-              <Icon className="size-5" style={{ color: `var(--f-${tone})` }} aria-hidden />{label}
+            <Link href={href} className="press flex h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-card text-[0.8125rem] text-text-secondary">
+              <Tile icon={icon} family={tone} />{label}
             </Link>
           </li>
         ))}

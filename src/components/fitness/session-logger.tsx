@@ -2,11 +2,11 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { ExercisePicker } from "@/components/fitness/exercise-picker";
-import { PerSideHint, SetRow, type DraftRow } from "@/components/fitness/set-row";
+import { PerSideHint, SetHeads, SetRow, type DraftRow } from "@/components/fitness/set-row";
 import { useSessionLogger } from "@/components/fitness/use-session-logger";
 import { Button } from "@/components/ui/button";
-import { Card, EmptyState } from "@/components/ui/card";
-import { cn } from "@/lib/cn";
+import { EmptyState } from "@/components/ui/card";
+import { MODULES } from "@/config/modules";
 import { displayEffort, SCALE_NAME, type EffortScale } from "@/lib/fitness/effort";
 import { formatKg } from "@/lib/fitness/format";
 import { isWarmup } from "@/lib/fitness/sets";
@@ -61,52 +61,23 @@ export function SessionLogger({
 
   return (
     <div className="pb-4">
-      <div className="mt-3 flex items-baseline gap-3">
-        <p className="font-display text-3xl leading-none font-bold text-body">
-          {performed}
-          <span className="ml-1.5 text-xs font-normal text-text-muted">
-            set{performed === 1 ? "" : "s"}
-          </span>
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <p className="text-sm text-text-secondary">
+          <span data-numeric className="mr-1.5 font-display text-4xl leading-none font-bold text-text">{performed}</span>
+          set{performed === 1 ? "" : "s"} done{volume > 0 ? <span data-numeric className="block">{formatKg(volume)} lifted</span> : null}
         </p>
-        {volume > 0 ? (
-          <p data-numeric className="text-sm text-text-secondary">
-            {formatKg(volume)}
-          </p>
-        ) : null}
-
-        <div className="ml-auto flex items-center gap-1 text-xs">
-          <span className="text-text-muted">Effort</span>
-          {(["rir", "rpe"] as const).map((scale) => (
-            <button
-              key={scale}
-              type="button"
-              onClick={() => setEffortScale(scale)}
-              aria-pressed={effortScale === scale}
-              className={cn(
-                "rounded px-2 py-1",
-                effortScale === scale
-                  ? "bg-surface-3 text-text"
-                  : "text-text-muted hover:text-text-secondary",
-              )}
-            >
-              {SCALE_NAME[scale]}
-            </button>
-          ))}
+        <div role="group" aria-label="Effort" className="segs w-32 shrink-0">
+          {(["rir", "rpe"] as const).map((scale) => <button key={scale} type="button" onClick={() => setEffortScale(scale)} aria-pressed={effortScale === scale}>{SCALE_NAME[scale]}</button>)}
         </div>
       </div>
 
       {entries.length === 0 ? (
-        <Card className="mt-4">
-          <EmptyState
-            message="Empty session. Add the first exercise — it'll arrive filled in from the last time you did it."
-            action={
-              <Button variant="primary" size="sm" onClick={() => setPicking(true)}>
-                <Plus className="size-4" />
-                Add an exercise
-              </Button>
-            }
-          />
-        </Card>
+        <EmptyState
+          icon={MODULES.fitness.icon}
+          family="body"
+          message="Add your first exercise. It comes filled in from the last time you did it."
+          action={<Button variant="primary" onClick={() => setPicking(true)}><Plus className="size-4" aria-hidden />Add an exercise</Button>}
+        />
       ) : (
         <ul className="mt-4 space-y-3">
           {entries.map((entry) => (
@@ -132,6 +103,8 @@ export function SessionLogger({
 
       {entries.length > 0 ? (
         <Button
+          variant="ghost"
+          size="lg"
           className="mt-3 w-full"
           onClick={() => setPicking(true)}
           disabled={adding}
@@ -170,8 +143,8 @@ export function SessionLogger({
       </div>
 
       {performed === 0 ? (
-        <p className="mt-2 text-xs text-text-muted">
-          Tick a set to finish the session.
+        <p className="mt-2 text-[0.8125rem] text-text-muted">
+          Tick a set to finish the workout.
         </p>
       ) : null}
 
@@ -206,47 +179,38 @@ function EntryCard({
   const showWeight = entry.mode !== "cardio" && !entry.bodyweight;
 
   return (
-    <li className="rounded-card border border-border bg-surface p-3">
-      <div className="flex items-start gap-2">
+    <li className="rounded-2xl border border-border-strong bg-surface p-3">
+      <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{entry.exerciseName}</p>
-          {entry.target?.why ? (
-            /* Why this number. A suggestion you can't audit is one you stop
-               trusting — so the reason ships with the target, always. */
-            <p className="mt-0.5 text-xs text-text-muted">{entry.target.why}</p>
-          ) : null}
+          <h2 className="py-1 text-base font-semibold text-pretty">{entry.exerciseName}</h2>
+          {/* Why this number: a suggestion you can't check is one you stop trusting. */}
+          {entry.target?.why ? <p className="text-[0.8125rem] text-text-muted">{entry.target.why}</p> : null}
         </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Remove ${entry.exerciseName}`}
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-2 hover:text-text"
-        >
-          <Trash2 className="size-4" />
+        <button type="button" onClick={onRemove} aria-label={`Remove ${entry.exerciseName}`} className="press -mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-lg text-text-muted hover:text-text">
+          <Trash2 className="size-4" aria-hidden />
         </button>
       </div>
 
-      <ul className="mt-2 space-y-1.5">
+      <SetHeads mode={entry.mode} showWeight={showWeight} effortScale={effortScale} />
+      <ul className="space-y-2">
         {rows.map((row) => (
-          <div key={row.setIndex}>
+          <li key={row.setIndex}>
             <SetRow
               row={row}
               mode={entry.mode}
               showWeight={showWeight}
               effortScale={effortScale}
               disabled={busy}
-              onChange={(fieldKey, value) =>
-                onWrite({ ...row, [fieldKey]: value })
-              }
+              onChange={(fieldKey, value) => onWrite({ ...row, [fieldKey]: value })}
               onToggle={() => onWrite({ ...row, completed: !row.completed })}
             />
             <PerSideHint reps={row.reps} perSide={entry.perSide} />
-          </div>
+          </li>
         ))}
       </ul>
       {/* Not disabled while a weight you just typed is saving, or this tap would be lost. */}
-      <Button size="sm" className="mt-2 h-11" onClick={onAddSet} aria-label={`Add a set of ${entry.exerciseName}`}>
-        <Plus className="size-4" aria-hidden />
+      <Button size="lg" className="mt-3 w-full" onClick={onAddSet} aria-label={`Add a set of ${entry.exerciseName}`}>
+        <Plus className="size-5" aria-hidden />
         Add set
       </Button>
     </li>

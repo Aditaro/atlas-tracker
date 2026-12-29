@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Landmark, Plus } from "lucide-react";
 import { Money } from "@/components/finance/money-figure";
 import { ModuleHeader } from "@/components/module-scaffold";
+import { ACCOUNT_ICONS } from "@/components/finance/category-icon";
+import { Row, Rows, Tile } from "@/components/ui/rows";
+import { formatMoney } from "@/lib/money";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
@@ -26,89 +29,51 @@ export default async function AccountsPage() {
   const open = balances.filter((a) => !a.archived);
   const closed = balances.filter((a) => a.archived);
 
+  const have = open.reduce((sum, a) => sum + Math.max(0, a.balanceMinor), 0), owe = open.reduce((sum, a) => sum + Math.min(0, a.balanceMinor), 0);
+  const money = (minor: number) => formatMoney(minor, { currency: user.currency });
+
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader
         module="finance"
         title="Accounts"
         back={{ href: "/finance", label: "Money" }}
-        actions={<Link href="/finance/accounts/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link>}
+        actions={open.length ? <Link href="/finance/accounts/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link> : null}
       />
 
       {open.length === 0 ? (
-        <Card className="mt-4">
-          <EmptyState
-            message="Add the account you spend from, with what's in it today."
-            action={
-              <Link
-                href="/finance/accounts/new"
-                className={buttonVariants({ variant: "primary" })}
-              >
-                Add an account
-              </Link>
-            }
-          />
-        </Card>
+        <EmptyState icon={Landmark} family="money" message="Add the account you spend from, with what's in it today." action={<Link href="/finance/accounts/new" className={buttonVariants({ variant: "primary" })}>Add an account</Link>} />
       ) : (
-        <Card className="mt-4">
-          <ul className="divide-y divide-border">
-            {open.map((account) => (
-              <li key={account.id}>
-                <Link
+        <>
+          <div><Card className="cut-card">
+            <p className="text-[0.9375rem] text-text-secondary">Net worth</p>
+            <p data-numeric className="font-display text-[2.75rem] leading-tight font-bold">{money(netWorth(balances))}</p>
+            <p className="text-[0.9375rem] text-text-secondary">{owe < 0 ? <>You have {money(have)} and owe {money(-owe)}.</> : "You owe nothing."}</p>
+          </Card></div>
+          <section>
+            <CardHeader title="What's in each" />
+            <Rows className="-my-2">
+              {open.map((account) => (
+                <Row
+                  key={account.id}
                   href={`/finance/accounts/${account.id}/edit`}
-                  className="-mx-1 flex items-center justify-between gap-3 rounded-lg px-1 py-3 hover:bg-surface-2"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm">{account.name}</span>
-                    <span className="block truncate text-xs text-text-muted">
-                      {ACCOUNT_TYPE_LABELS[account.type]} ·{" "}
-                      {account.transactionCount === 0
-                        ? "nothing recorded yet"
-                        : `${account.transactionCount} recorded`}
-                    </span>
-                  </span>
-                  <Money
-                    minor={account.balanceMinor}
-                    currency={user.currency}
-                    tone={LIABILITY_TYPES.has(account.type) ? "debt" : "plain"}
-                    className="shrink-0 text-sm"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm font-medium">
-            <span>Net worth</span>
-            <Money minor={netWorth(balances)} currency={user.currency} tone="plain" />
-          </div>
-        </Card>
+                  lead={<Tile icon={ACCOUNT_ICONS[account.type]} family="money" />}
+                  title={account.name}
+                  detail={`${ACCOUNT_TYPE_LABELS[account.type]}, ${account.transactionCount === 0 ? "nothing recorded yet" : `${account.transactionCount} recorded`}`}
+                  end={<Money minor={account.balanceMinor} currency={user.currency} tone={LIABILITY_TYPES.has(account.type) ? "debt" : "plain"} />}
+                />
+              ))}
+            </Rows>
+          </section>
+        </>
       )}
 
       {closed.length > 0 ? (
-        <Card className="mt-3">
+        <section>
           <CardHeader title="Closed" />
-          <ul className="divide-y divide-border">
-            {closed.map((account) => (
-              <li key={account.id}>
-                <Link
-                  href={`/finance/accounts/${account.id}/edit`}
-                  className="-mx-1 flex items-center justify-between gap-3 rounded-lg px-1 py-2.5 text-sm text-text-secondary hover:bg-surface-2"
-                >
-                  <span className="min-w-0 truncate">{account.name}</span>
-                  <Money
-                    minor={account.balanceMinor}
-                    currency={user.currency}
-                    tone="plain"
-                    className="shrink-0"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-text-muted">
-            A closed account keeps its history and drops out of net worth.
-          </p>
-        </Card>
+          <p className="text-[0.8125rem] text-text-muted">A closed account keeps its history and drops out of net worth.</p>
+          <Rows>{closed.map((account) => <Row key={account.id} href={`/finance/accounts/${account.id}/edit`} title={account.name} end={money(account.balanceMinor)} />)}</Rows>
+        </section>
       ) : null}
     </div>
   );

@@ -4,6 +4,57 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.11.0 (2026-12-29)
+
+### New
+
+- **A look of its own.** Two typefaces, an angular one for titles and big numbers and an easy one for reading. Every colour now comes from Sanzo Wada's *A Dictionary of Color Combinations*, in light and dark, and in each story's look.
+- **The plus understands what you type.** "groceries 975 card", "bench 3x8 60kg", "weight 79.4", "read 6", "call the dentist tomorrow": it says what it will save, offers other meanings, and saves with one tap. Undo takes it back. It works on your phone with no internet.
+- **Next up, in the plus.** Up to three things most worth doing now, each one tap: what is still open, what is due, and the purchase you make most. Everything else for today is folded underneath. The edge of the plus shows how many of today's habits are done.
+- **Tap a measure to see its trend,** over a month, three months, a year or all of it, with your goal's line on it. Drag along any chart in Atlas to read a day.
+- **Findings, in words.** Stats, a habit, Spending and Measures open with what they found, such as the day you keep a habit most. With too little to go on, they say nothing.
+- **Lists have covers,** made from their pictures or their name.
+- **A new body in Fitness,** cut in planes and lit by the work each muscle did. Tap a muscle, or its name, to read it.
+- **A daily copy in Google Drive.** Settings, Backups: pick a file once, and Atlas writes its newest backup over it once a day on Wi-Fi, even while closed. No sign-in, and it sees nothing else in your account.
+- **Home is yours to arrange.** Choose what's on Home, at the bottom of it and in the setup steps: take sections off, add them and put them in your order. New ones to add: food goals, muscles this week, measures, coming up, and what you're watching and reading. It starts the way it was.
+- **Photos in sets.** One a day for each thing you want to see change, such as your face, a room or a plant, each with then and now and a timelapse. Candid holds everything else, as many a day as you like.
+- **The calendar by day, week or month.** A week lists each day's events and plans by name, with its habits as a row of marks. Swipe to move along. It starts on the day your week starts, and birthdays are marked too.
+- **Full-screen moments.** Seven days in a row draws the seven stars of the Plough, thirty fills the moon, a hundred is a hundred cuts, and a year goes once around the sun. Habits, challenges, goals, new titles, perfect weeks, projects, workouts, solved problems, bosses and new chapters each have their own. A tap moves on. Levels lists yours to watch again, and has the switch.
+- **Reminders sound like Atlas:** three robot syllables and the ring of a blade, with a buzz to match. If you had made them silent, they stay silent.
+- **Streaks count up** when you open them, and the week's stars fill in one by one.
+- **How your investments grew,** as a line beside what you put in, with one strip for where the money is.
+
+### Changed
+
+- Lists look like what they hold: money by day with an icon, the journal by date with its first line, notes as cards, habits with their last seven days beside them.
+- Home and Habits fill a habit's ring as you go.
+- Money opens with what is left and this month's spending against last month's. Spending shows named bars in place of a pie.
+- Track keeps what you use in front, and what you haven't started together at the end of each part.
+- Settings, Review, Summary, Levels, Calendar and Tasks are laid out again, with fewer boxes. Everything in them is still there.
+- Amounts leave out ".00".
+- Every section of a page has its own panel, with its name on a band.
+- A challenge shows its day in large numbers and a square for every day, with a knight standing on today. A goal opens with how far along it is. Everything else about them is one tap away.
+- The setup guide is written again: where things are, lines you can type, whole examples from the 75 day challenge to running a month on your salary, steps for every part of Atlas, and help when something isn't right.
+- The menu is shorter. The research is in the guide, Storage is in Settings, and Hobbies and Projects join once you have one.
+- Budgets sorts what you spent without a budget by size. Ideas starts with one box. Study starts at 25 minutes.
+- "Change story" is a button at the top of the Story page and shows all three side by side.
+
+### Fixed
+
+- Coming up lists the nearest event first. An all-day one further away used to push it down, or off the list.
+- A bank statement that says which way money went in its own column, such as "Dr / Cr", no longer brings spending in as income.
+- "12,50" in the plus is twelve and a half, not 1,250.
+- Deleting the first of a repeating task no longer takes every other repeat with it, finished ones too.
+- A task that repeats monthly from the 29th, 30th or 31st no longer skips shorter months. It uses their last day.
+- "Log again" can't save the same purchase twice.
+- Money you add to an investment on the day you record its value no longer shows as a loss.
+- Measures named in Hindi or any other script can sit side by side, and "79,4" in an imported file is 79.4.
+- A bill added just after midnight is no longer overdue at once.
+- Bank imports, exports and goals count yen and other currencies without two decimals correctly. Atlas won't switch to a currency that would change what your saved amounts mean.
+- One hobby session, or one value recorded for an investment, can be deleted.
+- On the phone, Atlas no longer closes itself halfway through downloading an update.
+
+
 ## 0.10.0 (2026-12-29)
 
 ### New

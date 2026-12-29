@@ -1,39 +1,19 @@
-import { chip } from "@/components/ui/chip";
 import Link from "next/link";
-import {
-  CalendarDays,
-  ChevronRight,
-  Download,
-  Dumbbell,
-  PersonStanding,
-  Plus,
-  Search,
-  Trophy,
-} from "lucide-react";
+import { CalendarDays, ChevronRight, Download, PersonStanding, Plus, Search } from "lucide-react";
 import { MusclesWorked } from "@/components/fitness/body-figures";
-import { ModuleHeader } from "@/components/module-scaffold";
 import { VolumeChart } from "@/components/fitness/volume-chart";
+import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { CardHeader, EmptyState } from "@/components/ui/card";
+import { chip } from "@/components/ui/chip";
+import { DayMark, Row, Rows } from "@/components/ui/rows";
 import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
-import { startOfWeek } from "@/lib/dates";
-import {
-  formatKg,
-  formatRecord,
-  formatWorkoutDate,
-  PR_LABEL,
-} from "@/lib/fitness/format";
-import {
-  getMuscleSets,
-  getRecentPRs,
-  getRoutines,
-  getWeeklyVolume,
-  getWorkoutMuscles,
-  getWorkouts,
-  getWorkoutTags,
-  type WorkoutSummary,
-} from "@/lib/queries/fitness";
+import { dayOfWeek, monthLabel, shortDate, startOfWeek } from "@/lib/dates";
+import { formatKg, formatRecord, PR_LABEL } from "@/lib/fitness/format";
+import { heaviestWeek, routineWords } from "@/lib/fitness/words";
+import { byMonth } from "@/lib/measure-chart";
+import { getMuscleSets, getRecentPRs, getRoutines, getWeeklyVolume, getWorkoutMuscles, getWorkouts, getWorkoutTags, type WorkoutSummary } from "@/lib/queries/fitness";
 import { getRoutineTexts } from "@/lib/queries/workout-notes";
 import { userToday } from "@/lib/queries/today";
 
@@ -42,6 +22,8 @@ export const metadata = { title: "Fitness" };
 /** Workouts shown before the rest fold away. */
 const RECENT = 5;
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** The best to show at the end of the row, when an exercise has several. */
+const TELLING = ["max_weight", "1rm", "max_reps", "best_pace", "max_volume"];
 
 export default async function FitnessPage({ searchParams }: { searchParams: Promise<{ tag?: string | string[] }> }) {
   const user = await requireUser();
@@ -56,167 +38,107 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
     getWorkoutTags(user.id),
     getWorkouts(user.id, { limit: 30, tag }),
     getWeeklyVolume(user.id, today, 12),
-    getRecentPRs(user.id, 5),
+    getRecentPRs(user.id, 20),
     getMuscleSets(user.id, { since: startOfWeek(today, 1) }),
   ]);
 
   const muscles = await getWorkoutMuscles(user.id, history);
-  const row = (workout: WorkoutSummary) => <WorkoutRow key={workout.id} workout={workout} muscles={muscles.get(workout.id) ?? []} today={today} />;
+  const thisWeek = volume.at(-1)!.workouts, heaviest = heaviestWeek(volume);
+  const months = (list: WorkoutSummary[]) => byMonth(list).map(([month, workouts]) => (
+    <div key={month} className="mt-3 first:mt-0">
+      <h3 className="font-sans text-[0.8125rem] text-text-muted">{monthLabel(`${month}-01`, { relativeTo: today })}</h3>
+      <Rows>{workouts.map((w) => <WorkoutRow key={w.id} workout={w} muscles={muscles.get(w.id) ?? []} />)}</Rows>
+    </div>
+  ));
+  // Newest first, so the first of each kind is the one that still stands.
+  const bests = [...new Set(records.map((r) => r.exerciseId))].slice(0, 5).map((id) => records.filter((r) => r.exerciseId === id)
+    .filter((r, i, all) => all.findIndex((x) => x.kind === r.kind) === i).sort((a, b) => TELLING.indexOf(a.kind) - TELLING.indexOf(b.kind)));
 
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader module="fitness" title="Fitness" actions={<Link href="/fitness/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" aria-hidden />Track workout</Link>} />
-      <Link href="/fitness/body" className="press mt-3 flex items-center gap-2 rounded-card border border-border bg-surface py-3 pr-3 pl-4 shadow-[var(--shadow)]">
-        <div className="min-w-0 flex-1"><MusclesWorked title="This week" load={week} empty="Nothing to colour in yet. Your next workout starts the picture." /></div>
+      <Link href="/fitness/body" className="cut-card press flex items-center gap-2 bg-surface py-4 pr-3 pl-4">
+        <div className="min-w-0 flex-1"><MusclesWorked title="This week" found={thisWeek ? `${thisWeek} workout${thisWeek === 1 ? "" : "s"}` : undefined} load={week} empty="Nothing to colour in yet. Your next workout starts the picture." /></div>
         <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
       </Link>
-      <section aria-labelledby="routines" className="mt-6">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id="routines" className="text-sm font-semibold text-text-secondary">Your routines</h2>
-          <Link href="/fitness/routines/new" aria-label="Add a routine" className={buttonVariants({ variant: "surface", size: "sm" })}><Plus className="size-4" aria-hidden />Routine</Link>
-        </div>
+
+      <section aria-label="Your routines">
+        <CardHeader title="Your routines" action={<Link href="/fitness/routines/new" aria-label="Add a routine" className={buttonVariants({ variant: "ghost", size: "sm", className: "-mr-3" })}><Plus className="size-4" aria-hidden />Routine</Link>} />
         {routines.length ? (
-          <ul className="space-y-2">
+          <Rows className="-my-2">
             {routines.map((r) => {
               const days = planned.find((p) => p.id === r.id)?.weekdays ?? [];
               return (
-                <li key={r.id} className="flex items-center gap-2 rounded-card bg-surface pr-3">
-                  <Link href={`/fitness/routines/${r.id}/edit`} aria-label={`Edit ${r.name}`} className="press min-w-0 flex-1 py-3 pl-4">
-                    <span className="block truncate text-sm font-medium">{r.name}{days.length ? <span className="ml-2 text-xs font-normal text-text-muted">{days.map((d) => WEEKDAY_SHORT[d]).join(", ")}</span> : null}</span>
-                    <span className="mt-0.5 line-clamp-2 text-xs text-text-muted">{r.text.split("\n").filter(Boolean).join(" · ") || "Nothing in it yet"}</span>
-                  </Link>
-                  <Link href={`/fitness/new?routine=${r.id}`} aria-label={`Do ${r.name}`} className={buttonVariants({ size: "sm" })}>Do it</Link>
-                </li>
+                <Row key={r.id} href={`/fitness/routines/${r.id}/edit`} detail={routineWords(r.text) || "Nothing in it yet"}
+                  title={<><span className="sr-only">Edit </span>{r.name}{days.length ? <span className="ml-2 text-[0.8125rem] font-normal text-text-secondary">{days.map((d) => WEEKDAY_SHORT[d]).join(", ")}</span> : null}</>}>
+                  <Link href={`/fitness/new?routine=${r.id}`} aria-label={`Do ${r.name}`} className={buttonVariants({ size: "sm", className: "shrink-0" })}>Do it</Link>
+                </Row>
               );
             })}
-          </ul>
-        ) : <Card><EmptyState message="Save the workouts you repeat, with their sets and reps. Then logging one is a tap." action={<Link href="/fitness/routines/new" className={buttonVariants({ size: "sm" })}>Add a routine</Link>} /></Card>}
+          </Rows>
+        ) : <p className="text-sm text-pretty text-text-secondary">Save the workouts you repeat, with their sets and reps. Then logging one is a tap.</p>}
       </section>
 
       {history.length === 0 && !tag ? (
-        <Card className="mt-4">
-          <EmptyState
-            message="Nothing logged yet. Write down your last workout, or import your history from Hevy."
-            action={
-              <span className="flex flex-wrap justify-center gap-2">
-                <Link href="/fitness/new" className={buttonVariants({ variant: "primary", size: "sm" })}>{MODULES.fitness.emptyAction}</Link>
-                <Link href="/fitness/import" className={buttonVariants({ size: "sm" })}>Import from Hevy</Link>
-              </span>
-            }
-          />
-        </Card>
+        <EmptyState
+          icon={MODULES.fitness.icon}
+          family="body"
+          message="Nothing logged yet. Write down your last workout, or import your history from Hevy."
+          action={<Link href="/fitness/new" className={buttonVariants()}>{MODULES.fitness.emptyAction}</Link>}
+        />
       ) : (
         <>
-          <h2 className="mt-6 mb-2 text-sm font-semibold text-text-secondary">
-            History
-          </h2>
-          {tags.length ? (
-            <nav aria-label="Workout tags" className="mb-3 flex flex-wrap gap-2 text-sm">
-              {[undefined, ...tags].map((t) => <Link key={t ?? ""} href={t ? `/fitness?tag=${encodeURIComponent(t)}` : "/fitness"} aria-current={t === tag ? "page" : undefined} className={chip(t === tag)}>{t ? `#${t}` : "All"}</Link>)}
-            </nav>
-          ) : null}
-          <ul className="space-y-2">
-            {history.slice(0, RECENT).map(row)}
-          </ul>
-          {history.length > RECENT ? <details><summary className="min-h-11 cursor-pointer py-3 text-sm text-text-muted">Earlier workouts</summary><ul className="space-y-2">{history.slice(RECENT).map(row)}</ul></details> : null}
+          <section aria-label="History">
+            <CardHeader title="History" />
+            {tags.length ? (
+              <nav aria-label="Workout tags" className="mb-3 flex flex-wrap gap-2">
+                {[undefined, ...tags].map((t) => <Link key={t ?? ""} href={t ? `/fitness?tag=${encodeURIComponent(t)}` : "/fitness"} aria-current={t === tag ? "page" : undefined} className={chip(t === tag)}>{t ? `#${t}` : "All"}</Link>)}
+              </nav>
+            ) : null}
+            {months(history.slice(0, RECENT))}
+            {history.length > RECENT ? <details className="-mb-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm text-text-secondary">Earlier workouts</summary>{months(history.slice(RECENT))}</details> : null}
+          </section>
 
-          {volume.some((week) => week.volumeKg > 0) ? (
-            <Card className="mt-4">
-              <CardHeader
-                title="Weight lifted, last 12 weeks"
-                accent="body"
-                icon={Dumbbell}
-              />
+          {heaviest ? (
+            <section>
+              <CardHeader title={heaviest} />
+              <p className="mb-2 text-[0.8125rem] text-text-muted">Weight lifted, last 12 weeks</p>
               <VolumeChart data={volume} />
-            </Card>
+            </section>
           ) : null}
 
-          {records.length > 0 ? (
-            <Card className="mt-3">
-              <CardHeader title="Recent bests" accent="body" icon={Trophy} />
-              <ul className="-mx-1">
-                {records.map((record) => (
-                  <li
-                    key={record.id}
-                    className="flex items-baseline gap-3 px-1"
-                  >
-                    <Link
-                      href={`/fitness/exercises/${record.exerciseId}`}
-                      className="min-w-0 flex-1 truncate py-3 text-sm hover:text-text"
-                    >
-                      {record.exerciseName}
-                    </Link>
-                    <span className="shrink-0 text-xs text-text-muted">
-                      {PR_LABEL[record.kind]}
-                    </span>
-                    <span
-                      data-numeric
-                      className="shrink-0 text-sm font-medium text-body"
-                    >
-                      {formatRecord(record.kind, record.value)}
-                    </span>
-                  </li>
+          {bests.length > 0 ? (
+            <section aria-label="Recent bests">
+              <CardHeader title="Recent bests" />
+              <Rows className="-my-2">
+                {bests.map(([top, next]) => (
+                  <Row key={top.exerciseId} href={`/fitness/exercises/${top.exerciseId}`} title={top.exerciseName} end={formatRecord(top.kind, top.value)}
+                    detail={<span className="block truncate first-letter:uppercase">{PR_LABEL[top.kind]}{next ? `, ${PR_LABEL[next.kind]} ${formatRecord(next.kind, next.value)}` : ""}</span>} />
                 ))}
-              </ul>
-            </Card>
+              </Rows>
+            </section>
           ) : null}
-
         </>
       )}
-      <nav aria-label="Fitness tools" className="mt-6 flex flex-wrap gap-2">
-        {([["/fitness/import", Download, "Import from Hevy"], ["/fitness/body", PersonStanding, "Muscles"], ["/fitness/plan", CalendarDays, "Week plan"], ["/fitness/exercises", Search, "Exercises"]] as const).map(([href, Icon, label]) => (
-          <Link key={href} href={href} className={buttonVariants({ size: "sm", variant: "surface" })}><Icon className="size-4" />{label}</Link>
+      <nav aria-label="Fitness tools" className="grid grid-cols-2 gap-2">
+        {([["/fitness/plan", CalendarDays, "Week plan"], ["/fitness/exercises", Search, "Exercises"], ["/fitness/body", PersonStanding, "Muscles"], ["/fitness/import", Download, "Import from Hevy"]] as const).map(([href, Icon, label]) => (
+          <Link key={href} href={href} className={buttonVariants({ className: "justify-start px-3" })}><Icon className="size-4" aria-hidden />{label}</Link>
         ))}
       </nav>
     </div>
   );
 }
 
-function WorkoutRow({
-  workout,
-  muscles,
-  today,
-}: {
-  workout: WorkoutSummary;
-  muscles: string[];
-  today: string;
-}) {
-  const detail = [
-    formatWorkoutDate(workout.date, today),
-    workout.exerciseCount ? `${workout.exerciseCount} exercise${workout.exerciseCount === 1 ? "" : "s"}` : workout.notes?.split("\n")[0],
-    workout.durationMin ? `${workout.durationMin} min` : null,
-    ...workout.tags.map((t) => `#${t}`),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
+function WorkoutRow({ workout: w, muscles }: { workout: WorkoutSummary; muscles: string[] }) {
+  const detail = muscles.length ? [muscles[0], ...muscles.slice(1).map((m) => m.toLowerCase())].join(", ") : w.exerciseCount ? `${w.exerciseCount} exercise${w.exerciseCount === 1 ? "" : "s"}` : w.notes?.split("\n")[0];
   return (
-    <li>
-      <Link
-        href={`/fitness/${workout.id}`}
-        className="flex items-center gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:bg-surface-2"
-      >
-        <span
-          aria-hidden
-          className="size-2 shrink-0 rounded-full"
-          style={{ background: "var(--f-body)" }}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">
-            {workout.name}
-          </span>
-          <span className="block truncate text-xs text-text-muted">
-            {detail}
-          </span>
-          {muscles.length ? <span className="block truncate text-xs text-text-secondary">{muscles.join(", ")}</span> : null}
-        </span>
-        {workout.volumeKg > 0 ? (
-          <span data-numeric className="shrink-0 text-sm text-text-secondary">
-            {formatKg(workout.volumeKg)}
-          </span>
-        ) : null}
-        <ChevronRight className="size-4 shrink-0 text-text-muted" />
-      </Link>
-    </li>
+    <Row
+      href={`/fitness/${w.id}`}
+      // Seen first, but heard after the name.
+      lead={<span aria-hidden className="contents"><DayMark day={Number(w.date.slice(8))} weekday={WEEKDAY_SHORT[dayOfWeek(w.date)]} /></span>}
+      title={<>{w.name}<span className="sr-only">, {shortDate(w.date)}</span></>}
+      detail={detail}
+      end={w.volumeKg > 0 ? formatKg(w.volumeKg) : null}
+    />
   );
 }

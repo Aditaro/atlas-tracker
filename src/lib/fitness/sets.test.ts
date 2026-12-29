@@ -8,7 +8,6 @@ import {
   phaseOf,
   readSession,
   repStep,
-  resolveMode,
   sessionsFor,
   stallCount,
   volumeOf,
@@ -61,13 +60,6 @@ describe("mode", () => {
     expect(modeForKind("duration")).toBe("time");
     // A stretch is held, not repped.
     expect(modeForKind("mobility")).toBe("time");
-  });
-
-  it("lets a routine entry override the exercise kind", () => {
-    // A plank filed as `strength` still has to be loggable by time.
-    expect(resolveMode("time", "strength")).toBe("time");
-    expect(resolveMode(null, "strength")).toBe("reps");
-    expect(resolveMode(undefined, "cardio")).toBe("cardio");
   });
 });
 

@@ -465,7 +465,14 @@ async function main() {
       assert.equal((await request(`/api/tasks/${repeating.body?.id}/complete?undo=1`, { method: "POST" })).response.status, 200);
       const [back] = await sql`select task_id from reminders where id = ${taskReminder.body?.id as string}`;
       assert.equal(back.task_id, repeating.body?.id, "undoing the tick brings the reminder back");
-      await sql`delete from xp_events where source_id = ${repeating.body?.id as string}`;
+      // Deleting the first of a series leaves the rest, still tied together.
+      assert.equal((await request(`/api/tasks/${repeating.body?.id}/complete`, { method: "POST" })).response.status, 200);
+      const [second] = await sql`select id from tasks where parent_task_id = ${repeating.body?.id as string}`;
+      assert.equal((await request(`/api/tasks/${second.id}/complete`, { method: "POST" })).response.status, 200);
+      assert.equal((await request(`/api/tasks/${repeating.body?.id}`, { method: "DELETE" })).response.status, 200);
+      const series = await sql`select id, parent_task_id, status from tasks where user_id = ${userId} and title = 'Water plants' order by scheduled_for`;
+      assert.deepEqual(series.map((t) => [t.parent_task_id, t.status]), [[null, "done"], [second.id, "todo"]], "the finished repeat and the next one stay");
+      await sql`delete from xp_events where source_id in (${repeating.body?.id as string}, ${second.id})`;
       await sql`delete from tasks where user_id = ${userId} and title = 'Water plants'`; // later counts start clean
       assert.equal((await fetch(`${baseUrl}/api/reminders/due`)).status, 401);
       assert.equal((await request("/api/reminders/not-a-uuid", { method: "DELETE" })).response.status, 404);
@@ -590,10 +597,50 @@ async function main() {
       const p1 = await upload("/api/photos", { date: "2026-12-01", series: "face" }, png, "image/png");
       assert.equal(p1.status, 201);
       const p1b = await p1.json() as { id: string; fileId: string };
-      const p2 = await upload("/api/photos", { date: "2026-12-01" }, png, "image/png");
-      assert.equal(p2.status, 201, "same day replaces");
+      const p2 = await upload("/api/photos", { date: "2026-12-01", series: " FACE " }, png, "image/png");
+      assert.equal(p2.status, 201, "same day and set replaces, whatever the capitals");
       const [{ photoRows, fileRows }] = await sql`select (select count(*)::int from daily_photos where user_id = ${userId} and date = '2026-12-01') as "photoRows", (select count(*)::int from files where id = ${p1b.fileId}) as "fileRows"`;
-      assert.deepEqual([photoRows, fileRows], [1, 0], "one photo per day, old file removed");
+      assert.deepEqual([photoRows, fileRows], [1, 0], "one photo a day in a set, old file removed");
+      {
+        const kept = async (date: string) => (await sql`select coalesce(series, '-') || case when candid then ' candid' else '' end as place from daily_photos where user_id = ${userId} and date = ${date} order by 1`).map((r) => r.place);
+        const add = async (fields: Record<string, string>) => { const res = await upload("/api/photos", fields, png, "image/png"); return { status: res.status, body: await res.json() as { id: string; fileId: string } }; };
+        const life = async () => (await sql`select count(distinct date)::int as days, count(*)::int as photos from daily_photos where user_id = ${userId}`)[0];
+        const day = "2026-11-10", xp = async () => (await request("/api/habits/today")).body?.progression as { totalXp: number };
+        const start = await xp();
+        await add({ date: day });
+        const levels = await xp();
+        assert.equal(levels.totalXp - start.totalXp, 3);
+        await add({ date: day, series: "Room" }); await add({ date: day, series: "everyday" });
+        assert.deepEqual(await kept(day), ["-", "Room"], "two sets on one day; no name is Everyday");
+        for (let i = 0; i < 3; i++) assert.equal((await add({ date: day, candid: "true", series: "ignored" })).status, 201);
+        assert.deepEqual(await kept(day), ["- candid", "- candid", "- candid", "-", "Room"].sort(), "any number of candid ones, in no set");
+        assert.deepEqual(await xp(), levels, "a day counts once, however many photos");
+        const { days, photos } = await life(); assert.ok(photos > days);
+
+        // The same photo sent again is stored once, and its details may have changed by then.
+        const id = randomUUID(), again = { id, date: "2026-11-11", candid: "true" };
+        const [{ before }] = await sql`select count(*)::int as before from files`;
+        const twice = await Promise.all([add(again), add(again)]);
+        assert.deepEqual(twice.map((r) => [r.status, r.body.id]), [[201, id], [201, id]]);
+        await add({ ...again, candid: "false", series: "Room" });
+        assert.deepEqual(await kept("2026-11-11"), ["Room"], "moved, not copied");
+        assert.equal((await sql`select count(*)::int as after from files`)[0].after - before, 1, "no duplicate or orphaned files");
+
+        const moving = await add({ date: day, series: "Plant" });
+        assert.equal((await request(`/api/photos/${moving.body.id}`, { method: "PATCH", body: JSON.stringify({ series: "room" }) })).response.status, 409, "that set has its photo for the day");
+        await assert.rejects(sql`insert into daily_photos (user_id, file_id, date, series) values (${userId}, ${moving.body.fileId}, ${day}, 'EVERYDAY')`, "one a day in a set, in the database too");
+
+        const [theirs] = await sql`insert into files (user_id, kind, mime, size_bytes) values (${other.id}, 'photo', 'image/png', 1) returning id`;
+        const [theirPhoto] = await sql`insert into daily_photos (user_id, file_id, date, series) values (${other.id}, ${theirs.id}, ${day}, 'Secret set') returning id`;
+        assert.equal((await add({ id: theirPhoto.id, date: day })).status, 409, "an id can't reach another user's photo");
+        assert.equal((await request(`/api/photos/${theirPhoto.id}`, { method: "PATCH", body: JSON.stringify({ series: "mine" }) })).response.status, 404);
+        assert.equal((await request(`/api/photos/${theirPhoto.id}`, { method: "DELETE" })).response.status, 404);
+        assert.equal((await sql`select series from daily_photos where id = ${theirPhoto.id}`)[0].series, "Secret set");
+        const page = await (await fetch(`${baseUrl}/photos`, { headers: { cookie } })).text();
+        assert.ok(page.includes("Plant") && page.includes("Everyday") && !page.includes("Secret set"));
+        const out = (await request("/api/export?format=json")).body?.data as { dailyPhotos: { candid: boolean }[] };
+        assert.equal(out.dailyPhotos.filter((p) => p.candid).length, 3, "the export says which are candid");
+      }
       const p2b = await p2.json() as { id: string; fileId: string };
       assert.equal((await upload("/api/photos", { date: "2026-12-02" }, Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>"), "image/png")).status, 415, "type comes from bytes, not the claim");
       assert.equal((await upload("/api/photos", { date: "2026-12-02" }, null)).status, 400);
@@ -629,7 +676,7 @@ async function main() {
       assert.equal(ideaCount, 1);
       const exportAll = JSON.stringify(await (await fetch(`${baseUrl}/api/export?format=json`, { headers: { cookie } })).json());
       assert.ok(!exportAll.includes('"voiceNotes":[{'), "voice notes stay out of the default export");
-      for (const path of ["/photos", "/photos?series=desk", "/voice", "/voice?tag=gym"]) assert.equal((await fetch(`${baseUrl}${path}`, { headers: { cookie } })).status, 200, path);
+      for (const path of ["/photos", "/photos?series=DESK", "/photos?series=none", "/voice", "/voice?tag=gym"]) assert.equal((await fetch(`${baseUrl}${path}`, { headers: { cookie } })).status, 200, path);
       assert.equal((await request(`/api/voice-notes/${vb.id}`, { method: "DELETE" })).response.status, 200);
       assert.equal((await request(`/api/voice-notes/${vb.id}`, { method: "DELETE" })).response.status, 404);
       assert.equal((await request(`/api/photos/${p2b.id}`, { method: "DELETE" })).response.status, 200);
@@ -729,7 +776,7 @@ async function main() {
       const evId = "0194f0b2-7c1a-7b3e-9d52-3f8a1c2e4b90";
       const ev = await request("/api/events", { method: "POST", body: JSON.stringify({ id: evId, title: "Dinner", date: "2026-12-05", location: "Cafe", withWhom: "Asha, Ravi", rating: 4 }) });
       assert.equal(ev.response.status, 201);
-      const [evRow] = await sql`select with_whom, rating from events where id = ${evId}`;
+      const [evRow] = await sql`select with_whom, rating, user_id from events where id = ${evId}`;
       assert.deepEqual([evRow.with_whom, evRow.rating], ["Asha, Ravi", 4]);
       assert.equal((await request("/api/events", { method: "POST", body: JSON.stringify({ title: "Bad", date: "2026-12-05", rating: 9 }) })).response.status, 400);
       await assert.rejects(sql`update events set rating = 0 where id = ${evId}`, "rating CHECK");
@@ -742,6 +789,15 @@ async function main() {
       assert.equal((await fetch(`${baseUrl}/calendar/${evId}`, { headers: { cookie } })).status, 200);
       assert.equal((await request(`/api/events/${evId}/photos/${evpb.id}`, { method: "DELETE" })).response.status, 200);
       assert.equal((await request(`/api/events/${evId}/photos/${evpb.id}`, { method: "DELETE" })).response.status, 404);
+      // The calendar: the nearest event comes first in Coming up, and a made-up address opens the month.
+      const [{ soon, later }] = await sql`select ((now() at time zone timezone)::date + 1)::text as soon, ((now() at time zone timezone)::date + 4)::text as later from users where id = ${evRow.user_id}`;
+      for (const [title, date, startTime] of [["Far but all day", later, null], ["Near at noon", soon, "12:00"]]) assert.equal((await request("/api/events", { method: "POST", body: JSON.stringify({ title, date, startTime }) })).response.status, 201);
+      const calendar = async (query: string) => { const res = await fetch(`${baseUrl}/calendar${query}`, { headers: { cookie } }); assert.equal(res.status, 200, query); return res.text(); };
+      const month = await calendar("?view=year&date=2026-02-31"), coming = month.slice(month.indexOf('aria-label="Coming up"'));
+      assert.ok(coming.indexOf("Near at noon") >= 0 && coming.indexOf("Near at noon") < coming.indexOf("Far but all day"), "the nearest event is first");
+      assert.match(await calendar(`?view=week&date=${soon}`), /Near at noon.*12:00/s);
+      assert.match(await calendar(`?view=day&date=${soon}`), /Tomorrow, /);
+      await sql`delete from events where title in ('Far but all day', 'Near at noon')`;
       // Deleting an event must take its photo files (and bytes) with it.
       const postJson = (path: string, body: unknown) => request(path, { method: "POST", body: JSON.stringify(body) });
       const doomed = await postJson("/api/events", { title: "Doomed", date: "2026-12-06" });
@@ -1343,6 +1399,10 @@ async function main() {
         assert.equal((await post("/api/settings", { ...prefs, timezone: "Mars/Base" }, "PATCH")).response.status, 400);
         assert.equal((await post("/api/settings", { ...prefs, currency: "RUPEES" }, "PATCH")).response.status, 400);
         assert.equal((await post("/api/settings", { ...prefs, weekStartsOn: 9 }, "PATCH")).response.status, 400);
+        // Yen has no smaller coin, so switching to it would make every saved amount a hundred times bigger.
+        const yen = await post("/api/settings", { ...prefs, currency: "JPY" }, "PATCH");
+        assert.equal(yen.response.status, 409);
+        assert.match(yen.body?.error as string, /amounts would come out wrong/);
       }
 
       // Finance edits: account/category/transaction mutation and the transfer invariant.
@@ -1605,6 +1665,21 @@ async function main() {
         // A free day has to be earned, covers one missed day, and joins the streak back up.
         for (const n of [4, 3, 1]) await log(steps, ago(n), 10_000);
         assert.equal((await row(steps)).currentStreak, 1);
+        // Moments: what you hold and nobody else's. Worked out each time, so undoing it takes it away.
+        const held = async (who = mine) => { const r = await call("/api/moments", "GET", undefined, who); assert.equal(r.status, 200); return (r.json.moments as { key: string }[]).map((m) => m.key); };
+        const built = randomUUID(), key = `project:${built}`;
+        assert.equal((await call("/api/projects", "POST", { id: built, name: "Shed" })).status, 201);
+        assert.ok(!(await held()).includes(key));
+        await sql`update projects set finished_on = current_date where id = ${built}`;
+        assert.ok((await held()).includes(key));
+        // A goal its own number carries over the line counts, though nobody marked it.
+        const filled = randomUUID();
+        assert.equal((await call("/api/goals", "POST", { id: filled, title: "Walk once", targetValue: 1, startsOn: ago(20), direction: "increase", sourceType: "habit", sourceId: steps, aggregation: "count" })).status, 201);
+        assert.ok((await held()).includes(`goal:${filled}`));
+        assert.equal((await call(`/api/goals/${filled}`, "DELETE")).status, 200);
+        assert.ok(!(await held(theirs)).includes(key));
+        assert.equal((await call(`/api/projects/${built}`, "DELETE")).status, 200);
+        assert.ok(!(await held()).includes(key));
         const free = (date: string, method = "POST", who = mine) => call("/api/free-days", method, { date }, who);
         await sql`delete from xp_events where user_id = ${me}`;
         assert.equal((await free(ago(2))).status, 409, "none earned yet");
@@ -1730,13 +1805,17 @@ async function main() {
         let quick = (await call("/api/quick")).json;
         assert.deepEqual([quick.habits.map((h: { id: string }) => h.id), quick.macros[day].kcal, quick.hidden], [[water], 1900, []]);
         assert.equal((await call("/api/quick", "PUT", { hidden: ["<script>"] })).status, 400);
+        // Home keeps your parts beside the plus's, and neither save touches the other.
+        assert.equal((await call("/api/home", "PUT", { parts: ["horoscope"] })).status, 400);
+        assert.equal((await call("/api/home", "PUT", { parts: ["money", "-habits"] })).status, 200);
+        assert.equal((await call("/api/home", "PUT", { parts: [] })).status, 200);
         assert.equal((await call("/api/quick", "PUT", { hidden: [`habit:${water}`, "money"] })).status, 200);
         quick = (await call("/api/quick")).json;
         assert.deepEqual(quick.hidden, [`habit:${water}`, "money"]);
         assert.equal((await call("/api/quick", "PUT", { links: ["https://example.com"] })).status, 400);
         assert.equal((await call("/api/quick", "PUT", { order: ["money"], links: ["fitness", "notes"] })).status, 200);
         quick = (await call("/api/quick")).json;
-        assert.deepEqual([quick.order[0], quick.order.length, quick.links, quick.hidden], ["money", 8, ["fitness", "notes"], [`habit:${water}`, "money"]], "saving one setting leaves the others");
+        assert.deepEqual([quick.order[0], quick.order.length, quick.links, quick.hidden], ["money", 7, ["fitness", "notes"], [`habit:${water}`, "money"]], "saving one setting leaves the others");
         assert.deepEqual((await call("/api/quick", "GET", undefined, theirs)).json.links, []);
         assert.deepEqual((await call("/api/quick", "GET", undefined, theirs)).json.habits, []);
         const kept = (await call("/api/export?format=json")).json.data;
@@ -1783,7 +1862,7 @@ async function main() {
         assert.equal(await balance(hdfc), 6_200_000, "salary comes in, at the amount it really was");
         assert.equal((await call(`/api/finance/bills/${sip}/pay`, "POST", { dueOn: day })).status, 201);
         assert.deepEqual([await balance(hdfc), await invested()], [5_900_000, 300_000], "a SIP leaves the bank and lands in the investment");
-        const spent = async () => (await call("/finance")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/Spent (?:Where it went|\S+ of it on your card) (\S+)/)?.[1];
+        const spent = async () => (await call("/finance")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/Spent (₹\S+) Invested/)?.[1];
         assert.match(await spent() ?? "", /^₹0(\.00)?$/, "a SIP is invested, not spent");
 
         // Investing, in one step: it leaves the bank and lands in the investment, once, and moves together after that.
@@ -1797,7 +1876,7 @@ async function main() {
           assert.equal((await call(`/api/finance/transactions/${id}`, "PATCH", { amountMinor: 50_000 })).status, 200);
           assert.deepEqual(await moved(), [-50_000, 50_000], "correcting one corrects both");
           const page = (await call("/finance/investments")).text.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-          assert.match(page, /₹3,500(\.00)? in the last twelve months/, "the SIP and this, each counted once");
+          assert.match(page, /₹3,500(\.00)? put in over the last twelve months/, "the SIP and this, each counted once");
           assert.equal((await call(`/api/finance/transactions/${id}`, "DELETE")).status, 200);
           assert.deepEqual(await moved(), [0, 0], "deleting takes both back");
           const [notMine] = await sql`insert into accounts (user_id, name, type) values (${stranger}, 'Theirs 3', 'cash') returning id`;
@@ -1959,10 +2038,10 @@ async function main() {
         // One tally for banks and cash, the card apart, and the minimum judged on the lowest day, not just today.
         await sql`insert into transactions (user_id, account_id, date, amount_minor) values (${u.id}, ${hdfc}, ${monthStart}, -700000), (${u.id}, ${hdfc}, ${day}, 900000)`;
         const home = (await call("/")).text, seen = home.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-        assert.match(seen, /14,500\.00 across 3 accounts/, "10,000 - 7,000 + 9,000 + 2,000 + 500");
-        assert.match(seen, /You owe\s+₹300\.00/);
-        assert.match(seen, /Kept ₹5,000\.00 in HDFC this/);
-        if (day !== monthStart) assert.match(seen, /dipped to ₹3,000\.00, and is back at ₹12,000\.00/);
+        assert.match(seen, /14,500(?:\.00)? across 3 accounts/, "10,000 - 7,000 + 9,000 + 2,000 + 500");
+        assert.match(seen, /You owe\s+₹300(?:\.00)?/);
+        assert.match(seen, /Kept ₹5,000(?:\.00)? in HDFC this/);
+        if (day !== monthStart) assert.match(seen, /dipped to ₹3,000(?:\.00)?, and is back at ₹12,000(?:\.00)?/);
         for (const kept of [true, true, false, true]) assert.equal((await call(`/api/finance/accounts/${hdfc}/minimum`, "PUT", { kept })).status, 200);
         assert.equal((await sql`select count(*)::int as n from minimum_checks where account_id = ${hdfc}`)[0].n, 1);
         assert.equal(JSON.parse((await call("/api/export?format=json")).text).data.minimumChecks.length, 1, "and the export has it");
@@ -1970,7 +2049,7 @@ async function main() {
         assert.equal((await call(`/api/finance/accounts/${hdfc}`, "PATCH", { name: "HDFC", type: "checking", openingBalanceMinor: 1_000_000 })).status, 200);
         assert.equal((await sql`select keep_minimum_minor as m from accounts where id = ${hdfc}`)[0].m, 500_000, "an edit that doesn't mention the minimum keeps it");
         const pay = (await call(`/finance/new?pay=${card}`)).text;
-        assert.match(pay, /Pay card/); assert.match(pay, /value="300\.00"/);
+        assert.match(pay, /Pay card/); assert.match(pay, /value="300(?:\.00)?"/);
         assert.equal((await call("/finance/bills")).status, 200); void wallet;
       }
 
@@ -2219,6 +2298,7 @@ async function main() {
         const [oldUser] = await old.query("insert into users (email, password_hash) values ('old@example.test', 'x') returning id") as { id: string }[];
         await old.query("with d as (insert into decisions (user_id, question, choice, context, assumptions, decided_on) values ($1, 'Which bank?', 'HDFC', 'Two offers', 'Fees stay low', '2026-01-02') returning id) insert into decision_reviews (decision_id, reviewed_on, outcome, what_happened) select id, '2026-02-02', (enum_range(null::decision_review_outcome))[1], 'It went fine' from d", [oldUser.id]);
         for (const [title, progress] of [["Counted", "ep 12/24"], ["Worded", "halfway"]]) await old.query("insert into media_items (user_id, title, kind, status, progress) values ($1, $2, 'anime', 'in_progress', $3)", [oldUser.id, title, progress]);
+        for (const [day, series] of [["2026-01-01", "Face"], ["2026-01-02", null], ["2026-01-03", "face"]]) await old.query("with f as (insert into files (user_id, kind, mime, size_bytes) values ($1, 'photo', 'image/png', 1) returning id) insert into daily_photos (user_id, file_id, date, series, caption) select $1, id, $2, $3, 'kept' from f", [oldUser.id, day, series]);
         const oldFile = join(dir, "old.atlas");
         await writeBackup(old.query, oldFile);
         await old.close();
@@ -2230,6 +2310,7 @@ async function main() {
         assert.deepEqual([carried.title, carried.date, carried.same], ["Which bank?", "2026-01-02", true]);
         for (const part of ["HDFC", "Two offers", "Fees stay low", "It went fine"]) assert.ok(carried.body_md.includes(part), `the note keeps: ${part}`);
         assert.deepEqual((await upgraded.query("select title, done, total, progress from media_items order by title")).map((r: object) => ({ ...r })), [{ title: "Counted", done: 12, total: 24, progress: "ep 12/24" }, { title: "Worded", done: 0, total: null, progress: "halfway" }]);
+        assert.deepEqual((await upgraded.query("select date::text as date, series, candid, caption from daily_photos order by date")).map((r: object) => ({ ...r })), [["2026-01-01", "Face"], ["2026-01-02", null], ["2026-01-03", "face"]].map(([date, series]) => ({ date, series, candid: false, caption: "kept" })), "every photo from before sets is still there");
         await upgraded.close();
 
         // A backup that fails part-way must not replace or damage the last good one.

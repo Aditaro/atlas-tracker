@@ -33,16 +33,6 @@ export const NUTRIENT_LABEL: Record<NutrientKey, string> = {
   sugarG: "Sugar",
 };
 
-/** Short form, for a column header or a chip. */
-export const NUTRIENT_SHORT: Record<NutrientKey, string> = {
-  kcal: "kcal",
-  proteinG: "P",
-  carbsG: "C",
-  fatG: "F",
-  fibreG: "Fib",
-  sugarG: "Sug",
-};
-
 export const NUTRIENT_UNIT: Record<NutrientKey, string> = {
   kcal: "kcal",
   proteinG: "g",
@@ -270,6 +260,21 @@ export function hitGoal(
     default:
       return Math.abs(amount - target) * 10 <= target;
   }
+}
+
+/**
+ * Where the day stands, in a few words, about the goal that most needs you: protein first, then calories.
+ * Null when there is nothing to say it about.
+ */
+export function macroWords(amounts: TypedDay, targets: Targets): string | null {
+  const aimed = (["proteinG", "kcal", "carbsG", "fatG"] as const).filter((key) => targets[key] != null);
+  if (aimed.length === 0) return null;
+  const known = aimed.filter((key) => amounts[key] != null);
+  if (known.length === 0) return "Nothing logged yet today";
+  const open = known.find((key) => !hitGoal(key, amounts[key], targets[key]));
+  if (!open) return known.length === aimed.length ? "Every goal met today" : "On target so far";
+  const left = Math.round(targets[open]! - amounts[open]!), what = open === "kcal" ? "kcal" : `g of ${NUTRIENT_LABEL[open].toLowerCase()}`;
+  return left >= 0 ? `${left.toLocaleString("en-IN")} ${what} to go` : `${(-left).toLocaleString("en-IN")} ${what} over`;
 }
 
 /** A day typed in from another app. Null, or absent, means "not typed". */

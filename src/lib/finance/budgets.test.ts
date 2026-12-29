@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baselineSaving, budgetStatus, monthsToTarget, targetDate } from "./budgets";
+import { baselineSaving, budgetFinding, budgetStatus, monthsToTarget, targetDate } from "./budgets";
 
 describe("budgetStatus", () => {
   it("is over once spend passes the budget", () => {
@@ -13,6 +13,17 @@ describe("budgetStatus", () => {
   });
   it("uses actual spend for a finished month", () => {
     expect(budgetStatus({ budgetMinor: 1000, spentMinor: 900, month: "2026-11-01", today: "2026-12-10" })).toMatchObject({ state: "ok", projectedMinor: 900, remainingMinor: 100 });
+  });
+});
+
+describe("budgetFinding", () => {
+  it("names what is over, then what is about to be", () => {
+    const say = (states: Record<string, "ok" | "watch" | "over">) => budgetFinding(Object.entries(states).map(([name, state]) => ({ name, state })));
+    expect(say({ Protein: "over", Travel: "over", Food: "watch" })).toBe("Protein and Travel are over.");
+    expect(say({ A: "over", B: "over", C: "over" })).toBe("A, B and C are over.");
+    expect(say({ A: "over", B: "over", C: "over", D: "over" })).toBe("4 of them are over.");
+    expect(say({ Protein: "watch", Food: "ok" })).toBe("Protein is on pace to go over.");
+    expect(say({ Food: "ok" })).toBe("Nothing is over.");
   });
 });
 

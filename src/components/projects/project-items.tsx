@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useAddExisting, useNewTask } from "@/components/projects/use-projects";
+import { Tick } from "@/components/tasks/tick";
 import { useTaskList } from "@/components/tasks/use-task-list";
 import { Button } from "@/components/ui/button";
 import { FormError, INPUT_CLASS } from "@/components/ui/form";
+import { Rows } from "@/components/ui/rows";
 import { shortDate } from "@/lib/dates";
 import type { TaskRow } from "@/lib/queries/tasks";
 
@@ -16,7 +18,7 @@ export function ProjectTasks({ open, done, today }: { open: TaskRow[]; done: Tas
   const { buckets, failed, complete } = useTaskList(open, today);
   const finished = (task: TaskRow) => (
     <li key={task.id}>
-      <Link href={`/tasks/${task.id}?from=project`} className="flex min-h-11 items-center gap-3 py-2 text-sm text-text-muted">
+      <Link href={`/tasks/${task.id}?from=project`} className="flex min-h-11 items-center gap-3 py-2 text-[0.9375rem] text-text-muted">
         <Check className="mx-1 size-4 shrink-0 text-tasks" aria-label="Done" /><span className="truncate line-through">{task.title}</span>
       </Link>
     </li>
@@ -24,19 +26,19 @@ export function ProjectTasks({ open, done, today }: { open: TaskRow[]; done: Tas
   return (
     <>
       <FormError error={failed} />
-      <ul className="divide-y divide-border">
+      <Rows>
         {buckets.flatMap((bucket) => bucket.tasks).map((task) => (
-          <li key={task.id} className="flex items-center gap-3 py-2">
-            <button type="button" onClick={() => complete(task.id)} aria-label={`Mark "${task.title}" done`} className="relative grid size-6 shrink-0 place-items-center rounded-full border border-border-strong text-transparent after:absolute after:-inset-2.5 hover:border-tasks hover:text-tasks"><Check className="size-3.5" /></button>
-            <Link href={`/tasks/${task.id}?from=project`} className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-2 text-sm">
-              <span className="truncate">{task.title}</span>
-              <span data-numeric className="shrink-0 text-xs text-text-muted">{[task.scheduledFor && shortDate(task.scheduledFor, { relativeTo: today }), task.repeatLabel].filter(Boolean).join(" · ")}</span>
+          <li key={task.id} className="flex items-center gap-3">
+            <Tick title={task.title} onTick={() => complete(task.id)} />
+            <Link href={`/tasks/${task.id}?from=project`} className="press flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-[0.9375rem]">
+              <span className="min-w-0 flex-1"><span className="block truncate font-medium">{task.title}</span>{task.repeatLabel ? <span className="block truncate text-[0.8125rem] text-text-muted">{task.repeatLabel}</span> : null}</span>
+              {task.scheduledFor ? <span data-numeric className="shrink-0 text-[0.8125rem] text-text-muted">{shortDate(task.scheduledFor, { relativeTo: today })}</span> : null}
             </Link>
           </li>
         ))}
         {done.slice(0, DONE_SHOWN).map(finished)}
-      </ul>
-      {done.length > DONE_SHOWN ? <details><summary className="min-h-11 cursor-pointer py-3 text-sm text-text-muted">{done.length - DONE_SHOWN} more done</summary><ul className="divide-y divide-border">{done.slice(DONE_SHOWN).map(finished)}</ul></details> : null}
+      </Rows>
+      {done.length > DONE_SHOWN ? <details><summary className="min-h-11 cursor-pointer py-3 text-sm text-text-muted">{done.length - DONE_SHOWN} more done</summary><Rows>{done.slice(DONE_SHOWN).map(finished)}</Rows></details> : null}
     </>
   );
 }

@@ -21,10 +21,10 @@ export function RegularRow({ item, today, currency, hidden = false }: { item: Re
     <div>
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => setEditing(!editing)} aria-expanded={editing} className="min-h-11 min-w-0 flex-1 text-left">
-          <span className="block truncate text-sm font-medium">{item.name}</span>
-          <span className="block truncate text-xs text-text-muted"><span data-numeric className={item.kind === "salary" ? "text-good" : ""}>{item.kind === "salary" ? "+" : ""}{hidden ? "••••" : formatMoney(shownMinor, { currency })}</span> · {when}</span>
+          <span className="block truncate text-[0.9375rem] font-medium">{item.name}</span>
+          <span className="block text-[0.8125rem] text-pretty text-text-muted"><span data-numeric className={item.kind === "salary" ? "text-good" : ""}>{item.kind === "salary" ? "+" : ""}{hidden ? "••••" : formatMoney(shownMinor, { currency })}</span>, {when}</span>
         </button>
-        {(item.doneOn && item.inDays > 0) || tooEarly ? null : <Button type="button" size="sm" variant={item.inDays <= 0 ? "primary" : "surface"} disabled={pending || !item.active} onClick={mark}>{done}</Button>}
+        {(item.doneOn && item.inDays > 0) || tooEarly ? null : <Button type="button" size="sm" disabled={pending || !item.active} onClick={mark}>{done}</Button>}
       </div>
       {editing && !hidden && !item.doneOn && !tooEarly ? <label className="mt-1 block text-xs text-text-secondary">Amount this time<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={INPUT_CLASS} /></label> : null}
       {item.doneOn ? <p className="mt-1 flex items-center gap-2 text-xs text-good">{past}<button type="button" disabled={pending} onClick={undo} className="min-h-11 px-2 text-text-secondary underline">Undo</button></p> : null}

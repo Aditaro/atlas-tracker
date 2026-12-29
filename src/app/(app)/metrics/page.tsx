@@ -1,50 +1,34 @@
 import Link from "next/link";
 import { NewSeriesForm } from "@/components/metrics/metric-forms";
-import { MeasureToday } from "@/components/metrics/measure-today";
+import { MeasureRow } from "@/components/metrics/measure-row";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { Card, EmptyState } from "@/components/ui/card";
+import { CardHeader, EmptyState } from "@/components/ui/card";
+import { Rows } from "@/components/ui/rows";
+import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
-import { diffDays } from "@/lib/dates";
-import { listSeries } from "@/lib/queries/metrics";
+import { getMeasureGoals, getMeasureRuns, listSeries } from "@/lib/queries/metrics";
 import { userToday } from "@/lib/queries/today";
 
 export const metadata = { title: "Measures" };
 
-function ago(date: string, today: string): string {
-  const days = diffDays(today, date);
-  return days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-}
-
 export default async function MetricsPage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const series = await listSeries(user.id, today);
+  const [series, runs] = await Promise.all([listSeries(user.id, today), getMeasureRuns(user.id, today)]);
+  const goals = await getMeasureGoals(user.id, series.map((s) => s.id));
+  const rows = (list: typeof series) => <Rows>{list.map((s) => <MeasureRow key={s.id} measure={s} runs={runs.get(s.id) ?? { all: [] }} goal={goals.get(s.id)} today={today} />)}</Rows>;
+  const kept = series.filter((s) => !s.archived), archived = series.filter((s) => s.archived);
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader module="metrics" />
-      <p className="mt-1 text-sm text-text-muted">Any number over time: weight, steps, sleep hours, problems solved. Goals can follow these.</p>
-      <Card className="mt-4 p-0">
-        {series.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {series.map((s) => (
-              <li key={s.id} className={`flex items-center gap-3 px-4 py-3 ${s.archived ? "opacity-50" : ""}`}>
-                <div className="min-w-0 flex-1">
-                  <Link href={`/metrics/${s.id}`} className="tap flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{s.name}{s.archived ? " (archived)" : ""}</Link>
-                  <span className="block text-sm">
-                    {s.latest ? <><strong>{s.latest.value}</strong> {s.unit ?? ""} <span className="text-xs text-text-muted">{ago(s.latest.date, today)}</span></> : <span className="text-text-muted">No readings yet</span>}
-                  </span>
-                </div>
-                {s.archived ? null : <MeasureToday id={s.id} name={s.name} unit={s.unit} today={today} value={s.today} />}
-              </li>
-            ))}
-          </ul>
-        ) : <EmptyState message="Nothing tracked yet. Add your first measure below." />}
-      </Card>
-      <p className="mt-3 text-sm text-text-muted">Has a daily target, like 10,000 steps? <Link href="/habits/new?example=steps" className="underline underline-offset-4 hover:text-text">Make it a habit instead.</Link></p>
-      <Card className="mt-4">
-        <h2 className="mb-3 text-sm font-semibold text-text-secondary">Add a measure</h2>
+      {kept.length ? <section aria-label="Your measures"><CardHeader title="Your measures" /><div className="-my-2">{rows(kept)}</div></section>
+        : <EmptyState icon={MODULES.metrics.icon} family="body" message="Any number over time: weight, steps, sleep, problems solved. Pick one below to start, and a goal can follow it." />}
+      {archived.length ? <section><details className="-my-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm text-text-secondary">Archived</summary>{rows(archived)}</details></section> : null}
+      <section aria-label="Add a measure">
+        <CardHeader title="Add a measure" />
         <NewSeriesForm existing={series.map((s) => s.name)} />
-      </Card>
+        <p className="mt-4 text-sm text-text-muted">Has a daily target, like 10,000 steps? <Link href="/habits/new?example=steps" className="underline underline-offset-4 hover:text-text">Make it a habit instead.</Link></p>
+      </section>
     </div>
   );
 }

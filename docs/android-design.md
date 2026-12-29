@@ -84,6 +84,13 @@ would overwrite newer data, and backs up first.
 - **Reminders** use exact alarms (`USE_EXACT_ALARM`): inexact ones could come much too late. The app hands Android
   the next one after every save, when it is opened or closed, after a reboot or an update, and when the clock or time
   zone changes; finishing a habit quiets its reminder for the day. Settings, Reminders can send a test the same way.
+- **A copy in Google Drive** (`Copies.kt`, off to begin with): you pick one file with Android's own save screen, and once a
+  day the newest backup is written over it. No Google sign-in, no key, and Atlas can reach nothing but that file. Drive
+  keeps what a file held before for [about 30 days](https://developers.google.com/workspace/drive/api/guides/manage-revisions),
+  so one bad copy can be undone. Google's own timers (Apps Script) can't do this: they run at Google and can't reach a phone.
+- **Work that comes round by itself** goes through `Daily.kt`: a job class, a line in the manifest, a number and a switch.
+  Updates and the Drive copy use it. Anything later, such as a Telegram message with the day's summary, plugs in there.
+  A job wakes without Atlas's server, so what it needs has to be written to a file beforehand, as reminders and backups are.
 - **No permanent background service.** Nothing needs one, and it costs battery and a constant notification.
 - **Back** closes an open box, goes back a page, goes Home, then leaves. Content stays clear of the camera and gesture bar.
   Dark mode follows the phone, or the choice in Settings, and so do the date and time pickers.

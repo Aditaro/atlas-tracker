@@ -1,4 +1,5 @@
-import { customType, date, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, customType, date, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { ideas } from "./mind-extras";
 import { notes } from "./notes";
@@ -28,11 +29,14 @@ export const dailyPhotos = pgTable(
     userId: uuid().notNull().references(() => users.id, { onDelete: "cascade" }),
     fileId: uuid().notNull().references(() => files.id, { onDelete: "cascade" }),
     date: date({ mode: "string" }).notNull(),
+    /** The set it belongs to, matched ignoring case. None is the set called "Everyday" (EVERYDAY in lib/photo-sets). */
     series: text(),
+    /** Miscellaneous: in no set, and any number a day. */
+    candid: boolean().notNull().default(false),
     caption: text(),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("daily_photos_user_date_uq").on(t.userId, t.date)],
+  (t) => [uniqueIndex("daily_photos_set_date_uq").on(t.userId, t.date, sql`lower(coalesce(${t.series}, 'Everyday'))`).where(sql`not ${t.candid}`)],
 );
 
 export const voiceNotes = pgTable(

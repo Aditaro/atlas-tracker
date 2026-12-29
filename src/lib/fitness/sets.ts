@@ -126,14 +126,6 @@ export function modeForKind(kind: ExerciseKind): SetMode {
   }
 }
 
-/** Explicit entry mode wins; otherwise fall back to the exercise's kind. */
-export function resolveMode(
-  entryMode: SetMode | null | undefined,
-  exerciseKind: ExerciseKind,
-): SetMode {
-  return entryMode ?? modeForKind(exerciseKind);
-}
-
 /**
  * Unilateral work logs the TOTAL across both sides, so a target has to move in
  * twos — otherwise it lands on 9, which no pair of sides can split.

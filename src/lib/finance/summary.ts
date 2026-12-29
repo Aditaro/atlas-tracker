@@ -8,7 +8,7 @@
  *
  * BROWSER-PORTABLE — no db, no drizzle, no node builtins.
  */
-import { compareDates, type DateString } from "@/lib/dates";
+import { compareDates, eachDay, type DateString } from "@/lib/dates";
 import { sumMinor, type Minor } from "@/lib/money";
 
 /* ------------------------------------------------------------------- types */
@@ -141,6 +141,14 @@ export function summarise(
     transferredMinor,
     count: real.length,
   };
+}
+
+/** Spending so far at the end of each day from `from` to `to`. Positive, and transfers left out as in `summarise`. */
+export function runningSpend(transactions: readonly SummaryTransaction[], from: DateString, to: DateString): Minor[] {
+  const byDay = new Map<DateString, Minor>();
+  for (const t of transactions) if (!isTransfer(t) && t.amountMinor < 0) byDay.set(t.date, (byDay.get(t.date) ?? 0) - t.amountMinor);
+  let total = 0;
+  return eachDay(from, to).map((day) => (total = sumMinor([total, byDay.get(day) ?? 0])));
 }
 
 /* -------------------------------------------------------------- categories */

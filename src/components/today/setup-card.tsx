@@ -14,10 +14,10 @@ export function SetupCard({ done, total, next }: { done: number; total: number; 
   const was = useClientValue(hidden, true);
   if (!next || was || closed) return null;
   return (
-    <section aria-label="Setup guide" className="flex items-center gap-1 rounded-card border border-border bg-surface pr-1">
+    <section aria-label="Setup guide" className="flex items-center gap-1 rounded-card bg-surface pr-1">
       <Link href="/guide" className="press min-w-0 flex-1 rounded-card px-4 py-3">
-        <span className="block text-sm font-medium">Next: {next}</span>
-        <span data-numeric className="block text-xs text-text-muted">Setup guide, {done} of {total} done</span>
+        <span className="block text-[0.9375rem] font-medium">Next: {next}</span>
+        <span data-numeric className="block text-[0.8125rem] text-text-muted">Setup guide, {done} of {total} done</span>
       </Link>
       <button type="button" aria-label="Hide the setup guide" onClick={() => { try { localStorage.setItem(KEY, "1"); } catch { /* it will simply show again */ } setClosed(true); }} className="grid size-11 shrink-0 place-items-center text-text-muted hover:text-text"><X className="size-4" /></button>
     </section>

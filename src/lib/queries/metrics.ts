@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { metricPoints, metricSeries } from "@/db/schema";
+import { goalLinks, goals, metricPoints, metricSeries } from "@/db/schema";
 import { isUuid } from "@/lib/ids";
+import { chartRuns, type Reading, type Runs } from "@/lib/measure-chart";
 
-type SeriesSummary = {
+export type SeriesSummary = {
   id: string; name: string; unit: string | null; direction: "up" | "down"; archived: boolean;
   latest: { date: string; value: number } | null;
   /** Today's reading if one is saved; the list's number box starts from it. */
@@ -36,4 +37,22 @@ export async function getSeries(userId: string, id: string, limit: number | null
   const query = db.select({ date: metricPoints.date, value: metricPoints.value, note: metricPoints.note }).from(metricPoints).where(eq(metricPoints.seriesId, id)).orderBy(desc(metricPoints.date));
   const points = limit === null ? await query : await query.limit(limit);
   return { series: s, points };
+}
+
+export type MeasureGoal = { id: string; title: string; target: number };
+
+/** The running goal that follows each measure and has a number to reach. The one due first, if there are two. */
+export async function getMeasureGoals(userId: string, ids: readonly string[]): Promise<Map<string, MeasureGoal>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db.select({ measure: goalLinks.sourceId, id: goals.id, title: goals.title, target: goals.targetValue }).from(goalLinks).innerJoin(goals, eq(goals.id, goalLinks.goalId))
+    .where(and(eq(goals.userId, userId), eq(goals.status, "active"), isNotNull(goals.targetValue), eq(goalLinks.sourceType, "metric_series"), inArray(goalLinks.sourceId, [...ids])))
+    .orderBy(sql`${goals.dueOn} desc nulls first`);
+  return new Map(rows.map((r) => [r.measure, { id: r.id, title: r.title, target: r.target! }]));
+}
+
+/** Each measure's readings, cut down to what its chart draws. One row a measure, however many years there are. */
+export async function getMeasureRuns(userId: string, today: string): Promise<Map<string, Runs>> {
+  const rows = await db.select({ id: metricPoints.seriesId, points: sql<[string, number][]>`json_agg(json_build_array(${metricPoints.date}, ${metricPoints.value}) order by ${metricPoints.date})` })
+    .from(metricPoints).innerJoin(metricSeries, eq(metricSeries.id, metricPoints.seriesId)).where(eq(metricSeries.userId, userId)).groupBy(metricPoints.seriesId);
+  return new Map(rows.map((r) => [r.id, chartRuns(r.points.map(([date, value]): Reading => ({ date, value })), today)]));
 }

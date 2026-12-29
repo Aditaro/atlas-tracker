@@ -214,20 +214,3 @@ export function daysSinceTrained(
   }
   return days;
 }
-
-/** Trained muscles that have started to slide, most-decayed first. */
-export function detrainedMuscles(
-  entries: readonly StimulusEntry[],
-  now: number = Date.now(),
-): { muscle: MuscleSlug; strength: number; days: number }[] {
-  const strength = strengthOf(entries, now);
-  const days = daysSinceTrained(entries, now);
-  return (Object.entries(strength) as [MuscleSlug, number][])
-    .filter(([, value]) => value < 1)
-    .map(([muscle, value]) => ({
-      muscle,
-      strength: value,
-      days: days[muscle] ?? 0,
-    }))
-    .sort((a, b) => a.strength - b.strength);
-}

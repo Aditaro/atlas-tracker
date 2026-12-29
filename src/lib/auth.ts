@@ -9,13 +9,6 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
-/** Cost 12 — a login happens roughly once a month here, so favour strength. */
-const BCRYPT_ROUNDS = 12;
-
-export function hashPassword(plain: string) {
-  return bcrypt.hash(plain, BCRYPT_ROUNDS);
-}
-
 export function verifyPassword(plain: string, hash: string) {
   return bcrypt.compare(plain, hash);
 }

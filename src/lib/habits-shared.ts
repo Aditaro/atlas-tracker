@@ -1,5 +1,5 @@
 import { LOCALE } from "@/lib/dates";
-import type { HabitSchedule } from "@/lib/streaks";
+import type { DayCell, HabitSchedule } from "@/lib/streaks";
 import type { BreakHabitMode } from "@/lib/break-habits";
 import type { Area } from "@/lib/progress";
 
@@ -60,6 +60,23 @@ export function describeSchedule(schedule: HabitSchedule): string {
   return days.map((d) => names[d]).join(", ");
 }
 
+/** One day of a strip: kept, part of the amount, missed, or nothing asked of you (off, not begun, or not over yet). */
+export type DayState = "done" | "part" | "missed" | "off";
+export const dayState = (d: Pick<DayCell, "status" | "value">): DayState =>
+  d.status === "completed" ? "done" : d.value > 0 ? "part" : d.status === "missed" ? "missed" : "off";
+
+/** The last `n` days, oldest first. A habit younger than that starts with days off. */
+export function lastDays(days: readonly DayCell[], n: number): DayState[] {
+  const last = days.slice(-n).map(dayState);
+  return [...Array.from({ length: n - last.length }, () => "off" as const), ...last];
+}
+
+/** A strip of days, in words. */
+export function daysText(days: readonly DayState[]): string {
+  const asked = days.filter((d) => d !== "off").length;
+  return `Last seven days: ${asked ? `kept ${days.filter((d) => d === "done").length} of ${asked}` : "nothing yet"}`;
+}
+
 /** What the habit form holds. */
 export type HabitFormValues = {
   id?: string;
@@ -94,6 +111,8 @@ export type HabitRowData = {
   unit: string | null;
   /** Today's amount so far. */
   value: number;
+  /** The six days before today, oldest first. Today is `progress`, so a tick shows at once. */
+  week: DayState[];
   /** Let off today: not done, and not missed either. */
   resting: boolean;
   /** Asked for today: scheduled on this day, and not rested. */

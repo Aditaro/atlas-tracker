@@ -1,10 +1,24 @@
 import "server-only";
 
 import { cache } from "react";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { MODULES } from "@/config/modules";
+import { userPreferences } from "@/db/schema";
 import { addDays, type DateString } from "@/lib/dates";
 import { dayStreak } from "@/lib/day-streak";
+
+/** What this person put on Home, as saved: see src/lib/home-parts.ts. */
+export async function getHomeParts(userId: string): Promise<string[]> {
+  const [row] = await db.select({ parts: userPreferences.homeParts }).from(userPreferences).where(eq(userPreferences.userId, userId));
+  return row?.parts ?? [];
+}
+
+/** The two parts most people never start, while they are empty: the menu leaves them to Track until then. */
+export async function getUnusedParts(userId: string): Promise<string[]> {
+  const [r] = await db.execute<{ hobbies: boolean; projects: boolean }>(sql`select exists(select 1 from hobbies where user_id = ${userId}) as hobbies, exists(select 1 from projects where user_id = ${userId}) as projects`);
+  return [...(r.hobbies ? [] : [MODULES.hobbies.href]), ...(r.projects ? [] : [MODULES.projects.href])];
+}
 
 export type LoggingStreak = { current: number; best: number; week: { date: DateString; logged: boolean }[] };
 
@@ -79,6 +93,12 @@ export async function getModuleGlances(userId: string, today: DateString): Promi
       (select coalesce(sum(focus_seconds_elapsed), 0)::int / 60 from study_sessions s join users u on u.id = s.user_id where s.user_id = ${userId} and (s.started_at at time zone u.timezone)::date > ${today}::date - 7) as study,
       (select count(*)::int from metric_series where user_id = ${userId} and not archived) as metrics,
       (select count(*)::int from media_items where user_id = ${userId} and status = 'in_progress') as media,
+      (select count(*)::int from media_items where user_id = ${userId}) as all_media,
+      (select count(*)::int from hobbies where user_id = ${userId}) as all_hobbies,
+      (select count(*)::int from study_sessions where user_id = ${userId}) as all_study,
+      (select count(*)::int from events where user_id = ${userId}) as all_events,
+      (select count(*)::int from habits where user_id = ${userId}) as all_habits,
+      (select count(*)::int from challenges where user_id = ${userId}) as all_challenges,
       (select count(*)::int from ideas where user_id = ${userId}) as ideas,
       (select coalesce(sum(s.minutes), 0)::int from hobby_sessions s join hobbies h on h.id = s.hobby_id where h.user_id = ${userId} and s.date > ${today}::date - 7) as hobbies,
       (select max(date)::text from meditation_sessions where user_id = ${userId}) as meditation,
@@ -94,12 +114,12 @@ export async function getModuleGlances(userId: string, today: DateString): Promi
   };
   const many = (key: string, one: string, more = `${one}s`) => (n(key) ? `${n(key)} ${n(key) === 1 ? one : more}` : "");
   const all: Record<string, string> = {
-    habits: n("habits") ? `${n("habits")} active` : "", challenges: n("challenges") ? `${n("challenges")} running` : "", tasks: n("tasks") ? `${n("tasks")} open` : n("all_tasks") ? "All done" : "", fitness: ago("fitness"),
+    habits: n("habits") ? `${n("habits")} active` : n("all_habits") ? "None active" : "", challenges: n("challenges") ? `${n("challenges")} running` : n("all_challenges") ? "None running" : "", tasks: n("tasks") ? `${n("tasks")} open` : n("all_tasks") ? "All done" : "", fitness: ago("fitness"),
     projects: n("projects") ? `${n("projects")} going` : n("all_projects") ? "All finished" : "",
     food: n("food") ? `${n("food")} today` : n("foods") ? "Nothing today" : "", finance: n("finance") ? `${n("finance")} today` : n("accounts") ? "Nothing today" : "", notes: many("notes", "note"),
-    study: n("study") ? `${n("study")} min this week` : "", metrics: many("metrics", "measure"), media: n("media") ? `${n("media")} on the go` : "",
-    ideas: many("ideas", "idea"), hobbies: n("hobbies") ? `${n("hobbies")} min this week` : "", meditation: ago("meditation"),
-    photos: many("photos", "photo"), voice: many("voice", "recording"), practice: n("practice") ? `${n("practice")} solved` : "", events: n("events") ? `${n("events")} this week` : "",
+    study: n("study") ? `${n("study")} min this week` : n("all_study") ? "None this week" : "", metrics: many("metrics", "measure"), media: n("media") ? `${n("media")} on the go` : n("all_media") ? "None on the go" : "",
+    ideas: many("ideas", "idea"), hobbies: n("hobbies") ? `${n("hobbies")} min this week` : n("all_hobbies") ? "No minutes this week" : "", meditation: ago("meditation"),
+    photos: many("photos", "photo"), voice: many("voice", "recording"), practice: n("practice") ? `${n("practice")} solved` : "", events: n("events") ? `${n("events")} this week` : n("all_events") ? "None this week" : "",
   };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v));
 }

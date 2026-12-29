@@ -9,34 +9,10 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          {/* The day-spine mark, drawn in markup so it themes with the app. */}
-          <div
-            aria-hidden
-            className="mx-auto mb-4 flex h-12 items-end justify-center gap-1"
-          >
-            {[
-              ["--f-tasks", 46],
-              ["--f-body", 70],
-              ["--f-habits", 92],
-              ["--f-money", 60],
-              ["--f-mind", 34],
-            ].map(([token, height]) => (
-              <span
-                key={token as string}
-                className="w-2 rounded-full"
-                style={{
-                  background: `var(${token})`,
-                  height: `${height as number}%`,
-                }}
-              />
-            ))}
-          </div>
-          <h1 className="font-display text-2xl font-bold">{appName}</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Everything you track, on one timeline.
-          </p>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
+        <img src="/icon-192.png" alt="" className="size-16" />
+        <h1 className="mt-5 font-display text-4xl font-bold">{appName}</h1>
+        <p className="mt-2 mb-8 text-[0.9375rem] text-text-secondary">Everything you track, in one place.</p>
 
         {/*
           LoginForm reads the `next` query param, and useSearchParams() opts a

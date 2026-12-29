@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { TaskList } from "@/components/tasks/task-list";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
+import { Rows } from "@/components/ui/rows";
 import { requireUser } from "@/lib/auth";
 import { getOpenTasks, getRecentlyDone } from "@/lib/queries/tasks";
 import { getUserPreferences } from "@/lib/queries/settings";
@@ -33,33 +34,23 @@ export default async function TasksPage() {
       <TaskList tasks={open} today={today} />
 
       {done.length > 0 || storedCount > 0 ? (
-        <Card className="mt-3">
-          <CardHeader
-            title="Done lately"
-            action={
-              <span data-numeric className="text-xs text-text-muted">
-                {done.length}
-              </span>
-            }
-          />
-          <ul className="divide-y divide-border">
+        <div className="panels mt-4"><section>
+          <CardHeader title="Done lately" />
+          <Rows>
             {done.slice(0, 8).map((task) => (
               <li key={task.id}>
-                <Link
-                  href={`/tasks/${task.id}`}
-                  className="-mx-1 flex min-h-11 items-center gap-3 rounded-lg px-1 py-2 text-sm text-text-muted hover:bg-surface-2"
-                >
-                  <span className="truncate line-through">{task.title}</span>
+                <Link href={`/tasks/${task.id}`} className="press flex min-h-11 items-center gap-3 py-2 text-[0.9375rem] text-text-muted">
+                  <Check className="mx-1 size-4 shrink-0 text-tasks" aria-hidden /><span className="truncate line-through">{task.title}</span>
                 </Link>
               </li>
             ))}
-          </ul>
+          </Rows>
           {storedCount > 0 ? (
-            <Link href="/storage?kind=tasks" className="mt-2 inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text">
+            <Link href="/storage?kind=tasks" className="mt-1 inline-flex min-h-11 items-center text-[0.8125rem] text-text-muted hover:text-text">
               {storedCount} older {storedCount === 1 ? "one" : "ones"} in storage
             </Link>
           ) : null}
-        </Card>
+        </section></div>
       ) : null}
     </div>
   );

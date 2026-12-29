@@ -5,6 +5,7 @@ import {
   compareSpend,
   groupByDay,
   netWorth,
+  runningSpend,
   spendByCategory,
   summarise,
   type SummaryTransaction,
@@ -163,6 +164,20 @@ describe("summarise", () => {
       tx({ amountMinor: -1 }),
     ]);
     expect(summary.spendMinor).toBe(-31);
+  });
+});
+
+describe("runningSpend", () => {
+  it("adds up day by day, without income or transfers", () => {
+    const rows = [
+      tx({ date: "2024-08-02", amountMinor: rs(-100) }),
+      tx({ date: "2024-08-02", amountMinor: rs(-50) }),
+      tx({ date: "2024-08-03", amountMinor: rs(900) }),
+      tx({ date: "2024-08-03", amountMinor: rs(-500), transferGroupId: "t" }),
+      tx({ date: "2024-08-04", amountMinor: rs(-25) }),
+      tx({ date: "2024-07-31", amountMinor: rs(-7) }),
+    ];
+    expect(runningSpend(rows, "2024-08-01", "2024-08-04")).toEqual([0, rs(150), rs(150), rs(175)]);
   });
 });
 

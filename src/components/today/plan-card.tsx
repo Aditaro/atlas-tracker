@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Flag, Flame } from "lucide-react";
 import { ChallengeCard } from "@/components/challenges/challenge-list";
-import { Card, CardHeader } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
+import { Meter, Rows } from "@/components/ui/rows";
 import type { ChallengeSummary } from "@/lib/queries/challenges";
 import type { GoalSummary } from "@/lib/queries/goals";
 import { LOCALE, shortDate } from "@/lib/dates";
@@ -14,10 +15,10 @@ export function TodayChallenges({ challenges, today }: { challenges: ChallengeSu
   const running = challenges.filter((c) => c.attempt?.outcome === "in_progress" && c.progress?.outcome !== "completed");
   if (running.length === 0) return null;
   return (
-    <section aria-label="Challenges" className="space-y-3">
-      <Heading icon={Flame} label="Challenges" href="/challenges" />
+    <section aria-label="Challenges" >
+      <CardHeader title="Challenges" icon={Flame} action={<Open href="/challenges" />} />
       {/* Keyed by the day so yesterday's ticks never carry over at midnight. */}
-      {running.map((c) => <ChallengeCard key={`${c.id}:${today}`} challenge={c} today={today} compact />)}
+      <div className="space-y-5">{running.map((c) => <ChallengeCard key={`${c.id}:${today}`} challenge={c} today={today} compact />)}</div>
     </section>
   );
 }
@@ -27,13 +28,13 @@ export function TodayGoals({ goals, today }: { goals: GoalSummary[]; today: stri
   const active = goals.filter((g) => g.status === "active");
   if (active.length === 0) return null;
   return (
-    <Card>
-      <CardHeader title="Goals" icon={Flag} action={<Link href="/goals" className="tap text-xs text-accent hover:underline">Open</Link>} />
-      <ul className="space-y-1">
+    <section aria-label="Goals">
+      <CardHeader title="Goals" icon={Flag} action={<Open href="/goals" />} />
+      <Rows>
         {active.slice(0, SHOWN).map((goal) => <li key={goal.id}><GoalLine goal={goal} today={today} /></li>)}
-      </ul>
-      {active.length > SHOWN ? <Link href="/goals" className="mt-1 -mb-2 flex min-h-11 items-center text-xs text-accent hover:underline">{active.length - SHOWN} more</Link> : null}
-    </Card>
+      </Rows>
+      {active.length > SHOWN ? <Link href="/goals" className="flex min-h-11 items-center text-[0.8125rem] text-accent hover:underline">{active.length - SHOWN} more</Link> : null}
+    </section>
   );
 }
 
@@ -48,25 +49,14 @@ export function GoalLine({ goal, today }: { goal: GoalSummary; today: string }) 
     : now ? `${number(now.current)} / ${number(now.target)} ${now.label}`
     : goal.byNotes ? (goal.notes[0] ? `Last note ${goal.notes[0].date === today ? "today" : shortDate(goal.notes[0].date, { relativeTo: today })}` : "No notes yet") : "Source unavailable";
   return (
-    <Link href="/goals" className="flex min-h-11 flex-col justify-center rounded-lg hover:bg-surface-2">
+    <Link href="/goals" className="press flex min-h-14 flex-col justify-center gap-2 py-2.5">
       <span className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-sm font-medium">{goal.title}</span>
-        <span data-numeric className="shrink-0 text-xs text-text-muted">{says}</span>
+        <span className="truncate text-[0.9375rem] font-medium">{goal.title}</span>
+        <span data-numeric className="shrink-0 text-[0.8125rem] text-text-muted">{says}</span>
       </span>
-      {now ? (
-        <span role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${goal.title} progress`} className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
-          <span className="grow-in block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-        </span>
-      ) : null}
+      {now ? <Meter filled={pct} of={100} label={`${goal.title} progress`} /> : null}
     </Link>
   );
 }
 
-function Heading({ icon: Icon, label, href }: { icon: typeof Flame; label: string; href: string }) {
-  return (
-    <div className="flex items-center justify-between px-1">
-      <h2 className="flex items-center gap-1.5 text-xs font-semibold text-text-muted"><Icon className="size-3.5 text-accent" aria-hidden />{label}</h2>
-      <Link href={href} className="tap text-xs text-accent hover:underline">Open</Link>
-    </div>
-  );
-}
+const Open = ({ href }: { href: string }) => <Link href={href} className="tap text-[0.8125rem] text-accent hover:underline">Open</Link>;

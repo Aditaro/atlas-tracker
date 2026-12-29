@@ -36,8 +36,11 @@ export function useSettingsForm(initial: SettingsValues) {
     router.refresh();
   }
 
+  /** Something here isn't saved yet. */
+  const changed = name.trim() !== (initial.name ?? "") || timezone !== initial.timezone || currency !== initial.currency || theme !== initial.theme || weekStartsOn !== initial.weekStartsOn || storageDays !== initial.storageDays;
+
   return {
-    name, setName, timezone, setTimezone, currency, setCurrency, theme, setTheme,
+    changed, name, setName, timezone, setTimezone, currency, setCurrency, theme, setTheme,
     weekStartsOn, setWeekStartsOn, storageDays, setStorageDays, pending, message, save,
   };
 }

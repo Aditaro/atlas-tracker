@@ -16,6 +16,7 @@ import {
   accountBalances,
   compareSpend,
   netWorth,
+  runningSpend,
   spendByCategory,
   summarise,
   type AccountBalance,
@@ -270,6 +271,9 @@ export type MonthView = {
    * makes the first of every month announce a huge saving.
    */
   comparedTo: "whole-month" | "same-point";
+  /** Spending so far at the end of each day: this month up to today, and all of the month before. */
+  running: number[];
+  runningBefore: number[];
   byCategory: CategoryTotal[];
   recent: TransactionRow[];
 };
@@ -358,6 +362,8 @@ export async function getMonthView(
     previous,
     change: compareSpend(summary, previous),
     comparedTo,
+    running: runningSpend(thisMonth, month, partial ? today : monthEnd),
+    runningBefore: runningSpend(rows, previousMonth, endOfMonth(previousMonth)),
     byCategory: spendByCategory(thisMonth, categoryRows),
     recent: await getTransactions(userId, {
       from: month,
@@ -398,12 +404,4 @@ export async function ownsCategory(
     .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)))
     .limit(1);
   return Boolean(row);
-}
-
-/** Categories that make sense for a direction, plus any without a kind set. */
-export function categoriesFor(
-  all: readonly CategoryRow[],
-  direction: "expense" | "income",
-): CategoryRow[] {
-  return all.filter((c) => !c.archived && c.kind === direction);
 }

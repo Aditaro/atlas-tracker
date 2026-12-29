@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Link2, Pencil } from "lucide-react";
+import { Link2, Pencil } from "lucide-react";
 import { MusclesWorked } from "@/components/fitness/body-figures";
 import { SessionLogger } from "@/components/fitness/session-logger";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { ActButton } from "@/components/ui/act-button";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { EFFORTS } from "@/lib/fitness/shared";
 import { isUuid } from "@/lib/ids";
 import { requireUser } from "@/lib/auth";
@@ -32,7 +32,7 @@ export default async function WorkoutDetailPage({
   if (!detail) notFound();
 
   const { workout, entries, volumeKg, setCount } = detail;
-  const today = userToday(user.timezone);
+  const when = formatWorkoutDate(workout.date, userToday(user.timezone));
 
   /*
    * One route, two states. A session with no `ended_at` is still running, so
@@ -49,7 +49,7 @@ export default async function WorkoutDetailPage({
           back={{ href: "/fitness", label: "Fitness" }}
         />
         <p className="mt-1 text-sm text-text-muted">
-          {formatWorkoutDate(workout.date, today)} · in progress
+          Started {/^(Today|Yesterday)$/.test(when) ? when.toLowerCase() : when}
         </p>
         <SessionLogger initial={detail} workoutId={workout.id} />
       </div>
@@ -57,10 +57,10 @@ export default async function WorkoutDetailPage({
   }
 
   const load = await getMuscleSets(user.id, { workoutId: id });
-  const day = formatWorkoutDate(workout.date, today);
+  const effort = EFFORTS.find((e) => e.value === written?.effort)?.label, tags = written?.tags ?? [];
 
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader
         module="fitness"
         title={workout.name}
@@ -69,54 +69,54 @@ export default async function WorkoutDetailPage({
           <>
             <Link href={`/fitness/${id}/edit`} aria-label={`Edit ${workout.name}`} className={buttonVariants({ variant: "ghost", size: "icon" })}><Pencil className="size-[1.125rem]" aria-hidden /></Link>
             <ActButton icon="delete" url={`/api/fitness/workouts/${id}`} method="DELETE" goTo="/fitness" aria-label={`Delete ${workout.name}`}
-              ask={`Delete “${workout.name}” from ${/^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : day}?`} preview={workout.notes || entries.map((e) => e.exerciseName).join("\n")}>Delete</ActButton>
+              ask={`Delete “${workout.name}” from ${/^(Today|Yesterday)$/.test(when) ? when.toLowerCase() : when}?`} preview={workout.notes || entries.map((e) => e.exerciseName).join("\n")}>Delete</ActButton>
           </>
         }
       />
 
-      <p className="mt-1 text-sm text-text-muted">
-        {[
-          day,
-          workout.durationMin ? `${workout.durationMin} min` : null,
-          setCount ? `${setCount} set${setCount === 1 ? "" : "s"}` : null,
-          EFFORTS.find((e) => e.value === written?.effort)?.label,
-          ...(written?.tags ?? []).map((t) => `#${t}`),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
+      <div>
+        <p className="text-sm text-text-secondary">{when}{workout.durationMin ? `, ${workout.durationMin} min` : ""}</p>
+        {effort || tags.length ? <p className="mt-0.5 text-sm text-text-muted">{[effort ? `Felt ${effort.toLowerCase()}` : null, tags.map((t) => `#${t}`).join(" ")].filter(Boolean).join(", ")}</p> : null}
+      </div>
 
-      {Object.keys(load).length ? <Card className="mt-3 py-3"><MusclesWorked title="Muscles worked" load={load} max={8} /></Card> : null}
-
-      {volumeKg > 0 ? (
-        <p className="mt-3 font-display text-3xl leading-none font-bold text-body">
-          {formatKg(volumeKg)}
-          <span className="ml-2 text-xs font-normal text-text-muted">
-            total volume
-          </span>
-        </p>
+      {volumeKg > 0 || Object.keys(load).length ? (
+        <div><Card className="cut-card space-y-4">
+          {volumeKg > 0 ? (
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-text-secondary">
+              <span data-numeric className="font-display text-4xl leading-none font-bold text-text">{formatKg(volumeKg)}</span>
+              <span>total volume</span>{setCount ? <span>in {setCount} set{setCount === 1 ? "" : "s"}</span> : null}
+            </p>
+          ) : null}
+          {Object.keys(load).length ? <MusclesWorked title="Muscles worked" load={load} max={6} /> : null}
+        </Card></div>
       ) : null}
 
       {workout.notes ? (
-        <Card className="mt-4">
+        <section>
+          <CardHeader title="What you wrote" />
           <p className="text-base leading-relaxed whitespace-pre-wrap">{workout.notes}</p>
-        </Card>
+        </section>
       ) : null}
 
-      <ul className="mt-4 space-y-2">
-        {entries.map((entry, index) => (
-          <EntryCard
-            key={entry.id}
-            entry={entry}
-            // A superset is drawn as a run: only the first member gets the
-            // label, so a pair reads as one unit rather than two tags.
-            leadsSuperset={
-              entry.supersetGroup != null &&
-              entries[index - 1]?.supersetGroup !== entry.supersetGroup
-            }
-          />
-        ))}
-      </ul>
+      {entries.length ? (
+        <section>
+          <CardHeader title="Exercises" />
+          <ul className="-my-3 divide-y divide-border">
+            {entries.map((entry, index) => (
+              <EntryCard
+                key={entry.id}
+                entry={entry}
+                // A superset is drawn as a run: only the first member gets the
+                // label, so a pair reads as one unit rather than two tags.
+                leadsSuperset={
+                  entry.supersetGroup != null &&
+                  entries[index - 1]?.supersetGroup !== entry.supersetGroup
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -128,9 +128,6 @@ function EntryCard({
   entry: WorkoutEntryView;
   leadsSuperset: boolean;
 }) {
-  const done = entry.sets.filter((set) => set.completed);
-  const skipped = entry.sets.length - done.length;
-
   /*
    * Number the WORK sets 1..n, and label warm-ups "W".
    *
@@ -144,57 +141,18 @@ function EntryCard({
   );
 
   return (
-    <li className="rounded-card border border-border bg-surface p-3">
-      {leadsSuperset ? (
-        <p className="mb-1.5 flex items-center gap-1 text-[11px] text-text-muted">
-          <Link2 className="size-3" />
-          Superset
-        </p>
-      ) : null}
-
-      <Link
-        href={`/fitness/exercises/${entry.exerciseId}`}
-        className="tap flex items-center gap-2 text-sm font-medium hover:text-body"
-      >
-        <span className="min-w-0 flex-1 truncate">{entry.exerciseName}</span>
-        <ChevronRight className="size-4 shrink-0 text-text-muted" />
-      </Link>
-
-      <ol className="mt-2 space-y-1">
+    <li className="py-3">
+      {leadsSuperset ? <p className="flex items-center gap-1 text-xs text-text-muted"><Link2 className="size-3" aria-hidden />Superset</p> : null}
+      <Link href={`/fitness/exercises/${entry.exerciseId}`} className="press flex min-h-11 items-center text-[0.9375rem] font-semibold">{entry.exerciseName}</Link>
+      <ol className="grid grid-cols-2 gap-x-4 gap-y-1">
         {entry.sets.map((set, i) => (
-          <li
-            key={set.setIndex}
-            className="flex items-baseline gap-2 text-sm"
-          >
-            <span className="w-6 shrink-0 text-xs text-text-muted">
-              {labels[i]}
-            </span>
-            <span
-              data-numeric
-              className={
-                set.completed ? "text-text-secondary" : "text-text-muted"
-              }
-            >
-              {formatSet(set, entry.mode, entry.perSide)}
-            </span>
-            {/* Never ticked. Stated plainly, not scolded — the row is grey,
-                the same as any other unremarkable fact. */}
-            {!set.completed ? (
-              <span className="text-xs text-text-muted">not done</span>
-            ) : null}
+          <li key={set.setIndex} className="flex items-baseline gap-2 text-sm">
+            <span className="w-4 shrink-0 text-xs text-text-muted">{labels[i]}</span>
+            <span data-numeric className={set.completed ? "" : "text-text-muted"}>{formatSet(set, entry.mode, entry.perSide)}{set.completed ? "" : ", not done"}</span>
           </li>
         ))}
       </ol>
-
-      {entry.notes ? (
-        <p className="mt-2 text-xs text-text-muted">{entry.notes}</p>
-      ) : null}
-
-      {skipped > 0 ? (
-        <p className="mt-2 text-xs text-text-muted">
-          {skipped} set{skipped === 1 ? "" : "s"} left unlogged
-        </p>
-      ) : null}
+      {entry.notes ? <p className="mt-2 text-[0.8125rem] text-text-muted">{entry.notes}</p> : null}
     </li>
   );
 }

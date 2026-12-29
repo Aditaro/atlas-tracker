@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-
-const STAR = "M12 0 C13.6 8 16 10.4 24 12 C16 13.6 13.6 16 12 24 C10.4 16 8 13.6 0 12 C8 10.4 10.4 8 12 0 Z";
+import { STAR } from "@/lib/star";
 
 /** The app's one flourish: the star from its icon, for finishing something. `big` is for a new level. Never blocks a tap. */
 export function StarBurst({ play, big = false }: { play: number; big?: boolean }) {

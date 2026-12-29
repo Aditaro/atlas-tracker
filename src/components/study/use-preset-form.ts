@@ -52,7 +52,7 @@ export function usePresetForm(initial?: PresetValues) {
       : values;
     const response = await jsonRequest(editing ? `/api/study/presets/${values.id}` : "/api/study/presets", editing ? "PATCH" : "POST", payload);
     if (response.ok) { router.push("/study"); router.refresh(); return; }
-    setError(response.body?.error ?? "That timer preset did not save."); setPending(false);
+    setError(response.body?.error ?? "That timer mode did not save."); setPending(false);
   }
 
   return { editing, values, set, flow, chooseFlow, chooseLongBreak, pending, error, submit };

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil } from "lucide-react";
-import { ItemCard } from "@/components/lists/item-card";
+import { Bookmark, Pencil, Search } from "lucide-react";
+import { ItemPicture, ItemRow } from "@/components/lists/item-card";
 import { AddItem } from "@/components/lists/list-forms";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { ActButton } from "@/components/ui/act-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, EmptyState } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/card";
 import { INPUT_CLASS } from "@/components/ui/form";
+import { Rows } from "@/components/ui/rows";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { howManyItems } from "@/lib/lists-shared";
@@ -26,6 +27,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   if (!list) notFound();
   const query = typeof q === "string" ? q.trim() : "", words = query.toLowerCase();
   const shown = words ? items.filter((item) => [item.title, item.url, item.note].some((text) => text?.toLowerCase().includes(words))) : items;
+  const pictured = shown.filter((item) => item.fileId), rest = shown.filter((item) => !item.fileId);
   return (
     <div>
       <ModuleHeader module="notes" title={list.name} back={{ href: "/notes/lists", label: "Lists" }} actions={
@@ -36,15 +38,15 @@ export default async function ListPage({ params, searchParams }: { params: Promi
       } />
       <AddItem listId={id} />
       {items.length > A_DOZEN || query ? (
-        <form role="search" className="mt-4 flex items-end gap-2">
+        <form role="search" className="mt-3 flex items-end gap-2">
           <label className="sr-only" htmlFor="item-search">Search this list</label>
           <input id="item-search" name="q" type="search" defaultValue={query} placeholder="Search this list" className={`${INPUT_CLASS} min-w-0`} />
           <Button type="submit" className="shrink-0">Search</Button>
         </form>
       ) : null}
-      {shown.length
-        ? <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{shown.map((item) => <ItemCard key={item.id} listId={id} item={item} />)}</ul>
-        : <Card className="mt-4"><EmptyState message={query ? "Nothing here matches that." : "Nothing here yet. Paste a link, or just type a name."} action={query ? <Link href={`/notes/lists/${id}`} className={buttonVariants({ size: "sm" })}>Show everything</Link> : undefined} /></Card>}
+      {pictured.length ? <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">{pictured.map((item) => <ItemPicture key={item.id} listId={id} item={item} />)}</ul> : null}
+      {rest.length ? <Rows className="mt-5">{rest.map((item) => <ItemRow key={item.id} listId={id} item={item} />)}</Rows> : null}
+      {shown.length ? null : <EmptyState icon={query ? Search : Bookmark} family="mind" message={query ? "Nothing here matches that." : "Nothing here yet. Paste a link, or just type a name."} action={query ? <Link href={`/notes/lists/${id}`} className={buttonVariants({ size: "sm" })}>Show everything</Link> : undefined} />}
     </div>
   );
 }

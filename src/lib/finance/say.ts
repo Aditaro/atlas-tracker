@@ -1,4 +1,5 @@
 import { addDays, addMonths, dayOfWeek, diffDays, isValidDateString, MONTH_NAMES, parseDateString, WEEKDAY_NAMES, type DateString } from "@/lib/dates";
+import type { AccountType } from "@/lib/finance/shared";
 
 export type SourceKind = "bank" | "card" | "cash";
 /** Where you said it came from: a kind ("card"), one of your accounts by a word in its name ("hdfc"), or both. */
@@ -13,7 +14,7 @@ const NAMED = new RegExp(String.raw`\b(?:from|with|via|using|into)\s+(?:my\s+|th
 const PREFIX = String.raw`(₹|rs\.?|inr|rupees?)`;
 const AMOUNT = new RegExp(String.raw`(^|\s|(?=₹))${PREFIX}?\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(k|lakhs?|lacs?|crores?|cr)|(l))?\s*(rupees?|rs|inr|\/-)?${END}`, "gi");
 const TIMES: Record<string, number> = { k: 1e3, l: 1e5, c: 1e7 };
-const MONTH = String.raw`(${MONTH_NAMES.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)`;
+export const MONTH = String.raw`(${MONTH_NAMES.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)`;
 /** What follows a number that is a quantity, a time or a day, not money. */
 const COUNTED = new RegExp(String.raw`^\s*(?:kgs?|g|gms?|grams?|mg|ml|l|ltrs?|lit(?:er|re)s?|kms?|cm|m|mm|ft|pcs?|pieces?|pack(?:et)?s?|dozen|x|am|pm|hrs?|hours?|min(?:ute)?s?|days?|weeks?|months?|years?|yrs?|nights?|%)\b`, "i");
 /** The same for a small number only: "3 friends" and "12 december" count, "800 friends" and "15000 december" are money. */
@@ -46,7 +47,7 @@ export function withoutSource(text: string, names: readonly string[] = []) {
 }
 
 /** The day it names, if it was in the last two months; a date still to come is what it was for, not when you paid. */
-function findDate(text: string, today: DateString): { date: DateString; rest: string } | null {
+export function findDate(text: string, today: DateString): { date: DateString; rest: string } | null {
   const rules: [RegExp, (m: RegExpExecArray) => DateString | null][] = [
     [/\bday\s+before\s+yesterday\b/i, () => addDays(today, -2)],
     [/\byesterday\b/i, () => addDays(today, -1)],
@@ -69,16 +70,19 @@ function findDate(text: string, today: DateString): { date: DateString; rest: st
   return null;
 }
 
+/** "1,250" is twelve hundred and fifty, "12,50" is twelve and a half. */
+const plain = (n: string) => (/^\d+,\d{1,2}$/.test(n) ? n.replace(",", ".") : n.replaceAll(",", ""));
+
 /** The amount: one marked as money first, then any that isn't counting something ("2 eggs", "for 3 coffees"); the largest of equals. */
 function findAmount(text: string) {
   const found = [...text.matchAll(AMOUNT)].flatMap((m) => {
-    const after = text.slice(m.index + m[0].length), value = Number(m[3].replaceAll(",", ""));
+    const after = text.slice(m.index + m[0].length), value = Number(plain(m[3]));
     const marked = m[2] || m[4] || m[6], times = TIMES[(m[4] ?? m[5] ?? "")[0]?.toLowerCase()] ?? 1;
     const before = text.slice(0, m.index), counts = !LINK.test(after) && /(?:^|\b(?:for|of|x)\s*)$/i.test(before.trim());
     const year = value >= 1900 && value < 2100 && new RegExp(String.raw`${MONTH}\s*$`, "i").test(before);
     // "5l" of petrol is far more likely than five lakh, so a bare l needs the ₹ in front.
     if (!value || (!marked && (m[5] || COUNTED.test(after) || (value <= 31 && COUNTED_IF_SMALL.test(after)) || year))) return [];
-    return [{ m, rank: marked ? 3 : counts ? 1 : 2, amount: times === 1 ? m[3].replaceAll(",", "") : String(Math.round(value * times * 100) / 100), size: value * times }];
+    return [{ m, rank: marked ? 3 : counts ? 1 : 2, amount: times === 1 ? plain(m[3]) : String(Math.round(value * times * 100) / 100), size: value * times }];
   });
   return found.sort((a, b) => b.rank - a.rank || b.size - a.size)[0] ?? null;
 }
@@ -104,3 +108,34 @@ export function accountFor<A extends { name: string; type: string }>(source: Sou
   const alike = accounts.filter((a) => !source.kind || KIND_OF[a.type] === source.kind);
   return alike.find((a) => source.word && a.name.toLowerCase().includes(source.word)) ?? (source.kind ? alike[0] : undefined) ?? null;
 }
+
+export type QuickAccount = { id: string; name: string; type: AccountType };
+/** An account to start when you name a kind you haven't added. */
+export const START = { bank: { name: "Bank", type: "checking" }, card: { name: "Card", type: "credit_card" }, cash: { name: "Cash", type: "cash" } } as const;
+
+/** Where it came from, the way you'd say it. Several banks answer to one name; the first is the one used. */
+function sources(accounts: readonly QuickAccount[], bankName: string) {
+  const of = (...types: AccountType[]) => accounts.filter((a) => types.includes(a.type));
+  const bank = of("checking", "savings")[0], cards = of("credit_card"), cash = of("cash")[0];
+  const known = [
+    ...(bank ? [{ id: bank.id, label: bankName }] : []),
+    ...cards.map((c) => ({ id: c.id, label: cards.length > 1 ? c.name : "Card" })),
+    ...(cash ? [{ id: cash.id, label: "Cash" }] : []),
+  ];
+  return known.length ? known : accounts.map((a) => ({ id: a.id, label: a.name }));
+}
+
+/** The account a line means: the one it names, else the one you picked, else the first. `starting` is one you don't have yet. */
+export function accountMeant(accounts: readonly QuickAccount[], source: Source | null, spending: boolean, picked = "") {
+  // Money comes in to a bank, and goes into investments from one. Only spending can be on a card.
+  const from = spending ? sources(accounts, "Salary") : sources(accounts.filter((a) => a.type !== "credit_card"), "Bank");
+  const meant = source && accountFor(source, accounts);
+  // Said "card" without having one, or this is the first entry ever: it is started when you save.
+  const starting: SourceKind | null = source ? (meant ? null : source.kind ?? "bank") : from.length ? null : "cash";
+  const chosen = starting ? "" : meant?.id ?? from.find((f) => f.id === picked)?.id ?? from[0].id;
+  return { from, starting, chosen, label: starting ? `${START[starting].name} (new)` : from.find((f) => f.id === chosen)?.label ?? meant?.name ?? "" };
+}
+
+/** Naming a budget in the line counts towards it; the longest name wins. */
+export const budgetNamed = <B extends { name: string }>(what: string, budgets: readonly B[]): B | undefined =>
+  [...budgets].sort((a, b) => b.name.length - a.name.length).find((b) => ` ${what.toLowerCase()} `.includes(` ${b.name.toLowerCase()} `));

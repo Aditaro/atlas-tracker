@@ -1,16 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { MenuButton } from "@/components/shell/menu-drawer";
-import { FAMILIES, MODULES, type FamilyKey, type LensDef, type ModuleKey } from "@/config/modules";
+import { MODULES, type LensDef, type ModuleKey } from "@/config/modules";
 
-/**
- * Header + preview body for module routes that exist but have no feature yet.
- *
- * Each one shows a worked EXAMPLE of the rows that screen will hold, clearly
- * marked as such. A blank panel tells you nothing; a sample row tells you what
- * the screen is for and lets the layout be judged before it's wired up.
- */
-
+/** The top of every page: its name, and the menu or the way back. */
 export function ModuleHeader({
   module,
   title,
@@ -35,7 +28,7 @@ export function ModuleHeader({
         <Link href={back.href} aria-label={`Back to ${back.label}`} className="press -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-text-muted hover:bg-surface-2 hover:text-text">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <h1 className="min-w-0 flex-1 py-2 font-display text-xl leading-7 font-bold text-pretty break-words">{title ?? def?.label}</h1>
+        <h1 className="min-w-0 flex-1 py-1.5 font-display text-[1.375rem] leading-8 font-bold text-pretty break-words">{title ?? def?.label}</h1>
         {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
       </header>
     );
@@ -43,13 +36,13 @@ export function ModuleHeader({
 
   return (
     <header className="flex min-h-11 items-center justify-between gap-3 pt-1 pb-1">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2.5">
         {Icon ? <Icon
-          className={`size-5 shrink-0 ${family ? "" : "text-accent"}`}
+          className={`size-6 shrink-0 ${family ? "" : "text-accent"}`}
           style={family ? { color: `var(--f-${family})` } : undefined}
           aria-hidden
         /> : null}
-        <h1 className="font-display text-2xl font-bold">{title ?? def?.label}</h1>
+        <h1 className="min-w-0 font-display text-2xl leading-8 font-bold min-[25rem]:text-[1.75rem]">{title ?? def?.label}</h1>
       </div>
       <div className="flex shrink-0 items-center gap-2">{actions}<MenuButton /></div>
     </header>
@@ -61,63 +54,6 @@ export type ExampleRow = {
   title: string;
   /** Secondary line underneath. */
   detail?: string;
-  /** Right-hand value. Set in the mono face, since these are read in columns. */
+  /** Right-hand value. Read in columns. */
   value?: string;
 };
-
-export function Pending({
-  what,
-  family,
-  rows,
-}: {
-  what: string;
-  /** Family whose hue tints the example rows. Lens screens omit it. */
-  family?: FamilyKey;
-  rows?: ExampleRow[];
-}) {
-  return (
-    <div className="mt-4 space-y-3">
-      <p className="text-sm text-text-secondary">{what}</p>
-
-      {rows && rows.length > 0 ? (
-        <div className="rounded-card border border-border bg-surface">
-          <p className="border-b border-border px-4 py-2 text-[11px] font-medium text-text-muted">
-            Example — not your data
-          </p>
-          <ul>
-            {rows.map((row) => (
-              <li
-                key={row.title}
-                className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0"
-              >
-                {family ? (
-                  <span
-                    aria-hidden
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ background: `var(--f-${FAMILIES[family].token})` }}
-                  />
-                ) : null}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{row.title}</span>
-                  {row.detail ? (
-                    <span className="block truncate text-xs text-text-muted">
-                      {row.detail}
-                    </span>
-                  ) : null}
-                </span>
-                {row.value ? (
-                  <span
-                    data-numeric
-                    className="shrink-0 text-sm text-text-secondary"
-                  >
-                    {row.value}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}

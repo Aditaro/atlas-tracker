@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { isValidDateString } from "@/lib/dates";
 import { parseTags } from "@/lib/voice-shared";
-import type { SessionTarget, SetMode } from "./sets";
+import type { SessionTarget } from "./sets";
 
 const uuid = z.string().uuid();
 
@@ -140,14 +140,6 @@ export const sessionTargetSchema = z.object({
 export function readTarget(value: unknown): SessionTarget | null {
   const parsed = sessionTargetSchema.safeParse(value);
   return parsed.success ? (parsed.data as SessionTarget) : null;
-}
-
-/** How an entry logs, given its stored target and the exercise's own kind. */
-export function targetMode(
-  target: SessionTarget | null,
-  fallback: SetMode,
-): SetMode {
-  return target?.mode ?? fallback;
 }
 
 /* -------------------------------------------------------------- routines */

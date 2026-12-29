@@ -1,8 +1,8 @@
 # How data flows through Atlas
 
 Verified against the code on 2026-12-18; money, food, habits, levels, media and
-storage checked again on 2026-12-24. Update this when you add a module: the
-"New module checklist" at the bottom is the point of the document.
+storage checked again on 2026-12-24. Update this when you add a module; the
+[checklist](checklist.md) starts there too.
 
 ## The rule
 
@@ -48,7 +48,7 @@ correct everywhere on the next page load, with nothing to resync.
 | Rest a habit, or use a free day | `habit_skips`, `free_days` | Habits, streaks, reminders | Strict challenges: neither covers a missed day there |
 | Follow a story, open a chapter, or finish a boss | `user_preferences.story`, `story_steps`, `xp_events` (100 once per boss) | Home (a boss in place of the day's opponent), Story, Review, Levels | A boss's health: it is worked out from the days logged since its chapter opened, never stored |
 | Copy a day's food totals | `macro_days` (replaces that day's logged foods in the totals) | Food, the plus, export | `food_entries` stay as they were |
-| Add meditation, a hobby session, a media item, an idea, a daily photo or a voice note | their own tables (`meditation_sessions`, `hobby_sessions`, `media_items`, `ideas`, `daily_photos`, `voice_notes`; files in `files` + `file_blobs`) | Their own pages and the Summary | **Not** the calendar/spine: by choice (the calendar stays simple); Summary reads them directly |
+| Add meditation, a hobby session, a media item, an idea, a photo (in one of your sets, or candid) or a voice note | their own tables (`meditation_sessions`, `hobby_sessions`, `media_items`, `ideas`, `daily_photos`, `voice_notes`; files in `files` + `file_blobs`) | Their own pages and the Summary | **Not** the calendar/spine: by choice (the calendar stays simple); Summary reads them directly |
 | Add something to a list | `list_items` (and `lists.updated_at`); its picture in `files` + `file_blobs`. For a link, Atlas first saves it, then visits the page once for its title and picture (`lib/link-preview.ts`) | Notes → Lists, Summary, the logging streak, export | XP, the calendar. Deleting an item or a list deletes its pictures |
 | Add a voice note to the journal | that day's journal `notes` row (created or appended to), its `note_links`, `voice_notes.promoted_note_id` | Notes, calendar, export with journals | The recording itself; a second press is refused |
 | Import a bank CSV | `transactions`, `csv_imports`; each row takes the category you last used for the same payee, if any | Finance, budgets, Stats, calendar, account goals | Existing transactions are never re-categorised |
@@ -124,16 +124,6 @@ Very little, on purpose:
    would need a different store. The JSON export carries records, not bytes;
    `db:backup` carries both.
 
-## New module checklist
+## Adding a module
 
-1. Own tables; user-scoped queries; client-supplied UUIDs for writes.
-2. Zod schema shared by the form and the route.
-3. A dated column, and *if it should appear on the calendar/spine*, a
-   `UNION ALL` branch in `calendar_items` (new migration, new `calendar_source`
-   enum value). Otherwise let the Summary query it directly.
-4. Decide explicitly: XP or no XP; goal source or not; Stats or not.
-5. Add it to the JSON export (decide whether it is private like journals).
-6. Check `npm run db:backup` / `db:restore` row counts pick it up (they do
-   automatically for any public table).
-7. Add it to the Today page as an isolated section.
-8. Extend the isolated integration test.
+Go through [the checklist](checklist.md), part 4.

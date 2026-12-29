@@ -1,6 +1,7 @@
 import { ModuleHeader } from "@/components/module-scaffold";
 import { MuscleMap } from "@/components/fitness/muscle-map";
-import { Card, EmptyState } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/card";
+import { MODULES } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import { getMuscleReadings } from "@/lib/queries/fitness";
 import { userToday } from "@/lib/queries/today";
@@ -20,13 +21,8 @@ export default async function BodyPage() {
       />
 
       {readings.sessions === 0 ? (
-        <Card className="mt-4">
-          {/* Derived from the window the query actually used, so the two
-              can't drift apart again. */}
-          <EmptyState
-            message={`No sessions in the last ${Math.round(readings.windowDays / 30)} months, so there is nothing to map yet.`}
-          />
-        </Card>
+        // The months come from the window the query really used, so the two can't drift apart.
+        <EmptyState icon={MODULES.fitness.icon} family="body" message={`No workouts in the last ${Math.round(readings.windowDays / 30)} months, so there is nothing to colour in yet.`} />
       ) : (
         <div className="mt-4">
           <MuscleMap readings={readings} />

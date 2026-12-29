@@ -4,8 +4,9 @@ import { useWishAmount } from "@/components/finance/use-money-plan";
 import { useAddWish, useWishCard } from "@/components/finance/use-wishes";
 import { ActButton } from "@/components/ui/act-button";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
 import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
+import { Meter } from "@/components/ui/rows";
 import { monthLabel, shortDate } from "@/lib/dates";
 import { decimalsForCurrency, formatMoney, toDecimalString } from "@/lib/money";
 import type { WishRow } from "@/lib/queries/wishes";
@@ -58,12 +59,9 @@ export function WishCard({ wish, isFirst, accounts, categories, currency, today 
   const month = (d: string) => monthLabel(d, { relativeTo: today });
   const link = /^https?:\/\/\S+$/i.test(wish.note ?? "") ? wish.note! : null;
   return (
-    <Card aria-label={wish.name}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="min-w-0 font-semibold">{wish.name}</h3>
-        <span data-numeric className="shrink-0 text-sm">{money(wish.priceMinor)}</span>
-      </div>
-      <p className={`mt-1 text-sm ${wish.buyBy === "now" ? "font-medium text-good" : "text-text-secondary"}`}>
+    <section aria-label={wish.name}>
+      <CardHeader title={wish.name} action={<span data-numeric className="shrink-0 text-[0.9375rem] font-semibold">{money(wish.priceMinor)}</span>} />
+      <p className={`text-[0.9375rem] ${wish.buyBy === "now" ? "font-medium text-good" : "text-text-secondary"}`}>
         {wish.buyBy === "now" ? "You have enough for this. Go get it." : wish.buyBy ? <>You can buy it by the end of <strong className="text-text">{month(wish.buyBy)}</strong></> : "Set a monthly amount above to see when you can buy it."}
       </p>
       {wish.neededMinor ? (
@@ -73,10 +71,8 @@ export function WishCard({ wish, isFirst, accounts, categories, currency, today 
               : `To have it by ${shortDate(wish.wantBy!, { relativeTo: today })}, put aside ${money(wish.leftMinor)} now.`}
         </p>
       ) : null}
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={`Saved for ${wish.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((wish.savedMinor / wish.priceMinor) * 100))}>
-        <div className="grow-in h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (wish.savedMinor / wish.priceMinor) * 100)}%` }} />
-      </div>
-      <p className="mt-1 text-xs text-text-muted">{money(wish.savedMinor)} kept{wish.leftMinor ? `, ${money(wish.leftMinor)} to go` : ""}</p>
+      <div className="mt-3"><Meter filled={Math.round((wish.savedMinor / wish.priceMinor) * 100)} of={100} label={`Saved for ${wish.name}`} className="bg-money" /></div>
+      <p className="mt-1.5 text-[0.8125rem] text-text-muted">{money(wish.savedMinor)} kept{wish.leftMinor ? `, ${money(wish.leftMinor)} to go` : ""}</p>
       {link ? <a href={link} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent underline">Open the link</a> : wish.note ? <p className="mt-2 text-sm text-text-secondary">{wish.note}</p> : null}
 
       {wish.leftMinor ? (
@@ -89,34 +85,31 @@ export function WishCard({ wish, isFirst, accounts, categories, currency, today 
         </form>
       ) : null}
 
-      <div className="mt-3 border-t border-border">
+      <div className="mt-2">
         {accounts.length ? (
           <details>
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Bought it</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-text-secondary">Bought it</summary>
             <form className="space-y-3 pb-3" onSubmit={buy.onSubmit}>
               <div className="grid grid-cols-2 gap-3">
                 <label className={LABEL}>What you paid<input name="paid" className={INPUT} inputMode="decimal" defaultValue={toDecimalString(wish.priceMinor, decimalsForCurrency(currency))} required /></label>
                 <label className={LABEL}>From<select name="account" className={INPUT}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
               </div>
               <FormError error={buy.error} />
-              <Button type="submit" variant="primary" disabled={buy.pending}>{buy.pending ? "Saving…" : "Record it"}</Button>
+              <Button type="submit" disabled={buy.pending}>{buy.pending ? "Saving…" : "Record it"}</Button>
             </form>
           </details>
         ) : null}
-        <details className="border-t border-border">
+        <details>
           <summary className="flex min-h-11 cursor-pointer items-center text-sm text-text-secondary">Change it</summary>
           <form className="space-y-3 pb-3" onSubmit={edit.onSubmit}>
             <WishFields wish={wish} categories={categories} currency={currency} />
             <label className={LABEL}>Kept so far<input key={wish.savedMinor} name="kept" className={INPUT} inputMode="decimal" defaultValue={toDecimalString(wish.savedMinor, decimalsForCurrency(currency))} /></label>
             <FormError error={edit.error} />
-            <Button type="submit" disabled={edit.pending}>{edit.pending ? "Saving…" : "Save changes"}</Button>
+            <span className="flex items-center justify-between gap-2"><Button type="submit" disabled={edit.pending}>{edit.pending ? "Saving…" : "Save changes"}</Button><ActButton icon="delete" url={url} method="DELETE" ask={`Delete “${wish.name}”? Any purchase already recorded stays in Money.`} preview={wish.note} aria-label={`Delete ${wish.name}`}>Delete</ActButton></span>
           </form>
         </details>
       </div>
-      <div className="flex flex-wrap gap-1 border-t border-border pt-2">
-        {isFirst ? null : <ActButton url={url} method="PATCH" body={{ first: true }} aria-label={`Save for ${wish.name} first`}>Save for this first</ActButton>}
-        <ActButton icon="delete" url={url} method="DELETE" ask={`Delete “${wish.name}”? Any purchase already recorded stays in Money.`} preview={wish.note} aria-label={`Delete ${wish.name}`}>Delete</ActButton>
-      </div>
-    </Card>
+      {isFirst ? null : <div className="-ml-3"><ActButton url={url} method="PATCH" body={{ first: true }} aria-label={`Save for ${wish.name} first`}>Save for this first</ActButton></div>}
+    </section>
   );
 }

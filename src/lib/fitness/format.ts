@@ -6,7 +6,7 @@
  *
  * BROWSER-PORTABLE — see the header of sets.ts.
  */
-import { diffDays, weekdayName, type DateString } from "@/lib/dates";
+import { diffDays, weekdayTitle, type DateString } from "@/lib/dates";
 import { perSideReps, type SetMode } from "./sets";
 
 /** 80 → "80 kg", 82.5 → "82.5 kg", 12500 → "12,500 kg". */
@@ -50,11 +50,7 @@ export function formatWorkoutDate(date: DateString, today: DateString): string {
   if (ago === 0) return "Today";
   if (ago === 1) return "Yesterday";
   if (ago > 1 && ago < 7) {
-    // WEEKDAY_NAMES is a lowercase vocabulary other code matches on — it is
-    // not display text. Capitalise here rather than changing it underneath
-    // everything that reads it.
-    const name = weekdayName(date);
-    return name.charAt(0).toUpperCase() + name.slice(1);
+    return weekdayTitle(date);
   }
   const [year, month, day] = date.split("-").map(Number);
   const monthName = [

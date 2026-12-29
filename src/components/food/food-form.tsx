@@ -126,8 +126,8 @@ export function FoodForm({ initial, returnTo = "/food/foods" }: { initial?: Food
             />
           </Field>
         </div>
-        <p className="text-xs text-text-muted">
-          Enter the figures exactly as the label states them, for this amount.
+        <p className="text-[0.8125rem] text-text-muted">
+          Copy the numbers from the label, for this amount.
         </p>
       </Card>
 
@@ -140,27 +140,21 @@ export function FoodForm({ initial, returnTo = "/food/foods" }: { initial?: Food
           />
         </Field>
 
-        {MACROS.map((macro) => (
-          <Field
-            key={macro}
-            label={NUTRIENT_LABEL[macro]}
-            hint="grams — leave blank if the label doesn't say"
-          >
-            <NumberField
-              value={values[macro as MacroKey] ?? null}
-              placeholder="—"
-              onCommit={(next) => set(macro as MacroKey, next)}
-            />
-          </Field>
-        ))}
+        <div className="grid grid-cols-2 gap-3">
+          {MACROS.map((macro) => (
+            <Field key={macro} label={NUTRIENT_LABEL[macro]} hint="grams">
+              <NumberField value={values[macro as MacroKey] ?? null} onCommit={(next) => set(macro as MacroKey, next)} />
+            </Field>
+          ))}
+        </div>
+        <p className="text-[0.8125rem] text-text-muted">Leave one blank if the label doesn&apos;t say.</p>
 
         {/* A sanity check, not a correction: real labels round, and the label
             is what you ate. This only speaks up when the gap is a typo. */}
         {suspicious && implied != null ? (
-          <p className="text-xs text-warn">
-            The macros work out to about {Math.round(implied)} kcal, not{" "}
-            {Math.round(values.kcal)}. Worth a second look — though plenty of
-            real labels disagree with themselves.
+          <p className="text-sm text-warn">
+            Protein, carbs and fat add up to about {Math.round(implied)} kcal, not {Math.round(values.kcal)}.
+            Check for a typo. If the label says so, leave it.
           </p>
         ) : null}
       </Card>
@@ -174,8 +168,7 @@ export function FoodForm({ initial, returnTo = "/food/foods" }: { initial?: Food
   );
 }
 
-const INPUT =
-  "h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm placeholder:text-text-muted focus:border-border-strong focus:outline-none";
+const INPUT = "h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-base";
 
 function Field({
   label,

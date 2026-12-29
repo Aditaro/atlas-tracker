@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { Lightbulb } from "lucide-react";
 import { AddIdea, IdeaCard, IdeaFolder, StatusCount } from "@/components/mind/ideas-ui";
 import { ModuleHeader } from "@/components/module-scaffold";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { editedLabel, IDEA_FOLDERS, IDEA_STATUSES } from "@/lib/mind-shared";
 import { getIdeas } from "@/lib/queries/mind";
@@ -35,19 +36,19 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
     return { status, items, older, empty: older ? "The older ones are in storage." : IDEA_FOLDERS[status].empty, growsFrom: GROWS_FROM[i] };
   });
   const cards = (items: typeof rows) => (
-    <ul className="space-y-2">
+    <ul className={`space-y-2.5 ${storedOnly ? "[&>li]:bg-surface-2" : ""}`}>
       {items.map(({ id, title, body, status, createdAt, updatedAt }) => <IdeaCard key={id} idea={{ id, title, body, status }} when={editedLabel(createdAt, updatedAt, user.timezone, today)} at={updatedAt.toISOString()} />)}
     </ul>
   );
-  const storageLink = (count: number) => count ? <Link href="/storage?kind=ideas" className="mt-3 inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text">{count} older {count === 1 ? "one" : "ones"} in storage</Link> : null;
+  const storageLink = (count: number) => count ? <Link href="/storage?kind=ideas" className="mt-3 inline-flex min-h-11 items-center text-[0.8125rem] text-text-muted hover:text-text">{count} older {count === 1 ? "one" : "ones"} in storage</Link> : null;
 
   if (storedOnly) {
     return (
-      <div>
+      <div className="panels space-y-4">
         <ModuleHeader module="ideas" back={{ href: "/ideas", label: "ideas" }} title="Older ideas" />
         {folders.map(({ status, items }) => items.length ? (
-          <section key={status} aria-labelledby={status} className="mt-4">
-            <h2 id={status} className="mb-2"><StatusCount status={status} count={items.length} /></h2>
+          <section key={status} aria-label={IDEA_FOLDERS[status].label}>
+            <CardHeader title={IDEA_FOLDERS[status].label} action={<span data-numeric className="text-[0.9375rem] text-text-muted">{items.length}</span>} />
             {cards(items)}
           </section>
         ) : null)}
@@ -60,9 +61,9 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
     return (
       <div>
         <ModuleHeader module="ideas" back={{ href: "/ideas", label: "all folders" }} />
-        <section aria-labelledby={open.status} className={`folder-in mt-2 rounded-3xl bg-mind/15 p-2.5 ${open.growsFrom}`}>
-          <h2 id={open.status} className="pt-1 pb-3 text-center"><StatusCount status={open.status} count={open.items.length} /></h2>
-          {open.items.length ? cards(open.items) : <p className="px-4 pt-6 pb-10 text-center text-sm text-pretty text-text-secondary">{open.empty}</p>}
+        <section aria-labelledby={open.status} className={`folder-in mt-2 rounded-card bg-mind/20 p-3 ${open.growsFrom}`}>
+          <h2 id={open.status} className="px-1 pt-1 pb-3"><StatusCount status={open.status} count={open.items.length} /></h2>
+          {open.items.length ? cards(open.items) : <EmptyState icon={Lightbulb} family="mind" message={open.empty} />}
         </section>
         {storageLink(open.older)}
       </div>
@@ -72,11 +73,10 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
   return (
     <div>
       <ModuleHeader module="ideas" />
-      <p className="mt-1 text-sm text-text-muted">Get it out of your head. Move it along when it changes.</p>
-      <Card className="mt-4"><AddIdea /></Card>
-      <ul aria-label="Folders" className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <Card className="cut-card mt-3 bg-mind/20 p-5"><AddIdea /></Card>
+      {rows.length ? <ul aria-label="Folders" className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {folders.map(({ status, items, empty }) => <li key={status}><IdeaFolder status={status} count={items.length} peek={items.slice(0, 4).map(({ id, title }) => ({ id, title }))} empty={empty} /></li>)}
-      </ul>
+      </ul> : <div className="mt-4"><EmptyState icon={Lightbulb} family="mind" message="Half a thought is enough. Write it above; you can sort it later." /></div>}
       {storageLink(stored.length)}
     </div>
   );

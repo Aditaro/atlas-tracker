@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BodyFigures, muscleFill } from "@/components/fitness/body-figures";
-import { cn } from "@/lib/cn";
+import { Card, CardHeader } from "@/components/ui/card";
 import {
   levelsOf,
   MUSCLE_NAME,
@@ -48,7 +48,7 @@ const READING: Record<
   fatigue: {
     label: "Fatigue",
     question: "What is still recovering",
-    scale: ["recovered", "cooked"],
+    scale: ["recovered", "tired"],
   },
   strength: {
     label: "Strength",
@@ -91,41 +91,30 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
   const levels = levelsFor(reading, readings);
   const spec = READING[reading];
 
-  const neglected = untrainedMuscles(readings.balance);
   const ranked = MUSCLES.filter((slug) => (levels[slug] ?? 0) > 0).sort(
     (a, b) => (levels[b] ?? 0) - (levels[a] ?? 0) || (readings.balance[b] ?? 0) - (readings.balance[a] ?? 0),
   );
+  const shown = active ?? ranked[0] ?? null;
+  const pick = (slug: MuscleSlug) => setActive((now) => (now === slug ? null : slug));
+
+  const neglected = untrainedMuscles(readings.balance);
 
   return (
-    <div>
-      <div className="flex gap-1 rounded-lg bg-surface-2 p-1">
-        {(Object.keys(READING) as Reading[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setReading(key)}
-            aria-pressed={reading === key}
-            className={cn(
-              "flex-1 rounded px-2 py-2 text-xs transition-colors",
-              reading === key
-                ? "bg-surface text-text"
-                : "text-text-muted hover:text-text-secondary",
-            )}
-          >
-            {READING[key].label}
-          </button>
-        ))}
+    <div className="panels space-y-4">
+      <div role="group" aria-label="What to show" className="segs">
+        {(Object.keys(READING) as Reading[]).map((key) => <button key={key} type="button" onClick={() => setReading(key)} aria-pressed={reading === key}>{READING[key].label}</button>)}
       </div>
 
-      <p className="mt-2 text-sm text-text-secondary">{spec.question}</p>
+      <div><Card className="cut-card">
+      <h2 className="text-[0.9375rem] font-normal text-text-secondary">{spec.question}</h2>
+      {shown ? <p role="status" className="flex flex-wrap items-baseline gap-x-2"><span className="font-display text-2xl font-bold">{MUSCLE_NAME[shown]}</span><span data-numeric className="text-[0.9375rem] text-text-secondary">{caption(reading, shown, readings)}</span></p> : null}
 
       <BodyFigures
-        detail
         className="mx-auto mt-3 max-w-lg"
         levels={levels}
         label={`${spec.question}. ${ranked.map((slug) => `${MUSCLE_NAME[slug]} ${caption(reading, slug, readings)}`).join(", ") || "Nothing to show"}`}
         active={active}
-        onHover={setActive}
+        onPick={pick}
       />
 
       {/* A magnitude legend, since the shading is a scale rather than a set of
@@ -143,43 +132,36 @@ export function MuscleMap({ readings }: { readings: MuscleReadings }) {
         </span>
         <span>{spec.scale[1]}</span>
       </div>
+      </Card></div>
 
       {/* The part you act on. Colour never carries meaning alone. */}
-      {ranked.length > 0 ? (
-        <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-1.5">
-          {ranked.map((slug) => (
-            <li
-              key={slug}
-              onMouseEnter={() => setActive(slug)}
-              onMouseLeave={() => setActive(null)}
-              className="flex items-center gap-2 text-sm"
-            >
-              <span
-                aria-hidden
-                className="size-2.5 shrink-0 rounded-[2px]"
-                style={{ background: muscleFill(levels[slug]) }}
-              />
-              <span className="min-w-0 flex-1 truncate text-text-secondary">
-                {MUSCLE_NAME[slug]}
-              </span>
-              <span data-numeric className="shrink-0 text-xs text-text-muted">
-                {caption(reading, slug, readings)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-4 text-sm text-text-muted">
-          Nothing to show here yet. Log a few workouts and the map fills in.
-        </p>
-      )}
+      <section>
+        <CardHeader title="Muscle by muscle" />
+        {ranked.length > 0 ? (
+          <ul className="-my-1 grid gap-x-5 min-[23rem]:grid-cols-2">
+            {ranked.map((slug) => (
+              <li key={slug}>
+                <button type="button" aria-pressed={active === slug} onClick={() => pick(slug)} className="press flex min-h-11 w-full items-center gap-2 text-left text-sm">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: muscleFill(levels[slug]) }} />
+                  <span className={`min-w-0 flex-1 truncate ${active === slug ? "font-semibold" : "text-text-secondary"}`}>{MUSCLE_NAME[slug]}</span>
+                  <span data-numeric className="shrink-0 text-[0.8125rem] text-text-muted">{caption(reading, slug, readings)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-text-muted">
+            Nothing to show here yet. Log a few workouts and the map fills in.
+          </p>
+        )}
 
-      {reading === "balance" && neglected.length > 0 ? (
-        <p className="mt-3 text-xs text-text-muted">
-          Untouched in the last 30 days:{" "}
-          {neglected.map((slug) => MUSCLE_NAME[slug].toLowerCase()).join(", ")}.
-        </p>
-      ) : null}
+        {reading === "balance" && neglected.length > 0 ? (
+          <p className="mt-4 text-sm text-text-muted">
+            Untouched in the last 30 days:{" "}
+            {neglected.map((slug) => MUSCLE_NAME[slug].toLowerCase()).join(", ")}.
+          </p>
+        ) : null}
+      </section>
     </div>
   );
 }
@@ -195,8 +177,8 @@ function caption(
   }
   if (reading === "fatigue") {
     const days = readings.daysSince[slug];
-    return days == null ? "—" : days === 0 ? "today" : `${days}d ago`;
+    return days == null ? "not yet" : days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   }
   const retained = readings.strength[slug];
-  return retained == null ? "—" : `${Math.round(retained * 100)}%`;
+  return retained == null ? "not yet" : `${Math.round(retained * 100)}%`;
 }

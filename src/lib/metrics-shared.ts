@@ -32,8 +32,11 @@ export const pointsInputSchema = z.object({
 
 /** "Body weight (kg)" → "body_weight_kg": the stable per-user key. */
 export function seriesKey(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "metric";
+  return name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "metric";
 }
+
+/** "1,250" is a thousand, "79,4" is a decimal. */
+const plain = (cell: string) => { const n = cell.trim(); return /^-?\d+,\d{1,2}$/.test(n) ? n.replace(",", ".") : n.replace(/,/g, ""); };
 
 export type MetricParse = {
   points: { date: DateString; value: number }[];
@@ -56,11 +59,11 @@ export function parseMetricCSV(text: string): MetricParse {
   table.forEach((row, i) => {
     if (dateCol < 0) {
       const d = row.findIndex((c) => parseBankDate(c));
-      const v = d >= 0 ? row.findIndex((c, j) => j !== d && c.trim() !== "" && Number.isFinite(Number(c.replace(/,/g, "")))) : -1;
+      const v = d >= 0 ? row.findIndex((c, j) => j !== d && c.trim() !== "" && Number.isFinite(Number(plain(c)))) : -1;
       if (d >= 0 && v >= 0) { dateCol = d; valueCol = v; } else return; // header or junk before data
     }
     const date = parseBankDate(row[dateCol] ?? "");
-    const raw = (row[valueCol] ?? "").replace(/,/g, "").trim();
+    const raw = plain(row[valueCol] ?? "");
     const value = raw === "" ? NaN : Number(raw);
     if (!date) return void skipped.push({ line: i + 1, reason: "Unreadable date" });
     if (!Number.isFinite(value) || Math.abs(value) >= 1e11) return void skipped.push({ line: i + 1, reason: "No number" });

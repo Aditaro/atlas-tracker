@@ -6,12 +6,11 @@ import { calendarItems, eventPhotos, events, specialDays } from "@/db/schema";
 import { CALENDAR_SOURCE_TO_FAMILY, type FamilyKey } from "@/config/modules";
 import type { DateString } from "@/lib/dates";
 import { instantIn } from "@/lib/calendar/instant";
-import { gridRange } from "@/lib/calendar/month";
 import { addDays } from "@/lib/dates";
 import type { CalendarSource } from "@/lib/calendar/links";
 import { upcoming } from "@/lib/special-days";
 
-/** Everything the calendar reads. One query for a whole month grid. */
+/** Everything the calendar reads. One query, however many days it shows. */
 
 export type CalendarEntry = {
   source: CalendarSource;
@@ -21,27 +20,14 @@ export type CalendarEntry = {
   title: string;
   subtitle: string | null;
   date: DateString;
-  startsAt: Date | null;
-  allDay: boolean;
+  /** By the clock where you are, for what has a time of its own. */
+  time: string | null;
   amountMinor: number | null;
   value: string | null;
-  status: string | null;
-  color: string | null;
 };
 
-/**
- * Every dated thing in the window, in one read of the union view.
- *
- * The window is the GRID's range, not the month's: querying the month alone
- * leaves the leading and trailing cells empty, and an empty cell reads as
- * "nothing happened" rather than "not loaded".
- */
-export async function getCalendarMonth(
-  userId: string,
-  month: DateString,
-): Promise<CalendarEntry[]> {
-  const { from, to } = gridRange(month);
-
+/** Every dated thing from one day to another, in one read of the union view. */
+export async function getCalendarEntries(userId: string, timezone: string, { from, to }: { from: DateString; to: DateString }): Promise<CalendarEntry[]> {
   const rows = await db
     .select({
       source: calendarItems.source,
@@ -50,12 +36,9 @@ export async function getCalendarMonth(
       title: calendarItems.title,
       subtitle: calendarItems.subtitle,
       date: calendarItems.date,
-      startsAt: calendarItems.startsAt,
-      allDay: calendarItems.allDay,
+      time: sql<string | null>`case when not ${calendarItems.allDay} then to_char(${calendarItems.startsAt} at time zone ${timezone}, 'HH24:MI') end`,
       amountMinor: calendarItems.amountMinor,
       value: calendarItems.value,
-      status: calendarItems.status,
-      color: calendarItems.color,
     })
     .from(calendarItems)
     .where(
@@ -146,7 +129,7 @@ export async function getScheduleEvents(
         lt(events.startsAt, end),
       ),
     )
-    .orderBy(desc(events.allDay), asc(events.startsAt), asc(events.title))
+    .orderBy(sql`(${events.startsAt} at time zone ${timezone})::date`, desc(events.allDay), asc(events.startsAt), asc(events.title))
     .limit(Math.max(1, Math.min(Math.floor(limit), 12)));
 }
 

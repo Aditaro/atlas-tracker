@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Habits, money, fitness, notes and goals on one timeline.",
     start_url: "/",
     display: "standalone",
-    background_color: "#14171c",
-    theme_color: "#14171c",
+    background_color: "#0f1c20",
+    theme_color: "#0f1c20",
     orientation: "portrait",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

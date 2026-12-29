@@ -43,7 +43,8 @@ export default async function start() {
   const session = /lt_session=([^;]+)/.exec(signedIn.headers.get("set-cookie") ?? "")![1];
   const cookie = (name: string, value: string) => ({ name, value, domain: "127.0.0.1", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" as const });
   mkdirSync("test-results", { recursive: true });
-  writeFileSync("test-results/phone.json", JSON.stringify({ cookies: [cookie("atlas_key", key), cookie("lt_session", session)], origins: [] }));
+  writeFileSync("test-results/phone.json", JSON.stringify({ cookies: [cookie("atlas_key", key), cookie("lt_session", session)], // Full-screen moments are off, or one could land on any test. The one about them turns them on.
+    origins: [{ origin: `http://127.0.0.1:${PORT}`, localStorage: [{ name: "atlas:moments:off", value: "1" }] }] }));
   return () => {
     child.kill("SIGKILL");
     anilist.close();

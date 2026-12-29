@@ -1,8 +1,9 @@
-import { Money } from "@/components/finance/money-figure";
+import { Gift } from "lucide-react";
 import { AddWish, WishBudget, WishCard } from "@/components/finance/wishes-ui";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { ActButton } from "@/components/ui/act-button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { Row, Rows } from "@/components/ui/rows";
 import { requireUser } from "@/lib/auth";
 import { monthLabel, shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -23,37 +24,36 @@ export default async function WishesPage() {
   const toGo = wanted.reduce((sum, w) => sum + w.leftMinor, 0);
   const last = wanted.findLast((w) => w.leftMinor > 0)?.buyBy;
   return (
-    <div>
+    <div className="panels space-y-4">
       <ModuleHeader module="finance" title="Wish list" back={{ href: "/finance", label: "Money" }} />
-      <p className="mt-1 text-sm text-text-secondary">
-        {wanted.length === 0 ? "Things you want, and when you can buy them." : toGo === 0 ? "You have enough for everything here." : <><strong className="text-text">{formatMoney(toGo, { currency: user.currency })}</strong> to go for everything{last && last !== "now" ? <>, done by the end of <strong className="text-text">{monthLabel(last, { relativeTo: today })}</strong></> : null}.</>}
-      </p>
-      <Card className="mt-4">
-        <WishBudget key={monthlyMinor} monthlyMinor={monthlyMinor} usualMinor={usualMinor} currency={user.currency} />
+      {wanted.length === 0 ? <EmptyState icon={Gift} family="money" message="Add something you want below, and see when you can buy it." /> : null}
+      <div><Card className={wanted.length ? "cut-card" : "rounded-2xl border border-border-strong"}>
+        {wanted.length ? (
+          <>
+            <p className="text-[0.9375rem] text-text-secondary">{toGo ? "To go for everything" : "Kept for everything here"}</p>
+            <p data-numeric className="font-display text-[2.75rem] leading-tight font-bold">{formatMoney(toGo || wanted.reduce((sum, w) => sum + w.savedMinor, 0), { currency: user.currency })}</p>
+            <p className="mb-4 text-[0.9375rem] text-text-secondary">{toGo === 0 ? "You have enough for all of it." : last && last !== "now" ? <>Done by the end of <strong className="text-text">{monthLabel(last, { relativeTo: today })}</strong>.</> : "Put an amount aside each month to see when."}</p>
+          </>
+        ) : null}
+        <WishBudget key={monthlyMinor} monthlyMinor={monthlyMinor} usualMinor={Math.round(usualMinor / 100) * 100} currency={user.currency} />
         <p className="mt-2 text-xs text-text-muted">It goes to the first thing on the list, then the next. No money moves between your accounts.</p>
-      </Card>
-      {wanted.length ? (
-        <ul className="mt-3 space-y-3">
-          {wanted.map((wish, i) => <li key={wish.id}><WishCard wish={wish} isFirst={i === 0} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={spending} currency={user.currency} today={today} /></li>)}
-        </ul>
-      ) : null}
-      <Card className="mt-3">
-        <h2 className="mb-3 text-sm font-semibold text-text-secondary">Add something you want</h2>
+      </Card></div>
+      {wanted.map((wish, i) => <WishCard key={wish.id} wish={wish} isFirst={i === 0} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={spending} currency={user.currency} today={today} />)}
+      <section>
+        <CardHeader title="Add something you want" />
         <AddWish categories={spending} currency={user.currency} />
-      </Card>
+      </section>
       {bought.length ? (
-        <Card className="mt-3">
-          <h2 className="mb-1 text-sm font-semibold text-text-secondary">Bought</h2>
-          <ul className="divide-y divide-border">
+        <section>
+          <CardHeader title="Bought" />
+          <Rows>
             {bought.map((b) => (
-              <li key={b.id} className="flex min-h-11 items-center gap-3 py-1 text-sm">
-                <span className="min-w-0 flex-1 truncate">{b.name}<span className="block text-xs text-text-muted">{shortDate(b.date, { relativeTo: today })}</span></span>
-                <Money minor={b.paidMinor} currency={user.currency} tone="plain" />
+              <Row key={b.id} title={b.name} detail={shortDate(b.date, { relativeTo: today })} end={formatMoney(b.paidMinor, { currency: user.currency })}>
                 <ActButton url={`/api/finance/wishes/${b.id}/buy`} method="DELETE" ask={`Undo buying “${b.name}”? Its Money entry goes too, and the wish returns to your list.`} aria-label={`Undo buying ${b.name}`}>Undo</ActButton>
-              </li>
+              </Row>
             ))}
-          </ul>
-        </Card>
+          </Rows>
+        </section>
       ) : null}
     </div>
   );

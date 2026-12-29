@@ -4,27 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { jsonRequest } from "@/lib/api-client";
 import { shortDate } from "@/lib/dates";
-import { accountFor, readMoney, withoutSource } from "@/lib/finance/say";
-import type { AccountType } from "@/lib/finance/shared";
+import { accountMeant, budgetNamed, readMoney, START, withoutSource, type QuickAccount } from "@/lib/finance/say";
 import { newId } from "@/lib/ids";
 import { decimalsForCurrency, formatMoney, parseMoneyOrNull } from "@/lib/money";
 import type { MoneyChoices } from "@/lib/queries/investments";
-
-export type QuickAccount = { id: string; name: string; type: AccountType };
-
-/** Where it came from, the way you'd say it. Several banks answer to one name; the first is the one used. */
-function sources(accounts: QuickAccount[], bankName: string) {
-  const of = (...types: AccountType[]) => accounts.filter((a) => types.includes(a.type));
-  const bank = of("checking", "savings")[0], cards = of("credit_card"), cash = of("cash")[0];
-  const known = [
-    ...(bank ? [{ id: bank.id, label: bankName }] : []),
-    ...cards.map((c) => ({ id: c.id, label: cards.length > 1 ? c.name : "Card" })),
-    ...(cash ? [{ id: cash.id, label: "Cash" }] : []),
-  ];
-  return known.length ? known : accounts.map((a) => ({ id: a.id, label: a.name }));
-}
-/** An account to start when you name a kind you haven't added. */
-const START = { bank: { name: "Bank", type: "checking" }, card: { name: "Card", type: "credit_card" }, cash: { name: "Cash", type: "cash" } } as const;
 
 export const MODES = { spent: "Spent", invested: "Invested", received: "Received" } as const;
 export type Mode = keyof typeof MODES;
@@ -49,23 +32,18 @@ export function useQuickMoney({ accounts, choices, today, currency, only }: { ac
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
 
-  // Money comes in to a bank, and goes into investments from one. Only spending can be on a card.
-  const from = mode === "spent" ? sources(accounts, "Salary") : sources(accounts.filter((a) => a.type !== "credit_card"), "Bank");
   const names = accounts.map((a) => a.name), said = readMoney(mode === "invested" ? "" : line, today, names);
-  const meant = said.source && accountFor(said.source, accounts);
-  // Said "card" without having one, or this is the first entry ever: it is started when you save.
-  const starting = said.source ? (meant ? null : said.source.kind ?? "bank") : from.length ? null : "cash";
-  const chosen = starting ? "" : meant?.id ?? from.find((f) => f.id === accountId)?.id ?? from[0].id;
+  const { from, starting, chosen, label } = accountMeant(accounts, said.source, mode === "spent", accountId);
   const naming = mode === "invested" && !choices.investments.some((i) => i.id === into);
   // Naming a budget in the line counts towards it, unless you pick another.
-  const towards = mode === "spent" ? budget ?? [...choices.budgets].sort((a, b) => b.name.length - a.name.length).find((b) => ` ${said.what.toLowerCase()} `.includes(` ${b.name.toLowerCase()} `))?.id ?? "" : "";
+  const towards = mode === "spent" ? budget ?? budgetNamed(said.what, choices.budgets)?.id ?? "" : "";
   const allTags = [...new Set([...said.tags, ...tags])];
   const amountMinor = parseMoneyOrNull((mode === "invested" ? amount : said.amount) ?? "", { decimals: decimalsForCurrency(currency) });
   /** The line read back to you, so a wrong guess shows before you save. */
   const readBack = [
     amountMinor ? formatMoney(amountMinor, { currency }) : "How much?",
     said.what,
-    starting && !said.source ? "" : `${mode === "spent" ? "from" : "into"} ${starting ? `${START[starting].name} (new)` : from.find((f) => f.id === chosen)?.label ?? meant?.name}`,
+    starting && !said.source ? "" : `${mode === "spent" ? "from" : "into"} ${label}`,
     said.date === today ? "" : shortDate(said.date, { relativeTo: today }),
     ...allTags.map((t) => `#${t}`),
   ].filter(Boolean).join(" · ");

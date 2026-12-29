@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupSpending, monthlySpending, pieSlices, spendRange, spendSince, type Spend } from "./spending";
+import { groupSpending, monthlySpending, spendFinding, spendRange, spendSince, usualMonth, type Spend } from "./spending";
 
 const spend = (over: Partial<Spend>): Spend => ({ id: "x", date: "2026-12-05", amountMinor: 100, categoryId: null, categoryName: null, payee: null, tags: [], ...over });
 
@@ -30,11 +30,21 @@ describe("spending", () => {
     const months = monthlySpending([spend({}), spend({ date: "2026-10-31", amountMinor: 50 })], "2026-12-24");
     expect(months.map((m) => [m.month.slice(0, 7), m.amountMinor])).toEqual([["2026-07", 0], ["2026-08", 0], ["2026-09", 0], ["2026-10", 50], ["2026-11", 0], ["2026-12", 100]]);
   });
-  it("draws slices round the whole circle and never loses a thin one", () => {
-    const s = pieSlices([999, 1]);
-    expect(s[1].start).toBeCloseTo(99.9);
-    expect(s[1].length).toBeGreaterThan(0);
-    expect(pieSlices([5])).toEqual([{ start: 0, length: 100 }]);
-    expect(pieSlices([0, 0]).every((x) => x.length === 0)).toBe(true);
+  it("says what the chart found", () => {
+    const say = (amounts: Record<string, number>) => {
+      const rows = Object.entries(amounts).map(([name, amountMinor]) => spend({ categoryId: name || null, categoryName: name || null, amountMinor }));
+      return spendFinding(groupSpending(rows, "category").groups, "category");
+    };
+    expect(say({ Rent: 51, "Eating Out": 30, Other: 19 })).toBe("Rent is half of it. Without rent, eating out leads.");
+    expect(say({ EMI: 20, Food: 18, Fuel: 17, Gym: 16, Fun: 15, Pets: 14 })).toBe("EMI leads, then food.");
+    expect(say({ "": 70, Food: 30 })).toBe("Most of it has no category. Of the rest, food leads.");
+    expect(say({ Food: 95, "": 5 })).toBe("Food is nearly all of it.");
+    expect([say({ Food: 5 }), say({ "": 5 }), say({})]).toEqual(["All of it is food.", "None of it has a category.", ""]);
+    const tags = groupSpending([spend({ tags: ["home", "food"], amountMinor: 200 }), spend({ tags: ["food"] })], "tag");
+    expect(spendFinding(tags.groups, "tag", tags.overlaps)).toBe("food leads, then home.");
+  });
+  it("knows a usual month from the ones before this one", () => {
+    expect(usualMonth([0, 30000, 50000, 99].map((amountMinor) => ({ amountMinor })))).toBe(40000);
+    expect(usualMonth([0, 30000, 99].map((amountMinor) => ({ amountMinor })))).toBeNull();
   });
 });

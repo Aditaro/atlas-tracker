@@ -10,13 +10,13 @@ import { shortDate } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 
 /* --------------------------------------------------------------- hobbies */
-export function AddHobby() {
+export function AddHobby({ quiet }: { quiet?: boolean }) {
   const { act, error, pending } = useAct();
   const [name, setName] = useState("");
   return (
     <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void act("/api/hobbies", "POST", { id: newId(), name }, () => setName("")); }}>
       <label className="flex-1 text-sm">New hobby<input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="Guitar, chess, running…" /></label>
-      <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Add"}</Button>
+      <Button type="submit" variant={quiet ? "surface" : "primary"} disabled={pending}>{pending ? "Saving…" : "Add"}</Button>
       <Err error={error} />
     </form>
   );
@@ -27,9 +27,9 @@ export function LogHobbySession({ hobbyId, today }: { hobbyId: string; today: st
   const [note, setNote] = useState("");
   return (
     <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void act(`/api/hobbies/${hobbyId}/sessions`, "POST", { id: newId(), date: today, minutes: minutes ? Number(minutes) : null, note: note || null }, () => { setMinutes(""); setNote(""); }); }}>
-      <input aria-label="Minutes (optional)" type="number" min={1} max={1440} placeholder="min" className="h-9 w-20 rounded-lg border border-border bg-surface-2 px-2 text-sm" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-      <input aria-label="Note (optional)" placeholder="note (optional)" maxLength={1000} className="h-9 min-w-32 flex-1 rounded-lg border border-border bg-surface-2 px-2 text-sm" value={note} onChange={(e) => setNote(e.target.value)} />
-      <Button type="submit" size="sm" variant="primary" disabled={pending}>{pending ? "Saving…" : "Did it today"}</Button>
+      <input aria-label="Minutes (optional)" type="number" min={1} max={1440} placeholder="min" className="h-11 w-20 rounded-card border border-border bg-surface-2 px-2 text-sm" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+      <input aria-label="Note (optional)" placeholder="note (optional)" maxLength={1000} className="h-11 min-w-32 flex-1 rounded-card border border-border bg-surface-2 px-2 text-sm" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Did it today"}</Button>
       <Err error={error} />
     </form>
   );
@@ -50,21 +50,22 @@ export function MeditationTimer({ today }: { today: string }) {
   return (
     <div className="space-y-3">
       {running ? (
-        <>
-          <p className="font-display text-5xl font-bold tabular-nums" role="timer" aria-live="off">{mm}:{ss}</p>
+        <div className="flex flex-col items-center gap-6 py-6">
+          <p className="font-display text-7xl leading-none font-bold tabular-nums" role="timer" aria-live="off">{mm}:{ss}</p>
           <Button type="button" onClick={stop}>Stop without saving</Button>
-        </>
+        </div>
       ) : done !== null ? (
-        <form className="space-y-2" onSubmit={save}>
-          <p className="text-sm">Sat for {done} minute{done > 1 ? "s" : ""}. Save it?</p>
-          <label className="block text-sm">Type<input className={INPUT} value={kind} onChange={(e) => setKind(e.target.value)} maxLength={60} placeholder="Breath, body scan, mantra…" /></label>
-          <label className="block text-sm">What you sat with<textarea className="mt-1 w-full rounded-lg border border-border bg-surface-2 p-3 text-sm" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></label>
+        <form className="space-y-3" onSubmit={save}>
+          <p className="font-display text-xl font-bold">Sat for {done} minute{done > 1 ? "s" : ""}. Save it?</p>
+          <label className="block text-sm text-text-secondary">Type<input className={INPUT} value={kind} onChange={(e) => setKind(e.target.value)} maxLength={60} placeholder="Breath, body scan, mantra…" /></label>
+          <label className="block text-sm text-text-secondary">What you sat with<textarea className={`${INPUT} h-auto py-2`} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></label>
           <div className="flex gap-2"><Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save"}</Button><Button type="button" variant="ghost" disabled={pending} onClick={discard}>Discard</Button></div>
         </form>
       ) : (
-        <div className="flex items-end gap-2">
-          <label className="text-sm">Minutes<input type="number" min={1} max={240} className={INPUT} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
-          <Button type="button" variant="primary" onClick={begin}>Begin</Button>
+        <div className="space-y-4">
+          <label className="flex flex-col-reverse items-center text-sm text-text-secondary">Minutes<input type="number" inputMode="numeric" min={1} max={240} data-numeric className="h-20 w-full bg-transparent text-center font-display text-7xl font-bold text-text" value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
+          <div className="segs">{[5, 10, 15, 20, 30].map((n) => <button key={n} type="button" data-numeric aria-pressed={minutes === n} aria-label={`${n} minutes`} onClick={() => setMinutes(String(n))}>{n}</button>)}</div>
+          <Button type="button" variant="primary" size="lg" className="w-full" onClick={begin}>Begin</Button>
         </div>
       )}
       <Err error={error} />

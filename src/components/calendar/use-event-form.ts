@@ -63,7 +63,7 @@ export function useEventForm(today: string, initial?: Partial<EventFormValues>) 
     });
 
     if (response.ok) {
-      router.push(`/calendar?month=${values.date.slice(0, 7)}`);
+      router.push(`/calendar?date=${values.date}`);
       router.refresh();
       return;
     }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -175,17 +175,4 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ id: row.id }, { status: 201 });
-}
-
-/** How many transactions a user has — used by the empty state. */
-export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
-  const [{ count }] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(transactions)
-    .where(eq(transactions.userId, user.id));
-  return NextResponse.json({ count });
 }

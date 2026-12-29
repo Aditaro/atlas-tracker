@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, daysText, hhmmNow, nextDay, nextTexts, planCovers, timeReached, whenText, type PlanItem } from "./reminders";
+import { clock, daysText, hhmmNow, nextDay, nextTexts, nextUp, planCovers, timeReached, whenText, type PlanItem } from "./reminders";
 import { reminderInputSchema, reminderPatchSchema } from "./reminder-schemas";
 
 const id = "0194f0b2-7c1a-7b3e-9d52-3f8a1c2e4b60";
@@ -91,5 +91,11 @@ describe("when a reminder next comes", () => {
   it("takes the soonest of several dates and names the day", () => {
     const items = [item({ id: "bills:2027-01-04", dates: ["2027-01-04"] }), item({ id: "bills:2026-12-29", dates: ["2026-12-29"] }), item({ id: "b" }), item({ id: "c", weekdays: [6] }), item({ id: "gone", dates: ["2026-12-01"] })];
     expect(nextTexts(items, today, "08:00")).toEqual({ bills: "tomorrow", b: "today", c: "2 Jan 2027" });
+  });
+  it("finds the very next one, by day and then by time", () => {
+    const late = item({ id: "late", time: "21:00", text: "Late" }), early = item({ id: "early", time: "07:00", text: "Early" });
+    expect(nextUp([late, early], today, "08:00")).toEqual({ text: "Late", when: "Today, 9:00 PM" });
+    expect(nextUp([late, early], today, "22:00")).toEqual({ text: "Early", when: "Tomorrow, 7:00 AM" });
+    expect(nextUp([], today, "08:00")).toBeNull();
   });
 });

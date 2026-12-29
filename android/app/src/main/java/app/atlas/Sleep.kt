@@ -16,6 +16,7 @@ import kotlin.concurrent.thread
 class Sleep : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!Server.started || visible) return
+        if (Updates.busy || Copies.busy) return later(context) // quitting would cut the download or the copy off
         val pending = goAsync()
         thread {
             Server.flush()

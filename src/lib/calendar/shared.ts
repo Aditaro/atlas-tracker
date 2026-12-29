@@ -20,7 +20,7 @@ export const EVENT_KIND_LABELS: Record<EventKind, string> = {
 };
 
 export const EVENT_KIND_HINTS: Record<EventKind, string> = {
-  event: "Something happening — a trip, a dinner, an interview.",
+  event: "Something happening: a trip, a dinner, an interview.",
   milestone: "A day worth remembering afterwards.",
   reminder: "A nudge on the day, not a task to tick off.",
 };
