@@ -20,7 +20,7 @@ export function ExportDataCard() {
       <a
         href={contextHref}
         download
-        className="flex items-center gap-2 text-sm text-text-secondary hover:text-text"
+        className="flex min-h-11 items-center gap-2 text-sm text-text-secondary hover:text-text"
       >
         <Download className="size-4" />
         Download analysis package (JSON)
@@ -40,7 +40,7 @@ export function ExportDataCard() {
       <a
         href="/api/export?format=csv"
         download
-        className="flex items-center gap-2 text-sm text-text-secondary hover:text-text"
+        className="flex min-h-11 items-center gap-2 text-sm text-text-secondary hover:text-text"
       >
         <Download className="size-4" />
         Download core data (CSV)

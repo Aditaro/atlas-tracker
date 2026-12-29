@@ -1,11 +1,15 @@
+import { dateTitle } from "@/lib/dates";
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { Archive, BarChart3, Flag, Flame, LayoutDashboard, LogOut, NotebookPen, Plus, Repeat, Settings, Shield } from "lucide-react";
+import { Archive, BarChart3, BookOpen, Flag, Flame, LayoutDashboard, LogOut, NotebookPen, Plus, Repeat, Settings, Shield } from "lucide-react";
 import { ExportDataCard } from "@/components/settings/export-data-card";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { getChallengeSummaries } from "@/lib/queries/challenges";
 import { getGoalSummaries } from "@/lib/queries/goals";
 import { getLoggingStreak } from "@/lib/queries/home";
+import { STORIES } from "@/content/story";
+import { getPlace } from "@/lib/queries/story";
 import { getProgress } from "@/lib/queries/progress";
 import { getNotesSummary } from "@/lib/queries/notes";
 import { getTodayHabits } from "@/lib/queries/today";
@@ -18,13 +22,14 @@ export const metadata = { title: "Review" };
 export default async function MorePage() {
   const user = await requireUser();
   const today = userToday(user.timezone);
-  const [week, goals, challenges, notes, habits, progress] = await Promise.all([
+  const [week, goals, challenges, notes, habits, progress, story] = await Promise.all([
     settle("review-week", getLoggingStreak(user.id, today)),
     settle("review-goals", getGoalSummaries(user.id, today)),
     settle("review-challenges", getChallengeSummaries(user.id, today)),
     settle("review-notes", getNotesSummary(user.id)),
     settle("review-habits", getTodayHabits(user.id, today)),
     settle("review-levels", getProgress(user.id)),
+    settle("review-story", getPlace(user.id)),
   ]);
   const active = goals?.filter((g) => g.status === "active");
   const onTrack = active?.filter((g) => g.cadence?.progress.met || g.progress?.complete || g.progress?.onTrack).length ?? 0;
@@ -34,10 +39,10 @@ export default async function MorePage() {
 
   return (
     <div className="space-y-6">
-      <header className="pt-2">
-        <h1 className="font-display text-3xl font-bold">Review</h1>
+      <div>
+        <ModuleHeader title="Review" />
         <p className="mt-1 text-sm text-text-secondary">Step back, adjust a plan, or take your data with you.</p>
-      </header>
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Widget wide href="/overview" icon={LayoutDashboard} label="Summary" value={logged ? `${logged.filter(Boolean).length} of 7 days logged` : null} detail="What you've done so far">
@@ -51,8 +56,9 @@ export default async function MorePage() {
         <Widget href="/challenges" add="/challenges/new" icon={Flame} label="Challenges" value={running ? (running.length ? `Day ${running[0].progress?.currentDayIndex ?? running[0].durationDays} of ${running[0].durationDays}` : "None running") : null} detail={running?.length ? (running.length > 1 ? `${running[0].name} and ${running.length - 1} more` : running[0].name) : "Start one"} />
         <Widget href="/habits" icon={Repeat} label="Streaks" value={habits ? (best ? `${best.currentStreak} ${best.streakUnit}${best.currentStreak === 1 ? "" : "s"}` : "None running") : null} detail={best ? best.name : "One tick starts one"} />
         <Widget href="/levels" icon={Shield} label="Levels" value={progress ? `Level ${progress.level}` : null} detail={progress ? `${progress.title}, ${progress.freeDays} free day${progress.freeDays === 1 ? "" : "s"}` : undefined} />
+        <Widget wide href="/story" icon={BookOpen} label="Story" value={story ? (story.at ? STORIES[story.at.id].title : "Three to choose from") : null} detail={story?.at ? `Chapter ${story.at.step}` : "What you do each day moves it on"} />
         <Widget wide href="/stats" icon={BarChart3} label="Stats" value="Trends" detail="Habits, body, money, tasks" />
-        <Widget wide href="/notes" add="/notes/new" icon={NotebookPen} label="Notes" value={notes ? (notes.count ? `${notes.count} note${notes.count === 1 ? "" : "s"}` : "None yet") : null} detail={notes?.latest ? `Latest: ${notes.latest}` : "Write one"} />
+        <Widget wide href="/notes" add="/notes/new" icon={NotebookPen} label="Notes" value={notes ? (notes.count ? `${notes.count} note${notes.count === 1 ? "" : "s"}` : "None yet") : null} detail={notes?.latest ? `Latest: ${dateTitle(notes.latest)}` : "Write one"} />
       </div>
 
       <Card>

@@ -1,5 +1,5 @@
 /** Durable app-wide choices, kept separate from domain-specific settings. */
-import { integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
 
 import { updatedAt, users } from "./shared";
 
@@ -22,5 +22,9 @@ export const userPreferences = pgTable("user_preferences", {
   wishMonthlyMinor: integer(),
   /** Days finished things stay on everyday screens. 0 means forever. */
   storageDays: integer().notNull().default(30),
+  /** The story you follow, "off", or null until you choose. See src/lib/story/types.ts. */
+  story: text(),
+  /** Whether Atlas takes on the colours and movement of that story. */
+  storyLook: boolean().notNull().default(true),
   updatedAt: updatedAt(),
 });

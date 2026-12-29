@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clock, daysText, hhmmNow, nextDay, nextTexts, planCovers, reminderInputSchema, reminderPatchSchema, timeReached, whenText, type PlanItem } from "./reminders";
+import { clock, daysText, hhmmNow, nextDay, nextTexts, planCovers, timeReached, whenText, type PlanItem } from "./reminders";
+import { reminderInputSchema, reminderPatchSchema } from "./reminder-schemas";
 
 const id = "0194f0b2-7c1a-7b3e-9d52-3f8a1c2e4b60";
 

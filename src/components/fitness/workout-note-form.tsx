@@ -69,7 +69,7 @@ export function WorkoutNoteForm({ initial, id: existingId, logged, routines, kno
         <label className="block text-sm text-text-secondary"><span className="mb-1.5 block">Date</span><input type="date" required max={today} value={values.date} onChange={(e) => set("date", e.target.value)} className={FIELD} /></label>
       </div>
 
-      {logged ? null : <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="size-5" />Keep this as a routine I can reuse</label>}
+      {logged ? null : <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="size-5" />Keep this as a routine I can reuse</label>}
       <FormError error={error} />
       <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Saving…" : existingId ? "Save changes" : "Save workout"}</Button>
     </form>

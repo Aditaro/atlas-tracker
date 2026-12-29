@@ -55,6 +55,17 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     examples: [{ label: "See your levels and free days", href: "/levels" }],
   },
   {
+    key: "story",
+    summary: "A year-long tale that moves when you do. Pick one of three.",
+    can: [
+      "A new chapter opens after a week, once you have logged something on four days. Chapters wait for you, however long you take.",
+      "Every fourth chapter ends in a boss, which takes the opponent's place on Home. Habits you keep and other things you log wear it down.",
+      "Each try lasts seven days on which you do something. Rest days and days away use none. If it gets away, it comes back weaker and you lose nothing.",
+      "Switch stories or turn them off whenever you like. Your place in each is kept.",
+    ],
+    examples: [{ label: "Pick a story", href: "/story" }],
+  },
+  {
     key: "goals",
     summary: "Targets that fill in by themselves from what you log.",
     can: [

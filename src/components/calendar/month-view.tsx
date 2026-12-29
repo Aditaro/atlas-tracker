@@ -47,7 +47,7 @@ export function MonthView({
   return (
     <div className="mt-4 space-y-3">
       {present.length > 1 ? (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1">
           {present.map((family) => {
             const off = hidden.has(family);
             return (
@@ -56,11 +56,7 @@ export function MonthView({
                 type="button"
                 onClick={() => toggleFamily(family)}
                 aria-pressed={!off}
-                className={
-                  off
-                    ? "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 text-xs text-text-muted"
-                    : "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-strong bg-surface-3 px-2.5 text-xs font-medium"
-                }
+                className={`tap inline-flex h-8 grow basis-[30%] items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs min-[400px]:basis-0 ${off ? "border-border bg-surface-2 text-text-muted" : "border-border-strong bg-surface-3 font-medium"}`}
               >
                 <span
                   aria-hidden

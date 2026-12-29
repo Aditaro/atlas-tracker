@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
-import { LENSES } from "@/config/modules";
+import { lens } from "@/config/modules";
 import { requireUser } from "@/lib/auth";
 import { shortDate } from "@/lib/dates";
 import { getUserPreferences } from "@/lib/queries/settings";
@@ -14,7 +14,7 @@ import { STORAGE_KINDS, type StorageKind } from "@/lib/storage";
 
 export const metadata = { title: "Storage" };
 
-const storageModule = LENSES.find((lens) => lens.key === "storage")!;
+const storageModule = lens("storage");
 
 export default async function StoragePage({
   searchParams,

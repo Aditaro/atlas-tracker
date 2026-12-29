@@ -15,7 +15,7 @@ export function SpecialDayForm({ today, initial }: { today: string; initial?: Sp
       </div>
       <label className="block text-sm text-text-secondary">Date<input type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
       <div>
-        <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5" checked={noYear} onChange={(e) => setNoYear(e.target.checked)} />I don&apos;t know the year</label>
+        <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-5" checked={noYear} onChange={(e) => setNoYear(e.target.checked)} />I don&apos;t know the year</label>
         <p className="text-xs text-text-muted">{noYear ? "Only the day and month are kept, so pick any year." : kind === "birthday" ? "With the year, Atlas shows the age they turn." : "With the year, Atlas counts the years."}</p>
       </div>
       <FormError error={error} />

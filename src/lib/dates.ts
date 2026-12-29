@@ -267,6 +267,11 @@ export function shortDate(
   return `${day} ${name}`;
 }
 
+/** A title that is only a date, as journal entries have, in words: "14 Aug 2025". Any other title is left as it is. */
+export function dateTitle(title: string): string {
+  return isValidDateString(title) ? `${shortDate(title)} ${title.slice(0, 4)}` : title;
+}
+
 /** Inclusive list of dates from `from` to `to`. Empty when `to < from`. */
 export function eachDay(from: DateString, to: DateString): DateString[] {
   const start = toEpochDay(from);

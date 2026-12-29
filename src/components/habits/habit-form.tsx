@@ -238,7 +238,7 @@ export function HabitForm({
           <input id="cue" value={values.description ?? ""} onChange={(e) => set("description", e.target.value)} maxLength={120} placeholder="After I brush my teeth" className={inputClass} />
           <p className="mt-1.5 text-xs text-text-muted">Tying it to something you already do makes it easier to keep.</p>
         </Field>
-        <label className="flex min-h-11 items-center gap-3 text-sm">
+        <label className="flex items-center gap-3 text-sm">
           <input
             type="checkbox"
             checked={measured}

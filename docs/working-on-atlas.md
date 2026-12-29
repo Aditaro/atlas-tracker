@@ -10,8 +10,8 @@ database, change code on a branch, and let the checks catch you.**
 use the app → something is off → note it → fix on a branch → check → back up → ship
 ```
 
-1. **Note it.** Write what you did and what you expected. The Diagnostics page
-   (Settings → Diagnostics, once merged) lists errors the app caught; the rest
+1. **Note it.** Write what you did and what you expected. The About page
+   (Settings → About) lists errors the app caught; the rest
    you describe yourself. Keep the note short: *where, what you did, what
    happened, what you wanted.*
 2. **Branch.** `git switch -c fix/short-name`. Never edit `main` directly.

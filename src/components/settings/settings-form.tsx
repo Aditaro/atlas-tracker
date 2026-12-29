@@ -80,15 +80,6 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
         </label>
       </Card>
 
-      <Card>
-        <CardHeader title="Reminders" />
-        <p className="text-sm text-text-secondary">
-          Daily, habit and task reminders are managed under Settings → Reminders. Focus timer alerts are configured on each device from its active timer:
-          choose a built-in cue and opt into browser notifications there. Atlas
-          does not promise an exact closed-app alarm or continuous music playback.
-        </p>
-      </Card>
-
       {message ? <p role="status" className="text-sm text-text-secondary">{message}</p> : null}
       <Button type="submit" variant="primary" size="lg" disabled={pending}>
         {pending ? "Saving…" : "Save settings"}

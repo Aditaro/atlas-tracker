@@ -1,3 +1,4 @@
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -28,10 +29,10 @@ export default async function GuidePage() {
   ];
   return (
     <div className="space-y-6">
-      <header className="pt-2">
-        <h1 className="font-display text-3xl font-bold">Setup guide</h1>
+      <div>
+        <ModuleHeader title="Setup guide" />
         <p className="mt-1 text-text-secondary">{done === steps.length ? "All set up." : "Do these in any order, and skip what you don't need. Each one ticks itself."}</p>
-      </header>
+      </div>
 
       <section aria-labelledby="steps">
         <h2 id="steps" className="mb-2 flex items-baseline justify-between text-sm font-semibold text-text-secondary">Set up<span data-numeric className="text-xs font-normal text-text-muted">{done} of {steps.length} done</span></h2>

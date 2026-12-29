@@ -1,5 +1,7 @@
+import { lens } from "@/config/modules";
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, LayoutDashboard } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { chip } from "@/components/ui/chip";
@@ -50,9 +52,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <header className="pt-2 pb-1">
-        <div className="flex items-center gap-2"><LayoutDashboard className="size-5 text-accent" aria-hidden /><h1 className="font-display text-3xl font-bold">Summary</h1></div>
-      </header>
+      <ModuleHeader module={lens("overview")} />
       <nav className="mt-3 flex flex-wrap gap-1.5 text-sm" aria-label="Period">
         {(Object.keys(PERIODS) as PeriodKind[]).map((k) => <Link key={k} href={`/overview?period=${k}&date=${anchor}`} aria-current={kind === k ? "page" : undefined} className={chip(kind === k)}>{PERIODS[k]}</Link>)}
       </nav>

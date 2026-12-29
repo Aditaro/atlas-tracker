@@ -8,8 +8,8 @@ import { FormError, INPUT_CLASS } from "@/components/ui/form";
 export function MeasureToday({ id, name, unit, today, value }: { id: string; name: string; unit: string | null; today: string; value: number | null }) {
   const { text, setText, valid, error, pending, submit } = useMeasureToday({ id, today, value });
   return (
-    <form className="flex items-center gap-2" onSubmit={submit}>
-      <span className="w-28 shrink-0"><input
+    <form className="flex w-40 shrink-0 flex-wrap items-center justify-end gap-2 min-[400px]:w-50" onSubmit={submit}>
+      <span className="w-20 shrink-0 min-[400px]:w-28"><input
         inputMode="decimal"
         aria-label={`${name} today${unit ? ` (${unit})` : ""}`}
         placeholder="Today"

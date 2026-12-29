@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 const dirs = execFileSync("npm", ["ls", "--omit=dev", "--all", "--parseable"], { encoding: "utf8", maxBuffer: 1 << 26 }).split("\n").slice(1).filter(Boolean);
 const seen = new Map(), bare = [];
-/** Installed here, but scripts/bundle.mjs leaves them out of what ships. */
+/** Installed here, but next.config.ts leaves them out of what ships. */
 const notShipped = /^(sharp|@img\/.*|@next\/(swc|safe-image-optimization)-.*|caniuse-lite)$/;
 for (const dir of new Set(dirs)) {
   if (!existsSync(join(dir, "package.json"))) continue;

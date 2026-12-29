@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { billSchema, billStatus, dueDates, investmentSummary, investSchema, monthlyCost, monthlyPlan, portfolio } from "./bills";
+import { billStatus, dueDates, investmentSummary, monthlyCost, monthlyPlan, portfolio } from "./bills";
+import { billSchema, investSchema } from "./bill-schemas";
 
 const monthly = { cadence: "monthly" as const, dayOfMonth: 31, monthOfYear: null };
 describe("bills", () => {

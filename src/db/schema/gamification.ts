@@ -137,3 +137,18 @@ export const rewardClaims = pgTable(
   },
   (t) => [index("reward_claims_user_idx").on(t.userId, t.createdAt), check("reward_claims_cost_ck", sql`${t.cost} > 0`)],
 );
+
+/** Each chapter you have opened, story by story. The last of every four starts a boss, and `wonOn` is the day you beat it. */
+export const storySteps = pgTable(
+  "story_steps",
+  {
+    id: pk(),
+    userId: uuid().notNull().references(() => users.id, { onDelete: "cascade" }),
+    story: text().notNull(),
+    step: integer().notNull(),
+    openedOn: date({ mode: "string" }).notNull(),
+    wonOn: date({ mode: "string" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("story_steps_uq").on(t.userId, t.story, t.step), check("story_steps_step_ck", sql`${t.step} > 0`)],
+);

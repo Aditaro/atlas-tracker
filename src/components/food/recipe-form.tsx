@@ -61,7 +61,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeRow }) {
             <Field label="Fat per serving (g)">
               <input type="number" inputMode="decimal" min={0} step="any" value={values.fatG} onChange={(e) => set("fatG", e.target.value)} className={INPUT_CLASS} />
             </Field>
-            <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-text-secondary">
+            <label className="flex items-center gap-3 text-sm font-medium text-text-secondary">
               <input type="checkbox" checked={values.favourite} onChange={(e) => set("favourite", e.target.checked)} className="size-5" />
               Favourite
             </label>

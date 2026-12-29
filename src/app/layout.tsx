@@ -36,7 +36,7 @@ export default async function RootLayout({
       : undefined;
 
   return (
-    <html lang="en" data-theme={explicitTheme} suppressHydrationWarning>
+    <html lang="en" data-theme={explicitTheme} data-tale={preferences?.look ?? undefined} suppressHydrationWarning>
       <body className="antialiased">{children}<ConfirmHost /><ToastHost /></body>
     </html>
   );

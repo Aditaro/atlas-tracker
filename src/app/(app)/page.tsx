@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { DaySpine } from "@/components/day-spine";
 import { DuelCard } from "@/components/today/duel-card";
+import { BossCard } from "@/components/story/boss-card";
+import { ART } from "@/components/story/art";
+import { movesOf } from "@/components/story/moves";
+import { FoeAlone, Skyline } from "@/components/story/sprite";
+import { StoryLink } from "@/components/story/story-link";
 import { HabitsCard } from "@/components/today/habits-card";
 import { MoneyStrip } from "@/components/today/money-strip";
 import { TodayChallenges, TodayGoals } from "@/components/today/plan-card";
@@ -39,6 +44,7 @@ import { getProjectSummaries } from "@/lib/queries/projects";
 import { getActiveStudySession } from "@/lib/queries/study";
 import { getWorkouts } from "@/lib/queries/fitness";
 import { getFoodDay } from "@/lib/queries/nutrition";
+import { getStory } from "@/lib/queries/story";
 import { getTodayScheduleEvents } from "@/lib/queries/calendar";
 
 /**
@@ -53,7 +59,7 @@ export default async function TodayPage() {
   const goalsLoad = getGoalSummaries(user.id, today); // Goals and Projects both need them
   // Each section loads on its own. One failing query shows a placeholder for
   // that section only; it must never take the others down with it.
-  const [streak, days, progression, habits, challenges, goals, projects, money, tasks, study, workouts, food, schedule, glances, regular, steps, doneTasks] =
+  const [streak, days, progression, habits, challenges, goals, projects, money, tasks, study, workouts, food, schedule, glances, regular, steps, doneTasks, story] =
     await Promise.all([
       settle("streak", getLoggingStreak(user.id, today)),
       settle("spine", getSpineDays(user.id, today, 30)),
@@ -74,6 +80,7 @@ export default async function TodayPage() {
       settle("regular", getRegularMoney(user.id, today)),
       settle("guide", getSetupSteps(user.id)),
       settle("done", getRecentlyDone(user.id, user.timezone, today)),
+      settle("story", getStory(user.id, today)),
     ]);
 
   const strikes = [
@@ -82,9 +89,14 @@ export default async function TodayPage() {
       .flatMap((c) => c.rules.map((r) => (c.todayLogs.some((l) => l.ruleId === r.id && l.done) ? 1 : 0))),
   ];
 
+  // A boss takes the place of the day's opponent until it falls.
+  const now = story?.now, boss = now?.next.state === "boss" ? now.boss : null, foe = now && boss ? ART[now.id].foes[boss.id] : null;
+
   return (
     <div className="space-y-5">
       <SectionBoundary name="Streak">
+        <div className="relative isolate">
+        {now ? <Skyline backdrop={ART[now.id].backdrop} /> : null}
         <HomeHeader
           greeting={`${partOfDay(user.timezone)}${user.name ? `, ${user.name.split(" ")[0]}` : ""}`}
           date={longDate(today)}
@@ -93,10 +105,19 @@ export default async function TodayPage() {
           mood={moodOf(streak, habits)}
           level={progression ? { level: progression.level, title: progression.title, freeDays: progression.freeDays, left: Math.max(0, progression.xpForLevel - progression.xpIntoLevel) } : null}
         />
+        </div>
       </SectionBoundary>
       <UpdateReady />
 
-      {habits && progression ? <SectionBoundary name="Opponent"><DuelCard initial={{ habits, progression }} others={strikes} today={today} userId={user.id} /></SectionBoundary> : null}
+      {habits && progression ? (
+        <SectionBoundary name="Opponent">
+          {boss && foe ? (
+            <BossCard initial={{ habits, progression }} others={boss.others} fight={boss.fight} name={boss.name} says={boss.says} moves={movesOf(foe)} today={today} userId={user.id}><FoeAlone foe={foe} /></BossCard>
+          ) : <DuelCard initial={{ habits, progression }} others={strikes} today={today} userId={user.id} />}
+        </SectionBoundary>
+      ) : null}
+      {now?.next.state === "ready" ? <StoryLink title={`Chapter ${now.step + 1} is ready`} detail="Your story goes on" />
+        : story && !story.story && habits?.length ? <StoryLink title="There is a story here" detail="Three to choose from. What you do each day moves it on." dismiss /> : null}
 
       {habits && progression ? <SectionBoundary name="Habits"><HabitsCard initial={{ habits, progression }} today={today} userId={user.id} /></SectionBoundary> : <SectionUnavailable name="Habits" />}
       {challenges ? <SectionBoundary name="Challenges"><TodayChallenges challenges={challenges} today={today} /></SectionBoundary> : <SectionUnavailable name="Challenges" />}

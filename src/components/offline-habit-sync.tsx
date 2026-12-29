@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useFresh } from "@/components/use-fresh";
 import { flushQueuedHabitLogs } from "@/lib/offline-outbox-client";
 
 /**
@@ -9,6 +10,7 @@ import { flushQueuedHabitLogs } from "@/lib/offline-outbox-client";
  * events are the correctness path. The queue is intentionally habit-only.
  */
 export function OfflineHabitSync({ userId }: { userId: string }) {
+  useFresh();
   useEffect(() => {
     const flush = () => {
       void flushQueuedHabitLogs(userId);

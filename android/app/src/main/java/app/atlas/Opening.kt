@@ -22,8 +22,9 @@ import java.io.IOException
 /** What shows while Atlas starts: the helm, or a picture of your own, with a few words and a line like a blade being drawn. */
 @SuppressLint("ViewConstructor")
 class Opening(context: Context, first: Boolean) : FrameLayout(context) {
+    private val look = Look(context)
     private val picture = nextPicture()
-    private val ink = if (picture == null) context.getColor(R.color.ink) else 0xFFDDE1E8.toInt() // always on a dark fade there
+    private val ink = if (picture == null) look.ink else 0xFFDDE1E8.toInt() // always on a dark fade there
     private val blade = context.getDrawable(R.drawable.blade) as AnimatedVectorDrawable
     private val line = ImageView(context)
     private val quote = words(17f)
@@ -31,11 +32,12 @@ class Opening(context: Context, first: Boolean) : FrameLayout(context) {
     private val note = words(13f)
 
     init {
-        setBackgroundColor(context.getColor(R.color.ground))
+        setBackgroundColor(look.ground)
         val art = ImageView(context).apply { contentDescription = "Atlas is opening" }
         if (picture == null) {
             // The size and place Android's own splash gives it, so one becomes the other.
             art.setImageResource(R.drawable.ic_mark_mono)
+            look.accent?.let { art.setColorFilter(look.ink) }
             addView(art, FrameLayout.LayoutParams(dp(288), dp(288), Gravity.CENTER))
             if (resources.configuration.screenHeightDp < 480) art.alpha = 0.15f // on its side: the words need the room
         } else {
@@ -46,7 +48,7 @@ class Opening(context: Context, first: Boolean) : FrameLayout(context) {
         nextQuote()?.let { (text, from) -> quote.text = "“$text”"; source.text = from }
         source.alpha = 0.75f
         if (first) note.text = "Setting up, only this once" else note.visibility = View.GONE
-        blade.setTint(ink)
+        blade.setTint(look.accent ?: ink)
         line.setImageDrawable(blade)
 
         val block = LinearLayout(context).apply {

@@ -295,6 +295,13 @@
       "when": 1790530000000,
       "tag": "0041_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1790540000000,
+      "tag": "0042_story",
+      "breakpoints": true
     }
   ]
 }

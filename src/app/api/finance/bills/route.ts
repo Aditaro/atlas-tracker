@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { investments, recurringBills } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { billSchema } from "@/lib/finance/bills";
+import { billSchema } from "@/lib/finance/bill-schemas";
 import { newId } from "@/lib/ids";
 import { ownedAccountIds, ownsCategory } from "@/lib/queries/finance";
 

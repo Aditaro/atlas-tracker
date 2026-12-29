@@ -58,6 +58,7 @@ object Server {
             run(
                 arrayOf("node", File(code, "main.mjs").path, data.path),
                 arrayOf(
+                    "ATLAS_ANDROID", "${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MODEL}",
                     "ATLAS_KEY", key, "ATLAS_PORT", "$PORT", "TZ", TimeZone.getDefault().id,
                     // Compiled code is kept beside the program files, so an update starts a fresh one.
                     "NODE_COMPILE_CACHE", File(code, "compiled").path,

@@ -16,7 +16,7 @@ let child;
 async function start(data) {
   const key = randomBytes(32).toString("hex");
   rmSync(join(data, "ready"), { force: true }); // as the Android app does, so the last launch can't answer for this one
-  child = spawn(process.execPath, [join(app, "main.mjs"), data], { env: { ...process.env, ATLAS_KEY: key, ATLAS_PORT: String(port), TZ: "Asia/Kolkata" }, stdio: ["ignore", "pipe", "pipe"] });
+  child = spawn(process.execPath, [join(app, "main.mjs"), data], { env: { ...process.env, ATLAS_KEY: key, ATLAS_PORT: String(port), ATLAS_ANDROID: "17, Test phone", TZ: "Asia/Kolkata" }, stdio: ["ignore", "pipe", "pipe"] });
   let log = ""; for (const s of [child.stdout, child.stderr]) s.on("data", (d) => (log += d));
   for (let i = 0; !existsSync(join(data, "ready")); i++) { assert.ok(child.exitCode === null && i < 600, `did not start:\n${log}`); await new Promise((r) => setTimeout(r, 50)); }
   const call = (path, init = {}, cookie = `atlas_key=${key}`) => fetch(origin + path, { redirect: "manual", ...init, headers: { cookie, ...(init.method && init.method !== "GET" ? { origin } : {}), ...init.headers } });
@@ -179,7 +179,28 @@ try {
     assert.ok((await Promise.race([saving, new Promise((r) => setTimeout(r, 15_000, null))]))?.byteLength > 1000, "a backup finished");
   }
   assert.equal((await Promise.race([a.me("/notes"), new Promise((r) => setTimeout(r, 10_000, { status: "frozen" }))])).status, 200, "and Atlas still answers");
+  const about = await (await a.me("/settings/about")).text();
+  assert.match(about, /Android 17, Test phone/);
+  assert.match(about, /Atlas is ready in \d+ ms/, "About shows how the last start went");
+  assert.equal((await a.me("/api/diagnostics", {}, "DELETE")).status, 200);
+  assert.equal(readFileSync(join(data, "atlas.log"), "utf8"), "", "clearing the log clears that too");
+  // What goes wrong is answered too, by files a normal day never opens. The phone carries only part of Next, so a missing one shows up here.
+  for (const [path, init, status] of [
+    ["/nowhere", {}, 404], ["/nowhere", { method: "POST", body: "x" }, 404], ["/_next/static/chunks/gone.js", {}, 404], ["/_next/image?url=%2Ficon-192.png&w=64&q=75", {}, 404],
+    ["/_next/data/x/notes.json", {}, 404], ["/%E0%A4%A", {}, 404], ["/notes/not-an-id", {}, 404], ["/api/nowhere", {}, 404], ["/api/notes", { method: "PUT" }, 405],
+    ["/api/notes", { method: "POST", body: "{", headers: { "content-type": "application/json" } }, 400], ["/notes", { method: "POST", body: "[]", headers: { "next-action": "0".repeat(42), "content-type": "text/plain" } }, 409],
+    ["/notes", { headers: { rsc: "1" } }, 307], ["/notes", { method: "HEAD" }, 200], ["/decisions/x", {}, 307], ["/notes/", {}, 308], ["/icon-192.png", { headers: { range: "bytes=0-9" } }, 206], ["/manifest.webmanifest", {}, 200],
+  ]) {
+    const r = await a.call(path, init, `atlas_key=${a.key}; ${a.session}`);
+    await r.arrayBuffer();
+    assert.equal(r.status, status, `${init.method ?? "GET"} ${path}`);
+  }
+  assert.equal((await a.call("/notes")).headers.get("location"), "/login?next=%2Fnotes", "signed out goes to the sign-in page");
+  assert.doesNotMatch(a.log(), /Cannot find (module|package)|MODULE_NOT_FOUND|ENOENT/, "nothing the server asked for was left out");
   assert.ok(!readFileSync(join(app, "main.mjs"), "utf8").includes("SESSION_SECRET=") && !readdirSync(join(app, "bundle")).some((f) => f.startsWith(".env")));
   await kill();
+  const after = await PGlite.create(join(data, "db"));
+  assert.ok((await after.query("select reltuples from pg_class where relname = 'notes'")).rows[0].reltuples >= 0, "the daily backup also tidies the database");
+  await after.close();
   console.log("Phone server test passed.");
 } finally { child?.kill("SIGKILL"); rmSync(root, { recursive: true, force: true }); }

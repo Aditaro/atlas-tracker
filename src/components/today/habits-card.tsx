@@ -40,7 +40,7 @@ export function HabitsCard({
                   {countedTotal === 0 ? "Resting today" : remaining === 0 ? "All done today" : `${countedTotal - remaining} of ${countedTotal}`}
                   <StarBurst play={celebrate} />
                 </span>
-                <Link href="/habits" className="text-xs text-accent hover:underline">Open</Link>
+                <Link href="/habits" className="tap text-xs text-accent hover:underline">Open</Link>
               </div>
             ) : null
           }
@@ -80,7 +80,7 @@ export function HabitsCard({
           <span><strong className="font-semibold">Level {reached}, {titleFor(reached)}.</strong> You earned a free day.
             <Quote mood="level" seed={`${reached}`} className="mt-1" />
           </span>
-          <Link href="/levels" className="shrink-0 text-accent hover:underline">See</Link>
+          <Link href="/levels" className="tap shrink-0 text-accent hover:underline">See</Link>
         </div>
       ) : cheer ? <div role="status"><Quote mood={cheer} seed={lineSeed()} className="mt-2 px-1" /></div> : null}
       {failed ? (

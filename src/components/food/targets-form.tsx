@@ -136,7 +136,7 @@ function TargetField({
             setDraft(String(rounded));
             onChange(rounded);
           }}
-          className="mt-1 text-xs text-text-muted underline decoration-dotted underline-offset-2 hover:text-text-secondary"
+          className="tap mt-1 text-xs text-text-muted underline decoration-dotted underline-offset-2 hover:text-text-secondary"
         >
           You&apos;ve averaged {Math.round(average)} over {daysLogged} logged{" "}
           {daysLogged === 1 ? "day" : "days"} — use that

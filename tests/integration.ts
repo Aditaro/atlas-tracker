@@ -1116,7 +1116,7 @@ async function main() {
       const brokenHtml = await todayBroken.text();
       assert.match(brokenHtml, /Couldn(&#x27;|&apos;|')t load(<!-- -->)?<\/span><span[^>]*>Eaten today/);
       assert.doesNotMatch(brokenHtml, /Habits(<!-- -->)? couldn(&#x27;|&apos;|')t load/);
-      assert.match(brokenHtml, /Today/);
+      assert.match(brokenHtml, /aria-label="The last seven days"/, "the rest of Home is still there");
       await sql`alter table nutrition_targets_broken rename to nutrition_targets`;
 
       for (const q of ["", "?month=2026-11", "?month=garbage"]) {
@@ -1149,7 +1149,7 @@ async function main() {
         body: JSON.stringify({ area: "page", message: "x".repeat(500) }),
       });
       assert.equal(good.status, 200);
-      const diagPage = await fetch(`${baseUrl}/settings/diagnostics`, { headers: { cookie } });
+      const diagPage = await fetch(`${baseUrl}/settings/about`, { headers: { cookie } });
       assert.equal(diagPage.status, 200);
       const logExport = JSON.stringify(
         await (await fetch(`${baseUrl}/api/export?format=json&includeJournals=true`, { headers: { cookie } })).json(),
@@ -1631,6 +1631,41 @@ async function main() {
         assert.equal((await call(`/api/rewards/claims/${claim}`, "DELETE")).status, 200);
         assert.equal((await progress()).coins, 60);
         assert.equal((await fetch(`${baseUrl}/levels`, { headers: { cookie: mine } })).status, 200);
+
+        // The story: a chapter waits its turn, a boss falls only when its health is gone, and pays once.
+        const tale = (body: object, who = mine) => call("/api/story", "POST", body, who);
+        assert.equal((await tale({ action: "open", story: "twice", step: 2 })).status, 409, "nothing chosen yet");
+        assert.equal((await tale({ action: "choose", story: "nope" })).status, 400);
+        for (let i = 0; i < 2; i++) assert.equal((await tale({ action: "choose", story: "twice" })).status, 200);
+        for (const on of [false, true]) {
+          assert.equal((await tale({ action: "look", on })).status, 200);
+          assert.equal((await sql`select story_look from user_preferences where user_id = ${me}`)[0].story_look, on);
+        }
+        assert.equal((await tale({ action: "look", on: "yes" })).status, 400);
+        assert.equal((await tale({ action: "open", story: "twice", step: 2 })).status, 409, "a new chapter takes a week");
+        await sql`update story_steps set opened_on = ${ago(8)} where user_id = ${me}`;
+        const lived = (n: number) => sql`insert into ideas (user_id, title, created_at) select ${me}, 'Seen', now() - make_interval(days => d) from generate_series(1, ${n}) d`;
+        await lived(5);
+        assert.equal((await tale({ action: "open", story: "twice", step: 3 })).status, 409, "no skipping ahead");
+        assert.deepEqual((await Promise.all([1, 2].map(() => tale({ action: "open", story: "twice", step: 2 })))).map((r) => r.status), [200, 200]);
+        assert.equal((await sql`select count(*)::int as n from story_steps where user_id = ${me}`)[0].n, 2, "two taps open one chapter");
+        assert.equal((await tale({ action: "win", story: "twice", step: 2 })).status, 409, "no boss here");
+        await sql`insert into story_steps (user_id, story, step, opened_on) values (${me}, 'twice', 4, ${ago(1)})`;
+        assert.equal((await tale({ action: "win", story: "twice", step: 4 })).status, 409, "it still has some fight left");
+        assert.equal((await fetch(`${baseUrl}/story`, { headers: { cookie: mine } })).status, 200);
+        await sql`update story_steps set opened_on = ${ago(40)} where user_id = ${me} and step = 4`;
+        await lived(39);
+        const coins = (await progress()).coins;
+        for (let i = 0; i < 2; i++) assert.equal((await tale({ action: "win", story: "twice", step: 4 })).status, 200);
+        assert.equal((await progress()).coins, coins + 100, "a boss pays once");
+        assert.equal((await tale({ action: "win", story: "burden", step: 4 })).status, 409, "a page left open on another story changes nothing");
+        assert.equal((await tale({ action: "win", story: "twice", step: 4 }, theirs)).status, 409, "and only in your own story");
+        assert.equal((await tale({ action: "choose", story: "off" })).status, 200);
+        assert.equal((await tale({ action: "choose", story: "twice" })).status, 200);
+        assert.equal((await sql`select max(step) as n from story_steps where user_id = ${me}`)[0].n, 4, "your place is kept");
+        assert.equal((await fetch(`${baseUrl}/story`, { headers: { cookie: mine } })).status, 200);
+        await sql`delete from ideas where user_id = ${me} and title = 'Seen'`;
+        await sql`delete from xp_events where user_id = ${me} and reason like 'boss:%'`;
 
         // Deleting for good: only your own, with what hangs off it, and no goal left pointing at nothing.
         const series = randomUUID(), goalOn = async (sourceType: string, sourceId: string) => assert.equal((await call("/api/goals", "POST", { title: "G", targetValue: 5, startsOn: day, direction: "increase", sourceType, sourceId, aggregation: sourceType === "metric_series" ? "latest" : "count" })).status, 201, sourceType);

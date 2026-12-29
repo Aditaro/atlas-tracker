@@ -7,7 +7,7 @@ import { addDays, type DateString } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import { FREE_DAY_REACH, summarise, type Area, type Progress } from "@/lib/progress";
 import { getHabits } from "@/lib/queries/habits";
-import { isScheduled, type HabitSchedule } from "@/lib/streaks";
+import { isDue, type HabitSchedule } from "@/lib/streaks";
 import { xpForAction } from "@/lib/xp";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -61,8 +61,7 @@ export async function settlePerfectDay(tx: Tx, userId: string, date: DateString)
     .where(and(eq(habits.userId, userId), eq(habits.archived, false), eq(habits.kind, "build"), sql`((${habits.createdAt} at time zone ${users.timezone})::date <= ${date}::date or ${habitLogs.id} is not null)`));
   const [covered] = await tx.select({ id: freeDays.id }).from(freeDays).where(and(eq(freeDays.userId, userId), eq(freeDays.date, date))).limit(1);
   const due = rows.map((r) => ({ ...r, done: (r.value ?? 0) >= (r.target ?? 1), plan: (r.schedule ?? { kind: "daily" }) as HabitSchedule }))
-    // "Three times a week" is never due on one particular day.
-    .filter((r) => r.plan.kind !== "times_per_week" && isScheduled(r.plan, date) && (r.done || !r.rested));
+    .filter((r) => isDue(r.plan, date) && (r.done || !r.rested));
   const reason = `perfect_day:${date}`;
   if (!covered && due.length > 0 && due.every((r) => r.done)) {
     await tx.insert(xpEvents).values({ id: newId(), userId, sourceType: "achievement", sourceId: userId, amount: xpForAction("perfect_day"), reason }).onConflictDoNothing();

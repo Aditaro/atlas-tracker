@@ -18,7 +18,7 @@ export function ResetCard() {
       <p className="text-sm text-text-secondary">Clears everything on this phone and starts again from the welcome screen: money, journals, photos, habits, reminders and settings.</p>
       {!open ? <Button type="button" onClick={() => setOpen(true)}>Reset everything…</Button> : (
         <form onSubmit={reset} className="space-y-4">
-          <label className="flex min-h-11 items-start gap-3 text-sm">
+          <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} className="mt-0.5 size-5 shrink-0" />
             <span>Delete the backups on this phone too<span className="block text-xs text-text-muted">{wipe ? "Nothing will be left here to go back to. Files you saved elsewhere aren't touched." : "Otherwise this phone's backups stay, with a last one made now."}</span></span>
           </label>

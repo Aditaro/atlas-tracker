@@ -12,7 +12,7 @@ export function MinimumCheck({ data, currency, month, hidden = false }: { data: 
   const dipped = data.lowestMinor < data.minimumMinor;
   return (
     <div>
-      <label className="flex min-h-11 items-center gap-3 text-sm">
+      <label className="flex items-center gap-3 text-sm">
         <input type="checkbox" checked={data.kept} disabled={pending} onChange={(e) => void act(`/api/finance/accounts/${data.id}/minimum`, "PUT", { kept: e.target.checked })} className="size-5 shrink-0" />
         <span>Kept {money(data.minimumMinor)} in {data.name} this {month}?</span>
       </label>

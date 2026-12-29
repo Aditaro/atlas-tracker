@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RankIcon } from "@/components/levels/rank-icon";
+import { MenuButton } from "@/components/shell/menu-drawer";
 import { Quote } from "@/components/ui/quote";
 import type { Mood } from "@/lib/lines";
 import type { LoggingStreak } from "@/lib/queries/home";
@@ -12,8 +13,13 @@ export function HomeHeader({ greeting, date, streak, level, mood, seed }: { gree
   const today = streak?.week.at(-1);
   return (
     <header className="pt-2">
-      <p className="text-sm text-text-muted">{date}</p>
-      <h1 className="font-display text-3xl font-bold">{greeting}</h1>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-text-muted">{date}</p>
+          <h1 className="font-display text-3xl font-bold">{greeting}</h1>
+        </div>
+        <MenuButton />
+      </div>
       {streak ? (
         <div className="mt-4 flex items-center gap-5">
           <p className="shrink-0">

@@ -4,9 +4,7 @@ import { usePresetForm, type PresetValues } from "@/components/study/use-preset-
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { STUDY_METHODS, type StudyMethod } from "@/lib/study-timer";
-import { FormError } from "@/components/ui/form";
-
-const inputClass = "h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm outline-none focus:border-accent";
+import { FormError, INPUT_CLASS } from "@/components/ui/form";
 
 export function PresetForm({ initial }: { initial?: PresetValues }) {
   const { editing, values, set, flow, chooseFlow, chooseLongBreak, pending, error, submit } = usePresetForm(initial);
@@ -16,7 +14,7 @@ export function PresetForm({ initial }: { initial?: PresetValues }) {
   return <form onSubmit={submit} className="mt-4 space-y-4">
     <Card className="space-y-4">
       <label className="block text-sm text-text-secondary">Name
-        <input value={values.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} autoFocus className={inputClass} placeholder="Exam rehearsal" />
+        <input value={values.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} autoFocus className={INPUT_CLASS} placeholder="Exam rehearsal" />
       </label>
       <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={flow} onChange={(e) => chooseFlow(e.target.checked)} className="size-4" /> Open-ended Flow session</label>
     </Card>
@@ -36,12 +34,12 @@ export function PresetForm({ initial }: { initial?: PresetValues }) {
 
     <Card className="space-y-4">
       <label className="block text-sm text-text-secondary">Default learning method
-        <select value={values.defaultMethod ?? ""} onChange={(e) => set("defaultMethod", e.target.value ? e.target.value as StudyMethod : null)} className={inputClass}>
+        <select value={values.defaultMethod ?? ""} onChange={(e) => set("defaultMethod", e.target.value ? e.target.value as StudyMethod : null)} className={INPUT_CLASS}>
           <option value="">Choose each session</option>{STUDY_METHODS.map((method) => <option value={method} key={method}>{method}</option>)}
         </select>
       </label>
       <label className="block text-sm text-text-secondary">Timer look
-        <select value={values.theme} onChange={(e) => set("theme", e.target.value as PresetValues["theme"])} className={inputClass}>
+        <select value={values.theme} onChange={(e) => set("theme", e.target.value as PresetValues["theme"])} className={INPUT_CLASS}>
           <option value="timelapse">Timelapse</option><option value="minimal">Minimal</option><option value="high_contrast">High contrast</option>
         </select>
       </label>
@@ -52,5 +50,5 @@ export function PresetForm({ initial }: { initial?: PresetValues }) {
 }
 
 function NumberField({ label, value, onChange, min, max, required }: { label: string; value: string; onChange: (value: string) => void; min: number; max?: number; required?: boolean }) {
-  return <label className="block text-sm text-text-secondary">{label}<input type="number" value={value} onChange={(e) => onChange(e.target.value)} min={min} max={max} required={required} className={inputClass} /></label>;
+  return <label className="block text-sm text-text-secondary">{label}<input type="number" value={value} onChange={(e) => onChange(e.target.value)} min={min} max={max} required={required} className={INPUT_CLASS} /></label>;
 }

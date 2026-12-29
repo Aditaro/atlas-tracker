@@ -1,0 +1,282 @@
+{
+  "id": "morning",
+  "title": "No Morning Yet",
+  "feel": "Dark, strange and dry, with dragons and good tea.",
+  "pitch": "You fell asleep on the last bus home. You woke at the end of the line, in a dead city that has not seen morning for three hundred and twelve years. Dragons walk the dark between the bus stops. The vending machines still hum. You have a borrowed helmet, a sword you did not ask for, and one small gift nobody would put on a poster. The road to the place where morning was made is very long. Everyone who has tried it is now a very good runner.",
+  "rule": "Once is noise. Again is someone.",
+  "arcs": [
+    {
+      "name": "The Depot",
+      "chapters": [
+        {
+          "title": "Last Stop",
+          "text": [
+            "You fell asleep on the last bus home. You have done this before.",
+            "You wake in the dark with a horned helmet on your head and a sword across your knees. Neither is yours. Dust has grown over the windows like fur.",
+            "You take hold of the rail to stand up, and you know something, the way you know your own name. Nobody has touched this rail for three hundred and twelve years.",
+            "You put your hand on the seat beside yours.",
+            "Four minutes."
+          ],
+          "last": "Somebody else has only just got off."
+        },
+        {
+          "title": "A Warm Window",
+          "text": [
+            "The doors will not open. You press the small round button beside them, and it comes off in your hand. The doors open anyway, out of pity.",
+            "Outside are a thousand dead buses and no stars. Far down the row is one lit window, warm and yellow, like a kitchen with somebody in it. You walk towards it, as anyone would.",
+            "A hand pulls you under a bus. It belongs to a woman with a lamp she has not lit.",
+            "\"That is not a window,\" she whispers."
+          ],
+          "last": "The window blinks."
+        },
+        {
+          "title": "Nine Doorbells",
+          "text": [
+            "Her name is Pask. She takes you to the old bus depot, where people live. The door ignores you. You knock again. It ignores you less. The third time, a sign lights up: WELCOME BACK.",
+            "\"Once is noise,\" says Mrs Oddy, who runs the place, pouring tea. \"Again is someone. Doors, lamps, dragons, all the same. Very hard on heroes.\"",
+            "On the wall is a round button like the one in your pocket. \"Doorbell,\" she says.",
+            "There is one by the sink. There is one on the table."
+          ],
+          "last": "You count nine doorbells, and one door."
+        },
+        {
+          "title": "The Brave Way",
+          "text": [
+            "The thing with the warm window is a dragon made of a bus. It has curled up across the only road out. Eight people from the depot stand behind its glass, not moving.",
+            "You do the brave thing. You swing once, as hard as you can. The sword goes through it like smoke.",
+            "It turns its light on you. Your thumb finds the button in your pocket.",
+            "Ding.",
+            "A sign says STOPPING. You are back at the depot, holding out a cup you have already finished."
+          ],
+          "last": "\"Once is noise,\" says Mrs Oddy, pouring the same tea."
+        }
+      ],
+      "boss": {
+        "id": "idle",
+        "name": "Idle",
+        "how": "Every habit you keep, and anything else you log, helps to get it moving.",
+        "says": {
+          "start": "Leaving shortly.",
+          "half": "Any minute now. Sit down, you are making it feel late.",
+          "low": "It is warm in here. Nobody has to go anywhere.",
+          "again": "Oh, it is you. We are still leaving shortly.",
+          "beaten": "Oh. We could just have gone."
+        },
+        "win": {
+          "text": [
+            "Idle lets go of its brakes and rolls forward, about a metre. It seems very pleased. Then it lies down, and its light goes up into the dark like a blind.",
+            "It took eight people. Nine step out. The ninth has an umbrella.",
+            "\"Has the rain stopped?\" he asks. Nobody at the depot knows what rain is.",
+            "\"Yes,\" says Pask. \"It has stopped.\"",
+            "Low in the sky there is a thin, pale line. It was not there before."
+          ],
+          "last": "\"What is that?\" you ask. For once, Mrs Oddy has no answer."
+        },
+        "lose": {
+          "text": [
+            "The light falls on you, warm as a kitchen. You very nearly sit down.",
+            "Ding. STOPPING.",
+            "You are at the depot with a full cup. Nobody else remembers the fight, so only you know how close it was.",
+            "Everything you have done is still done, and the door still knows you. Out in the dark an engine misses a beat. One of the dragon's headlamps has gone out, and it stays out."
+          ],
+          "last": "Once is noise. This will not be once."
+        },
+        "loseAgain": {
+          "text": [
+            "Ding. The same cup, the same tea. You are getting fond of it.",
+            "Nothing you have done is undone. Idle has lost another light, and its engine coughs when it hears you coming."
+          ],
+          "last": "It knows your step by now."
+        }
+      }
+    },
+    {
+      "name": "The Shelves",
+      "chapters": [
+        {
+          "title": "As Far as the Next Stop",
+          "text": [
+            "Mrs Oddy has thought about the pale line in the sky. \"Morning used to be made at the Works,\" she says. \"Far end of the road. It broke.\"",
+            "Somebody ought to go and look. Everybody looks at your helmet.",
+            "\"I will take you as far as the next stop,\" says Pask, who walks that road for a living.",
+            "A ticket machine on three thin legs follows you out. Its screen says SORRY, so that is its name. It prints you a ticket.",
+            "The ticket is number 2."
+          ],
+          "last": "You ask who has number 1. SORRY, says the screen."
+        },
+        {
+          "title": "Small Feet",
+          "text": [
+            "The road runs into a warehouse as big as a county. Pask calls it the Shelves. Something is still tidying it, a long way off, in the dark.",
+            "There are a hundred aisles. You kneel and put your hand on the floor of each one, to feel how long since anybody used it. Three hundred and twelve years. Three hundred and twelve years.",
+            "One hour.",
+            "\"This one,\" you say. Pask lights her lamp. There are footprints in the dust."
+          ],
+          "last": "They are about the size of a teaspoon."
+        },
+        {
+          "title": "The Wardrobe",
+          "text": [
+            "A shelf falls over and a large man walks in across it, beaming. This is Brack. He hunts dragons. Eleven hunts, eleven broken swords, no dragons. \"A strong start,\" he says.",
+            "Brack would love to help. He finds you a ladder, in case. Then a bath. Sorry, the ticket machine, is wearing a lampshade. Nobody likes to be the one who says no.",
+            "\"Why have we got a wardrobe?\" says Pask, after a mile."
+          ],
+          "last": "You try to remember who handed it to you."
+        },
+        {
+          "title": "A Gap on the Shelf",
+          "text": [
+            "It has been behind you for some time. It is a forklift with a tower of boxes on its head and two long forks, held like swords.",
+            "\"You will want this as well,\" it says kindly, and gives Brack a piano.",
+            "You look for the way back. It is shelves. You look for the way on. That is shelves too, and very neat.",
+            "Pask puts her end of the wardrobe down. \"It is not helping us,\" she says. \"It is putting us away.\""
+          ],
+          "last": "On the nearest shelf there is a gap, exactly your size."
+        }
+      ],
+      "boss": {
+        "id": "restock",
+        "name": "Restock",
+        "how": "Every habit you keep, and anything else you log, knocks a box off its tower.",
+        "says": {
+          "start": "You will want this as well.",
+          "half": "It was no trouble. Take six.",
+          "low": "Do not look down. There used to be a floor.",
+          "again": "Back again? I kept your place on the shelf.",
+          "beaten": "There it is. The floor. I always liked the floor."
+        },
+        "win": {
+          "text": [
+            "You put down the piano. Then the wardrobe. Then the bath, which Brack had named.",
+            "Restock looks at its empty forks for a while. Then it lowers them, and drives in a small, happy circle, because there is room.",
+            "Somewhere a switch clunks. Beyond the far wall the lamps come on, one after another, along a mile of road.",
+            "Behind the last box is a sign with one place on it: THE WORKS. Brack cheers. Pask does not look surprised."
+          ],
+          "last": "Far off, where the sign is pointing, something glows."
+        },
+        "lose": {
+          "text": [
+            "The boxes close over you, quite gently, like a drawer. It smells of cardboard.",
+            "Ding. STOPPING.",
+            "You are at the last stop with its light on, and your hands are empty. A shelf falls over. Brack walks in and tells you his name. You say eleven hunts sounds like a strong start, and he is so pleased.",
+            "Everything you have done is still done. The boxes went back, but not all of them. The tower is shorter than it was."
+          ],
+          "last": "Restock has not noticed. You have."
+        },
+        "loseAgain": {
+          "text": [
+            "Ding. Empty hands. Brack comes in across the shelf, and this time you catch the lamp before it lands. He thinks you are a genius.",
+            "Nothing you have done has been put away. Restock's tower is down to a wobble."
+          ],
+          "last": "You can very nearly see the floor."
+        }
+      }
+    },
+    {
+      "name": "The Glass Mile",
+      "chapters": [
+        {
+          "title": "You, but Better",
+          "text": [
+            "Next comes a street of dark shop windows, with a screen in every one. Pask walks faster here. She was only coming as far as the next stop. That was two stops ago.",
+            "A screen lights up as you pass. There you are, helmet and all. You look rested. Your sword has no odd square notch in it. You seem to have learned the piano.",
+            "\"Do not look for long,\" says Pask, turning the small ones to the wall.",
+            "The you in the window smiles."
+          ],
+          "last": "You were not smiling."
+        },
+        {
+          "title": "A Taller Brack",
+          "text": [
+            "Brack the dragon hunter has stopped walking. In his window is a taller Brack, with a whole sword. A young man stands beside him, laughing.",
+            "\"That is my brother,\" says Brack. He is not beaming now. \"A dragon took him. It is why I hunt them, you see.\"",
+            "Nobody knows what to say, except the ticket machine. SORRY, says its screen. For once it is the right word.",
+            "You each take an arm, and walk him on."
+          ],
+          "last": "Behind you, the taller Brack goes on waving."
+        },
+        {
+          "title": "No Number",
+          "text": [
+            "You have one small gift. Touch a thing, and you know how long since anybody used it. The rail on the bus, three hundred and twelve years. Mrs Oddy's teapot, never more than a minute.",
+            "You put your hand on a screen, and there is no number. Not a big one, not a small one. It is like stepping on a stair that is not there.",
+            "You try the next window. You try the whole street.",
+            "\"What does it mean?\" asks Pask, a little too quietly."
+          ],
+          "last": "Then one of the screens touches you back."
+        },
+        {
+          "title": "From the Beginning",
+          "text": [
+            "It steps out of the glass sideways, a thin, lovely dragon made of screens. Its light is one you have not seen since home, the gold at the end of a fine afternoon. Inside it there is a party. Everyone has a glass in the air.",
+            "It looks you up and down. \"Are you going to stand like that?\"",
+            "You lift your sword. It sighs.",
+            "\"No, no. From the beginning. And better.\"",
+            "Behind its ribs, all the people lower their glasses, and raise them again."
+          ],
+          "last": "Not one of them is laughing."
+        }
+      ],
+      "boss": {
+        "id": "highlight",
+        "name": "Highlight",
+        "how": "What you do is real, and that is the one thing its glass can't stand. Every habit you keep, and anything else you log, cracks it.",
+        "says": {
+          "start": "This is my good side. I had the others removed.",
+          "half": "You should have seen me on the fortieth try.",
+          "low": "Not from there. Please. Nobody stands there.",
+          "again": "You again. Good. I wanted another go.",
+          "beaten": "That is my other side. Nobody has seen it. Is it all right?"
+        },
+        "win": {
+          "text": [
+            "The other side of Highlight is loose cables and a rather nice smile. \"Suits you,\" says Brack, and means it. The dragon lies down, and its light pours up into the sky.",
+            "A whole party walks out, looking for chairs. \"We kept starting again,\" one of them says. \"It was never quite right.\"",
+            "Now there are two pale lines above the road, one on top of the other.",
+            "Ahead, the road goes down some stairs marked TRAINS, and into still black water."
+          ],
+          "last": "\"As far as the next stop,\" says Pask, and steps in first."
+        },
+        "lose": {
+          "text": [
+            "Highlight stops you halfway through a swing. It is not your best picture.",
+            "Ding. STOPPING.",
+            "You are at the lit stop where the street begins. Brack is strolling towards a certain window. He has not seen it yet. You take his arm and ask him about swords, and he talks all the way past it.",
+            "Everything you have done is still done. The dragon's good side has a crack in it now, and no amount of starting again will take it out."
+          ],
+          "last": "It will have to find another angle."
+        },
+        "loseAgain": {
+          "text": [
+            "Ding. The lit stop, the long street. You know which windows to hurry past, and you hurry everybody past them.",
+            "Nothing you have done is undone. Half of Highlight's screens have gone dark."
+          ],
+          "last": "It is running out of good sides."
+        }
+      }
+    }
+  ],
+  "away": {
+    "text": [
+      "There is a light on up ahead. It has been on the whole time.",
+      "Nobody had to guard it. The dark did not come any closer while you were gone, and the road did not get any longer. Everything you did before is still done.",
+      "Your sword is across your knees again. Somebody has dusted the seat."
+    ],
+    "last": "It was never counting. It is only glad."
+  },
+  "rest": {
+    "text": [
+      "You hang a small sign on one horn of your helmet. It came off the front of a bus. It says NOT IN SERVICE.",
+      "In this city nobody argues with that sign. Footsteps go softer. Engines are turned down. Even the dragons walk round.",
+      "The road is not going anywhere. It has had three hundred and twelve years to try."
+    ],
+    "last": "Rest counts here. Ask anyone, quietly."
+  },
+  "waiting": {
+    "text": [
+      "You have found a stop with a good light and a long bench. Pask has taken her boots off, which she never does. Brack is telling Sorry about a sword.",
+      "Nobody has walked the next part of the road yet. It can wait a while. So can you."
+    ],
+    "last": "There is tea. There is always tea."
+  }
+}

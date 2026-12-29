@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { computeBreakHabitStats } from "./break-habits";
-import { habitInputSchema, slipInputSchema } from "./habits-shared";
+import { habitInputSchema, slipInputSchema } from "./habit-schemas";
 
 describe("computeBreakHabitStats", () => {
   it("derives a clean streak for a quit habit with no slips", () => {

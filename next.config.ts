@@ -71,6 +71,23 @@ const nextConfig: NextConfig = {
 
   // Emits a self-contained server for the Docker image.
   output: "standalone",
+  // What the running server never loads: `next dev`, the build, the edge runtime and image resizing.
+  // Whatever only these need goes with them. scripts/bundle.mjs stops if anything new starts to ask for one.
+  outputFileTracingExcludes: {
+    "next-server": [
+      "**/next/dist/server/lib/router-utils/setup-dev-bundler.js",
+      "**/next/dist/server/dev/next-dev-server.js",
+      "**/next/dist/server/web/sandbox/**",
+      "**/next/dist/server/next-typescript.js",
+      "**/next/dist/build/swc/**",
+      "**/next/dist/lib/typescript/runTypeCheck*.js",
+      "**/next/dist/telemetry/storage.js",
+      "**/next/dist/experimental/testmode/**",
+      "**/next/dist/compiled/watchpack/**",
+      "**/node_modules/sharp/**",
+      "**/node_modules/@img/**",
+    ],
+  },
 
   // Unused: uploads are resized in the browser. Off, so nothing needs the sharp binaries.
   images: { unoptimized: true },

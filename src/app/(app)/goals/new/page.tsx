@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, Flag } from "lucide-react";
+import { ModuleHeader } from "@/components/module-scaffold";
 import { GoalForm } from "@/components/goals/goal-form";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
@@ -16,19 +15,7 @@ export default async function NewGoalPage({ searchParams }: { searchParams: Prom
   const today = userToday(user.timezone), project = projects.find((p) => p.id === from);
   return (
     <div>
-      <header className="pt-2 pb-1">
-        <Link
-          href={project ? `/projects/${project.id}` : "/goals"}
-          className="mb-2 inline-flex items-center gap-1 text-sm text-text-muted hover:text-text"
-        >
-          <ArrowLeft className="size-4" />
-          {project?.name ?? "Goals"}
-        </Link>
-        <div className="flex items-center gap-2">
-          <Flag className="size-5 shrink-0 text-accent" aria-hidden />
-          <h1 className="font-display text-3xl font-bold">New goal</h1>
-        </div>
-      </header>
+      <ModuleHeader title="New goal" back={project ? { href: `/projects/${project.id}`, label: project.name } : { href: "/goals", label: "Goals" }} />
       <GoalForm sources={sources} today={today} notes={by === "notes"} projects={projects} project={project?.id} />
     </div>
   );

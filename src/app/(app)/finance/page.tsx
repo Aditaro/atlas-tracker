@@ -197,7 +197,7 @@ export default async function FinancePage({
           {isThisMonth ? plan : null}
 
           <Card className="mt-3">
-            <CardHeader title="Set aside" accent="money" action={kept.length ? <Link href="/finance/budgets" className="-my-3 py-3 text-xs text-accent hover:underline">Change</Link> : null} />
+            <CardHeader title="Set aside" accent="money" action={kept.length ? <Link href="/finance/budgets" className="tap text-xs text-accent hover:underline">Change</Link> : null} />
             {kept.length ? (
               <ul className="space-y-3">
                 {kept.map((l) => (
@@ -218,7 +218,7 @@ export default async function FinancePage({
           </Card>
 
           <Card className="mt-3">
-            <CardHeader title="Investments" accent="money" action={<Link href="/finance/investments" className="-my-3 py-3 text-xs text-accent hover:underline">Open</Link>} />
+            <CardHeader title="Investments" accent="money" action={<Link href="/finance/investments" className="tap text-xs text-accent hover:underline">Open</Link>} />
             {investing.each.length || investedMinor ? (
               <>
                 <InvestmentTotal total={investing.total} currency={currency} />
@@ -233,7 +233,7 @@ export default async function FinancePage({
               action={
                 <Link
                   href="/finance/accounts"
-                  className="text-xs text-text-muted hover:text-text"
+                  className="tap text-xs text-text-muted hover:text-text"
                 >
                   Manage
                 </Link>

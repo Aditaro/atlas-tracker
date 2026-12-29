@@ -10,7 +10,7 @@ import {
   LIABILITY_TYPES,
 } from "@/lib/finance/shared";
 import { accountBalances, netWorth } from "@/lib/finance/summary";
-import { getAccounts, getTransactions } from "@/lib/queries/finance";
+import { getAccounts, getLedger } from "@/lib/queries/finance";
 
 export const metadata = { title: "Accounts" };
 
@@ -19,8 +19,7 @@ export default async function AccountsPage() {
 
   const [accounts, transactions] = await Promise.all([
     getAccounts(user.id, { includeArchived: true }),
-    // Every transaction, because a balance is a position rather than a period.
-    getTransactions(user.id, { limit: 100_000 }),
+    getLedger(user.id),
   ]);
 
   const balances = accountBalances(accounts, transactions);

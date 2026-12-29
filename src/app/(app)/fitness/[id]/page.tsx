@@ -154,7 +154,7 @@ function EntryCard({
 
       <Link
         href={`/fitness/exercises/${entry.exerciseId}`}
-        className="flex items-center gap-2 text-sm font-medium hover:text-body"
+        className="tap flex items-center gap-2 text-sm font-medium hover:text-body"
       >
         <span className="min-w-0 flex-1 truncate">{entry.exerciseName}</span>
         <ChevronRight className="size-4 shrink-0 text-text-muted" />

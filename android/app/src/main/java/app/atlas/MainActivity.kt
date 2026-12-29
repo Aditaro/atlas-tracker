@@ -80,7 +80,7 @@ class MainActivity : Activity() {
         File(cacheDir, "camera").deleteRecursively() // the last shot is saved by now, or was abandoned
         setRecentsScreenshotEnabled(false) // Money and journals don't belong in the app switcher.
         // The same ground as the page, so the strip behind the clock never looks like a separate bar.
-        val window = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ground)) }
+        val window = FrameLayout(this).apply { setBackgroundColor(Look(this@MainActivity).ground) }
         root = FrameLayout(this)
         window.addView(root, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         opening = Opening(this, first).also { window.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) } // over the page until it shows
@@ -136,7 +136,10 @@ class MainActivity : Activity() {
             override fun onPageCommitVisible(v: WebView, url: String) { opening?.leave(); opening = null; tellNotifications(); tellUpdates(); syncReminders() }
 
             override fun onPageFinished(v: WebView, url: String) = matchTheme(v)
-            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) = matchTheme(v)
+            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
+                matchTheme(v)
+                v.postDelayed({ matchTheme(v) }, 1_200) // a new story reaches the page a moment after the address
+            }
 
             /** Android may stop the page to save memory. Rebuild it rather than crash; drafts are kept by the page. */
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -180,23 +183,29 @@ class MainActivity : Activity() {
         root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
-    /** What Android draws itself, like the date picker, follows the light or dark chosen in Settings. Android remembers it for the next start. */
+    /** What Android draws itself follows the page: light or dark, which Android remembers for the next start, and your story's colours, which Look does. */
     private fun matchTheme(page: WebView) {
-        page.evaluateJavascript("document.readyState==='loading'?null:document.documentElement.dataset.theme||'system'") {
-            val mode = when (it) {
-                "\"dark\"" -> UiModeManager.MODE_NIGHT_YES
-                "\"light\"" -> UiModeManager.MODE_NIGHT_NO
-                "\"system\"" -> UiModeManager.MODE_NIGHT_AUTO
+        page.evaluateJavascript(MATCH_JS) {
+            val now = it.trim('"').split('|')
+            val mode = when (now[0]) {
+                "dark" -> UiModeManager.MODE_NIGHT_YES
+                "light" -> UiModeManager.MODE_NIGHT_NO
+                "system" -> UiModeManager.MODE_NIGHT_AUTO
                 else -> return@evaluateJavascript
             }
             getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+            // Halfway through a change, the page and Android differ for a moment. onConfigurationChanged asks again.
+            if (page !== web || now[1] != resources.configuration.isNightModeActive.toString()) return@evaluateJavascript
+            val look = Look(this).apply { keep(now[2], now.drop(3)) }
+            (root.parent as View).setBackgroundColor(look.ground)
         }
     }
 
     /** Light or dark changed while Atlas is open. The page changes by itself; the strips above and below it don't. */
     override fun onConfigurationChanged(now: Configuration) {
         super.onConfigurationChanged(now)
-        (root.parent as View).setBackgroundColor(getColor(R.color.ground))
+        (root.parent as View).setBackgroundColor(Look(this).ground)
+        web?.let { view -> view.postDelayed({ matchTheme(view) }, 300) } // and learn the story's colours for this mode
         val icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (now.isNightModeActive) 0 else icons, icons)
     }
@@ -400,6 +409,13 @@ class MainActivity : Activity() {
         const val MIC = 2
         const val SAVE = 3
         const val NOTIFY = 4
+
+        /** The theme chosen, whether it is dark now, the story worn, and its ground, ink and accent. */
+        const val MATCH_JS = """
+            document.readyState === "loading" ? null : (() => {
+              const h = document.documentElement, all = getComputedStyle(h), body = getComputedStyle(document.body);
+              return [h.dataset.theme || "system", all.colorScheme === "dark", h.dataset.tale || "", body.backgroundColor, body.color, all.accentColor].join("|");
+            })()"""
 
         /** Busy = words still standing in a field on this page, or a recording that isn't saved. Then Atlas must not quit. */
         const val BUSY_JS = """

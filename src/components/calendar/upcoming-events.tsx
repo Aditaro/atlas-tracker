@@ -10,7 +10,7 @@ export function UpcomingEvents({ events, today }: { events: ScheduleEvent[]; tod
 
   return (
     <Card className="mt-3">
-      <CardHeader title="Coming up" action={<Link href="/calendar" className="text-xs text-accent hover:underline">Calendar</Link>} />
+      <CardHeader title="Coming up" action={<Link href="/calendar" className="tap text-xs text-accent hover:underline">Calendar</Link>} />
       <ul className="divide-y divide-border">
         {events.map((event) => (
           <li key={event.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">

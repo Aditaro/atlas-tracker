@@ -84,6 +84,18 @@ export async function getWorkouts(
   userId: string,
   { limit = 50, tag }: { limit?: number; tag?: string } = {},
 ): Promise<WorkoutSummary[]> {
+  /*
+   * `nulls last` is the load-bearing part, not the tiebreak.
+   *
+   * Imported sessions carry no `started_at`, and Postgres sorts DESC as
+   * NULLS FIRST — so a plain `desc(startedAt)` puts every imported session
+   * ABOVE the one you actually logged that day. A `created_at` tiebreak does
+   * not help: it only orders rows whose `started_at` already compares equal.
+   */
+  const newest = [desc(workouts.date), sql`${workouts.startedAt} desc nulls last`, desc(workouts.createdAt)];
+  // Which ones first, so only those are added up and not every workout ever.
+  const shown = db.select({ id: workouts.id }).from(workouts)
+    .where(and(eq(workouts.userId, userId), tag ? sql`${tag} = any(${workouts.tags})` : undefined)).orderBy(...newest).limit(limit);
   const rows = await db
     .select({
       id: workouts.id,
@@ -103,22 +115,9 @@ export async function getWorkouts(
     .from(workouts)
     .leftJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
     .leftJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
-    .where(and(eq(workouts.userId, userId), tag ? sql`${tag} = any(${workouts.tags})` : undefined))
+    .where(inArray(workouts.id, shown))
     .groupBy(workouts.id)
-    /*
-     * `nulls last` is the load-bearing part, not the tiebreak.
-     *
-     * Imported sessions carry no `started_at`, and Postgres sorts DESC as
-     * NULLS FIRST — so a plain `desc(startedAt)` puts every imported session
-     * ABOVE the one you actually logged that day. A `created_at` tiebreak does
-     * not help: it only orders rows whose `started_at` already compares equal.
-     */
-    .orderBy(
-      desc(workouts.date),
-      sql`${workouts.startedAt} desc nulls last`,
-      desc(workouts.createdAt),
-    )
-    .limit(limit);
+    .orderBy(...newest);
 
   return rows.map((row) => ({
     id: row.id,
@@ -324,15 +323,15 @@ export const getExerciseFinder = cache(async (userId: string) => {
 /** What each workout worked most, whether it was logged set by set or written as text. */
 export async function getWorkoutMuscles(userId: string, list: readonly { id: string; notes: string | null }[]): Promise<Map<string, string[]>> {
   if (!list.length) return new Map();
-  const [find, rows] = await Promise.all([
-    getExerciseFinder(userId),
-    db.select({ workoutId: workoutExercises.workoutId, snapshot: workoutExercises.muscleSnapshotJson, targetMuscle: exercises.targetMuscle, secondaryMuscles: exercises.secondaryMuscles, bodyPart: exercises.bodyPart, sets: sql<number>`count(${workoutSets.id}) filter (where ${COMPLETED_WORK})::int` })
-      .from(workoutExercises).innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId)).innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId)).leftJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
-      .where(and(eq(workouts.userId, userId), inArray(workoutExercises.workoutId, list.map((w) => w.id)))).groupBy(workoutExercises.id, exercises.id),
-  ]);
+  const rows = await db
+    .select({ workoutId: workoutExercises.workoutId, snapshot: workoutExercises.muscleSnapshotJson, targetMuscle: exercises.targetMuscle, secondaryMuscles: exercises.secondaryMuscles, bodyPart: exercises.bodyPart, sets: sql<number>`count(${workoutSets.id}) filter (where ${COMPLETED_WORK})::int` })
+    .from(workoutExercises).innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId)).innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId)).leftJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .where(and(eq(workouts.userId, userId), inArray(workoutExercises.workoutId, list.map((w) => w.id)))).groupBy(workoutExercises.id, exercises.id);
+  // The whole list of exercises is only read when a workout has to be matched from its text.
+  const find = list.some((w) => w.notes && !rows.some((r) => r.workoutId === w.id)) ? await getExerciseFinder(userId) : null;
   return new Map(list.map((w) => {
     const logged = rows.filter((r) => r.workoutId === w.id);
-    return [w.id, logged.length ? mostWorked(loadOf(logged.map((r) => ({ muscles: trained(r.snapshot, r), sets: r.sets })))) : musclesIn(w.notes ?? "", find)];
+    return [w.id, logged.length ? mostWorked(loadOf(logged.map((r) => ({ muscles: trained(r.snapshot, r), sets: r.sets })))) : find ? musclesIn(w.notes ?? "", find) : []];
   }));
 }
 

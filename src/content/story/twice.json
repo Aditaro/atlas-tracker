@@ -1,0 +1,293 @@
+{
+  "id": "twice",
+  "title": "Nothing Burns Twice",
+  "feel": "Tense, clever and tender. The hour comes back.",
+  "pitch": "Your number came up in a repair shop, and the door opened on Morrow, where dragons run the trams, the lights and the doors. Everyone here is handed their day on a printed slip, and the slips are never wrong. Yours is blank. Before the first hour is out, the sky turns white, the city burns without a sound, and you are walking through that door again. Only you remember. There are twelve bells to ring before the day is done. Something is guarding every one.",
+  "rule": "Do a thing once and the ash takes it. Do it again, and again, and it sets. Nothing burns twice.",
+  "arcs": [
+    {
+      "name": "First Bell",
+      "chapters": [
+        {
+          "title": "Number Twelve",
+          "text": [
+            "Your phone has one percent left. At the repair shop you take a ticket, number twelve, and set your alarm for the morning anyway.",
+            "Twelve comes up. The door opens on a station platform.",
+            "Black towers stand in pale blue light. Something large breathes under the street. A horned helmet and a sword hang on a hook, tagged twelve. They fit.",
+            "The ticket machine is a dragon the size of a kettle. It prints everyone's day on a slip.",
+            "Yours comes out blank.",
+            "The dragon looks up. It prints another."
+          ],
+          "last": "\"Good morning, Morrow,\" says every speaker in the city. \"Nothing is wrong. Nothing is...\""
+        },
+        {
+          "title": "What the Horns Are For",
+          "text": [
+            "A sweeper is brushing ash off the station steps. OPENING TODAY, says the sign. The steps are worn hollow in the middle.",
+            "\"Horns,\" she says. \"What are they for?\"",
+            "\"I was hoping you knew.\"",
+            "She laughs. It is a good laugh. She is called Teasel, and her pockets rattle.",
+            "A man in a spotless coat asks for your slip. His badge says SAFE UNTIL MORNING. He turns the slip over, twice.",
+            "\"Oh dear,\" says Inspector Plumb.",
+            "Behind him, the edge of the sky goes white."
+          ],
+          "last": "It makes no sound. The street curls up like paper, and it is not even hot."
+        },
+        {
+          "title": "A Good Laugh",
+          "text": [
+            "Door. Hook. Helmet. Sword. Your phone says one percent. It said that before.",
+            "On the platform a small boy is about to drop a bottle of milk. You know, because last time it broke. You catch it.",
+            "\"How did you do that?\" he says.",
+            "You are already running for the steps. The broom. The rattle.",
+            "\"Horns,\" says Teasel. \"What are they for?\"",
+            "She has never seen you before in her life.",
+            "\"I was hoping you knew,\" you say, and she laughs, exactly the same."
+          ],
+          "last": "You have known her for two mornings. She has known you for a minute."
+        },
+        {
+          "title": "The Bottom Step",
+          "text": [
+            "You choose one small thing. There is a spare brush, so every time round, you sweep the bottom step. Every time, the ash takes it back.",
+            "Then one time you come through the door, and the bottom step is clean. Ash is falling everywhere else. The edge of the stone glows like a match.",
+            "\"That's set, that is,\" says Teasel. \"Nothing burns twice. Who's been doing that?\"",
+            "The glow reaches under the stairs. There is a door there. In front of it, something opens one blue eye."
+          ],
+          "last": "\"Good morning,\" says the dragon. \"Slip, please.\""
+        }
+      ],
+      "boss": {
+        "id": "turnstile",
+        "name": "Turnstile",
+        "how": "Every habit you keep, and anything else you log, pushes its bars round.",
+        "says": {
+          "start": "No slip, no morning.",
+          "half": "Who said you could?",
+          "low": "If you can go through without one, then anyone could.",
+          "again": "Have you been before? One bar is up. I never did that.",
+          "beaten": "It goes round. All this time, I thought it only went no."
+        },
+        "win": {
+          "text": [
+            "You have no slip. You walk forward anyway, and the bars turn with a clunk.",
+            "Behind the dragon hangs a bell, green with age. You hit it with the flat of your sword. It sounds cracked and enormous and real.",
+            "At the edge of the sky, the white stops. It waits. Then it goes away.",
+            "\"That wasn't the speakers,\" whispers Teasel.",
+            "Every speaker in Morrow clicks on. \"Would whoever rang that bell,\" says the Voice, very kindly, \"please come to the Counting Hall?\""
+          ],
+          "last": "It is one minute past the first bell. You have never got this far."
+        },
+        "lose": {
+          "text": [
+            "The white comes over the rooftops, quite gently. The dragon looks sorry about it.",
+            "The ash stops falling. Then it falls up.",
+            "Door. Hook. Helmet. Sword. One percent. You catch the milk without looking. The ticket dragon has your blank slip ready, folded in half, as if that might help.",
+            "\"Horns,\" says Teasel. \"What are they for?\"",
+            "You tell her. She laughs. Behind her, something is glowing."
+          ],
+          "last": "The bottom step is still clean. You start from there."
+        },
+        "loseAgain": {
+          "text": [
+            "White sky. Same door. You catch the milk with your other hand, for variety.",
+            "Under the stairs, Turnstile is frowning at its own bars. Another one is up."
+          ],
+          "last": "It has forgotten you. The bars have not."
+        }
+      }
+    },
+    {
+      "name": "Second Bell",
+      "chapters": [
+        {
+          "title": "Nobody, to the Nearest Person",
+          "text": [
+            "The Counting Hall is cold and very clean. Teasel, the sweeper from the station, has come along to see what happens.",
+            "High on the wall, a great brass number says how many people live in Morrow. A clerk counts you. The number does not change.",
+            "She counts you again. \"I'm sorry,\" she says. \"You don't seem to come to anything.\"",
+            "She is kind about it. She gives you a biscuit. \"Never mind,\" she says. \"Big day tomorrow.\""
+          ],
+          "last": "Up on the wall, the great brass number turns its head to look at you."
+        },
+        {
+          "title": "The Old Man at the Corner",
+          "text": [
+            "You leave quickly. Outside, a tram brakes hard at the corner, and an old man falls in the doorway. His hat rolls to your feet. The sky goes white.",
+            "A hum. You are back beside the first bell, and it is still ringing. None of that has happened yet.",
+            "So you go by the corner. You put one hand under his elbow. The tram brakes. He sways, and does not fall.",
+            "He walks off without looking round. Nobody saw. There was nothing to see."
+          ],
+          "last": "It is the best thing you have ever done, and it looks exactly like nothing."
+        },
+        {
+          "title": "One Is Nearly None",
+          "text": [
+            "The brass number climbs down off the wall on long thin legs. There is a plate on its chest: ROUND DOWN.",
+            "\"One hand, under one elbow,\" it says politely. \"That is very nearly nothing.\"",
+            "Its wheels spin back to nought. The sky goes white.",
+            "You catch the old man again. Nought. White. You catch him again. Nought. White.",
+            "Then Teasel grabs your arm. \"Look at that.\"",
+            "All the wheels say nought except the last. It has stuck at one, and it glows like a match."
+          ],
+          "last": "Round Down taps it, politely. It does not go back."
+        },
+        {
+          "title": "Fare Paid",
+          "text": [
+            "In your pocket is the ticket from the repair shop. Number twelve. You have never looked at the back.",
+            "RETURN, it says. FARE PAID BY CALLER.",
+            "You did not call anyone. You take it to the little dragon in the station ticket machine.",
+            "\"That's Stub,\" says Teasel. \"He can't talk. He prints. Mostly he jams.\"",
+            "Stub reads your ticket and goes very still. He starts to print something. The paper crumples up inside him. He tries again, and again."
+          ],
+          "last": "Across the road, a polite voice calls, \"Next! Or, to the nearest person, nobody.\""
+        }
+      ],
+      "boss": {
+        "id": "round-down",
+        "name": "Round Down",
+        "how": "Every habit you keep, and anything else you log, sticks another of its wheels at one.",
+        "says": {
+          "start": "One is very nearly none.",
+          "half": "I have rounded you down. It is tidier.",
+          "low": "Do stop that. You are beginning to add up.",
+          "again": "This wheel was stuck when I came in. How very odd.",
+          "beaten": "One. And one. And... oh. So that is how they do it."
+        },
+        "win": {
+          "text": [
+            "The great brass number climbs back up its wall. It counts the whole city again, slowly, and this time it counts you.",
+            "Behind the place where it stood there is a bell. You ring it, and the white backs away over the roofs.",
+            "The old man is in the doorway, holding his hat. \"Thank you,\" he says. Then he looks puzzled. \"I'm so sorry. What for?\"",
+            "Above the street a tram goes by without stopping. It comes back the other way, faster. In every window, somebody is looking at a watch."
+          ],
+          "last": "So is the tram."
+        },
+        "lose": {
+          "text": [
+            "The wheels spin back to nought. \"Never mind,\" says Round Down, and it does sound sorry. White comes in at the high windows.",
+            "A hum. You are beside the first bell again, and it is still ringing.",
+            "\"Counting Hall, is it?\" says Teasel, picking up her broom. \"I'll come too.\" She has said that before. It is just as nice.",
+            "At the corner you put out one hand. The old man does not fall."
+          ],
+          "last": "In the Hall, another wheel has stuck at one. Everything you set has stayed."
+        },
+        "loseAgain": {
+          "text": [
+            "White windows. The hum of the bell. You catch the old man with one hand and his hat with the other.",
+            "Round Down meets you at the door. It clanks. Hardly any of its wheels will turn back now."
+          ],
+          "last": "It cannot think why. You can."
+        }
+      }
+    },
+    {
+      "name": "Third Bell",
+      "chapters": [
+        {
+          "title": "Six Things at Once",
+          "text": [
+            "The trams of Morrow run high over the streets, on rails as thin as thread. From the top platform you can see everything.",
+            "So you see it all go wrong. A ladder leans. A pram rolls. A dog slips its lead. A cake slides out of its box. A lamp swings loose. A tram comes in on the wrong line.",
+            "None of it is on anybody's slip. People stop and stare. Nothing has ever gone wrong before, and they do not know how to run."
+          ],
+          "last": "Six things. You have two hands."
+        },
+        {
+          "title": "Hop On, Hop Off",
+          "text": [
+            "The tram on the wrong line opens an eye. It is a dragon, as long as a street, with a lit window in every rib.",
+            "\"All Stops,\" it pants. \"Hop on! I can get you to every one of them. We have only to hurry.\"",
+            "You reach the ladder just as it lands. You reach the pram just as it doesn't stop. You reach the cake, which is no longer a cake.",
+            "White. The hum of the second bell. You run faster, and miss all six sooner."
+          ],
+          "last": "All Stops has a face at each end. Neither has ever noticed where it has been."
+        },
+        {
+          "title": "What Did I Miss?",
+          "text": [
+            "The hum again. This time you do not run. You sit down beside Teasel and tell her everything. The white sky. The hours that come back. The first time she laughed.",
+            "She sweeps the same spot for a while.",
+            "\"So I've forgotten you,\" she says. \"More than once.\"",
+            "\"You couldn't help it.\"",
+            "\"Then tell me, every time. First thing.\" She sits up very straight, like somebody starting a new job. \"Go on. What did I miss?\"",
+            "You tell her three things. One of them is the cake."
+          ],
+          "last": "She will forget this too. She knows that. She listens anyway."
+        },
+        {
+          "title": "The Sixth Thing",
+          "text": [
+            "You stop trying to save six. You choose the ladder. Only the ladder, every time round, until one time it is standing firm before you get there, with a glow along one rung.",
+            "Then the pram. Then the dog. Each time you tell Teasel, and each time she puts down her broom and says, \"What did I miss?\"",
+            "Five things hold. That leaves the tram on the wrong line.",
+            "It rushes by with every window lit. In one of them is a broom."
+          ],
+          "last": "\"I thought I'd help!\" shouts Teasel, getting smaller."
+        }
+      ],
+      "boss": {
+        "id": "all-stops",
+        "name": "All Stops",
+        "how": "Every habit you keep, and anything else you log, puts a little more weight on its brakes.",
+        "says": {
+          "start": "I can be at every stop. I have only to hurry.",
+          "half": "Hop on. Hop off. Hop on. Are you on?",
+          "low": "If I stop at one, what about all the others?",
+          "again": "Have we met? I never remember a place. No time.",
+          "beaten": "This is a nice stop. Has it always had a tree?"
+        },
+        "win": {
+          "text": [
+            "The doors open, and Teasel climbs out, holding on to everything she passes.",
+            "The third bell is at the end of the platform, behind a timetable. You ring it together. The sky clears from one side to the other.",
+            "\"What did I miss?\" she says.",
+            "\"Nothing. You were there.\"",
+            "She looks so pleased that you nearly do not notice the last passenger. A spotless coat with one button gone. A slip, folded at the corner. It is Inspector Plumb, who checks them."
+          ],
+          "last": "\"You were not here a moment ago,\" he says. \"You were not here five times.\""
+        },
+        "lose": {
+          "text": [
+            "All Stops goes by so fast that it takes the wind with it. \"Can't stop!\" calls one end. \"Sorry!\" calls the other. Behind it, the sky goes white.",
+            "A hum. The second bell, the high platform. You are not even out of breath.",
+            "You tell Teasel she has missed something. She puts down her broom. \"Go on, then,\" she says. \"What did I miss?\"",
+            "It takes a minute. The tram can wait, for once."
+          ],
+          "last": "The ladder is standing. So is the dog. Everything you set has stayed."
+        },
+        "loseAgain": {
+          "text": [
+            "White sky. The hum of the bell. \"What did I miss?\" says Teasel. You have got it down to two things and a joke.",
+            "The tram comes round the bend slower than last time. One of its faces is yawning."
+          ],
+          "last": "Under all that hurry, the brakes have begun to work."
+        }
+      }
+    }
+  ],
+  "away": {
+    "text": [
+      "The platform is just as you left it. The dragon in the ticket machine looks up, and its little lamp gets brighter.",
+      "It has been one minute in Morrow. It was a long one. People stretched. Somebody finished a sandwich. Under the street, something large breathed in, and waited for you before it breathed out.",
+      "There is a card on the bench: RESERVED FOR NUMBER TWELVE. Nobody has sat there."
+    ],
+    "last": "A bell is never late. It waits for whoever is going to ring it."
+  },
+  "rest": {
+    "text": [
+      "Somebody has put a blanket on the platform bench. Your helmet and sword can go back on their hook. They will not mind.",
+      "The dragon in the ticket machine prints you a slip. For once it is not blank. It is a very small drawing of a pillow.",
+      "\"Good morning, Morrow,\" say the speakers, as quietly as speakers can."
+    ],
+    "last": "Under the street, something large is breathing slowly, in case you would like to keep time with it."
+  },
+  "waiting": {
+    "text": [
+      "Inspector Plumb has a great many questions, and has sat down to put them in order. Teasel is showing All Stops the tree. At the station, Stub is printing something long, and jamming.",
+      "The next bell is quiet. In Morrow, a bell waits for its ringer."
+    ],
+    "last": "There is tea, and a seat by the window. The hour will keep."
+  }
+}

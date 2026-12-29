@@ -1,3 +1,4 @@
+import { chip } from "@/components/ui/chip";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -111,7 +112,7 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
           </h2>
           {tags.length ? (
             <nav aria-label="Workout tags" className="mb-3 flex flex-wrap gap-2 text-sm">
-              {[undefined, ...tags].map((t) => <Link key={t ?? ""} href={t ? `/fitness?tag=${encodeURIComponent(t)}` : "/fitness"} aria-current={t === tag ? "page" : undefined} className={`rounded-full border px-3 py-1.5 ${t === tag ? "border-accent text-text" : "border-border text-text-secondary"}`}>{t ? `#${t}` : "All"}</Link>)}
+              {[undefined, ...tags].map((t) => <Link key={t ?? ""} href={t ? `/fitness?tag=${encodeURIComponent(t)}` : "/fitness"} aria-current={t === tag ? "page" : undefined} className={chip(t === tag)}>{t ? `#${t}` : "All"}</Link>)}
             </nav>
           ) : null}
           <ul className="space-y-2">
@@ -137,11 +138,11 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
                 {records.map((record) => (
                   <li
                     key={record.id}
-                    className="flex items-baseline gap-3 px-1 py-1.5"
+                    className="flex items-baseline gap-3 px-1"
                   >
                     <Link
                       href={`/fitness/exercises/${record.exerciseId}`}
-                      className="min-w-0 flex-1 truncate text-sm hover:text-text"
+                      className="min-w-0 flex-1 truncate py-3 text-sm hover:text-text"
                     >
                       {record.exerciseName}
                     </Link>

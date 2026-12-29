@@ -1,0 +1,295 @@
+{
+  "id": "burden",
+  "title": "The Last Crew in Burden",
+  "feel": "Warm, funny, and one very large dragon",
+  "pitch": "Every night, something knocks on the pipe in your kitchen. You knock back, because it seems polite. Then the floor goes missing, and you wake up in Burden: a machine city bolted to the back of a dragon so big that nobody has ever seen all of her. Heat is counted here. Soup is counted. Now you are too. Your only friends are the worst crew on the board, two hundred and twelfth out of two hundred and twelve. They have a leaky wash-house and one spare helmet. It fits.",
+  "rule": "A dragon does not hear a shout. She hears what comes back.",
+  "arcs": [
+    {
+      "name": "The Tail",
+      "chapters": [
+        {
+          "title": "Somebody at the Pipe",
+          "text": [
+            "The pipe in your kitchen is knocking again. Two knocks, a gap, then one.",
+            "It is the old goodnight knock. Your neighbour downstairs taught it to you. But your neighbour moved out, and the flat below is empty.",
+            "You knock back anyway. You have done it every night. It seems polite.",
+            "Tonight the floor goes warm. Then the floor goes missing.",
+            "You land in a basket of wet socks. Three people look down at you. Behind them, in a round window, a wing goes up. It keeps going up."
+          ],
+          "last": "\"Don't mind that,\" says the smallest one. \"That's just the left one.\""
+        },
+        {
+          "title": "Two Hundred and Twelfth",
+          "text": [
+            "The board by the door lists every crew in Burden, best first. This one is two hundred and twelfth. There are two hundred and twelve.",
+            "\"We can only go up,\" says Tibb, the smallest one.",
+            "In the morning, Captain Threlfall gives you a form, a sword, and a horned helmet out of the lost property box. It fits.",
+            "Then a bell rings. A dragon is loose on the tail deck, tall as a house and made of pipes. It roars. You step on a wet patch. The rail goes by."
+          ],
+          "last": "You have had this job since breakfast, and you have just fallen off the city."
+        },
+        {
+          "title": "Just the Left One",
+          "text": [
+            "It is quiet, falling. You do the only thing you can think of. You knock on your helmet. Two, a gap, one.",
+            "Above you, something enormous turns round.",
+            "Then you are in a basket of wet socks. Three people look down at you.",
+            "\"Don't mind that,\" says Tibb. \"That's just the left one.\"",
+            "It is last night. Mossop, the big one, burns the same soup. \"Never mind,\" he says. \"Yesterday's behind us.\"",
+            "In the morning the captain reaches for the lost property box. You already have the helmet on."
+          ],
+          "last": "She looks at it, and then at you. She writes something down, and does not say what."
+        },
+        {
+          "title": "The Door",
+          "text": [
+            "This time you step round the wet patch. The dragon crashes off into the pipes. It will be back.",
+            "\"First Crew will catch it,\" says a boy in a spotless white coat. \"Do try not to fall off.\"",
+            "So you practise. One swing of the sword each morning. One knock on the wash-house door before you open it. It feels silly. The captain ticks a box.",
+            "You knock, and you knock. Then one morning you lift your hand, and the door swings open by itself."
+          ],
+          "last": "\"It's never done that for anybody,\" says Tibb. Then the bell rings."
+        }
+      ],
+      "boss": {
+        "id": "clatter",
+        "name": "The Great Clatter",
+        "how": "Every habit you keep, and anything else you log, knocks plates off it.",
+        "says": {
+          "start": "I AM ENORMOUS.",
+          "half": "I AM STILL QUITE ENORMOUS.",
+          "low": "I am... medium.",
+          "again": "YOU AGAIN. I mean. HAVE WE MET?",
+          "beaten": "Tk."
+        },
+        "win": {
+          "text": [
+            "The last plate falls off. In the middle of all that scrap sits a dragon the size of a cat.",
+            "The boy in the white coat arrives with a cage. \"Strays go back in the boiler.\"",
+            "\"What stray?\" says Captain Threlfall. She holds up a form. \"This is a kettle.\"",
+            "The kettle blinks. Mossop is hiding behind a door. Tibb is already calling it Hobnail.",
+            "That night it sits by your bunk and taps one small foot on the floor. Two taps. A gap. Then one."
+          ],
+          "last": "It is the knock from your kitchen. You have not told anybody about that."
+        },
+        "lose": {
+          "text": [
+            "The Great Clatter takes one step, and the deck jumps. Over the rail you go.",
+            "You know what to do. Two knocks, a gap, one. Something enormous turns round.",
+            "Socks.",
+            "It is last night. Tibb is about to turn over a card. \"Seven,\" you say, before she can. It is a seven. She stares at you. Then she grins.",
+            "The captain's form still has every one of your ticks on it. She does not mention this."
+          ],
+          "last": "In the morning the monster comes round the corner. It is missing a plate, and it can't think why."
+        },
+        "loseAgain": {
+          "text": [
+            "You fall off the city. You wave at a window on the way past. Two, a gap, one. Socks.",
+            "This time you take the soup off the heat before it burns. \"It's good!\" says Mossop, amazed."
+          ],
+          "last": "Out on the deck, something enormous is looking for another of its plates."
+        }
+      }
+    },
+    {
+      "name": "The Turnstiles",
+      "chapters": [
+        {
+          "title": "A Permit for the Permit",
+          "text": [
+            "The crew is two hundred and eleventh now. Somebody else was disqualified.",
+            "\"Still counts as climbing,\" says Tibb.",
+            "To leave the tail you need a permit from the Tally, the office that counts everything in Burden. The permit needs a permit. That one needs a queue.",
+            "The queue starts at the Turnstiles. It goes round a corner and up some stairs. Somebody in it is selling cushions.",
+            "Mossop asks the last man how long he has been waiting."
+          ],
+          "last": "\"I was born just there,\" says the man, and points to a spot four steps back."
+        },
+        {
+          "title": "Numbers, Please",
+          "text": [
+            "The queue has a school in it, and a barber, and a very small newspaper.",
+            "A clerk comes down the line with a list. \"Numbers, please.\" Everybody in Burden has a number. You have one now, on a damp label.",
+            "\"Lost mine,\" says Tibb brightly. \"Who wants to play cards?\"",
+            "By the time the clerk remembers what he was asking, Tibb is wearing his hat.",
+            "Captain Threlfall has seen all of this. She starts to write a note. Then, very carefully, she crosses it out."
+          ],
+          "last": "\"Nobody loses a number,\" the clerk mutters, going by. \"You get it the day you're born.\""
+        },
+        {
+          "title": "Mossop's Knees",
+          "text": [
+            "Hobnail was told to stay at home. But Hobnail is a very small dragon with papers that say he is a kettle, and neither of those listens.",
+            "He is under Mossop's apron. Mossop, who is scared of dragons, is standing extremely straight.",
+            "Tick, goes the apron. Tick tick.",
+            "The clerk turns round. \"What is that noise?\"",
+            "\"My knees,\" says Mossop.",
+            "Nobody laughs. Then an old woman taps her foot. Tick. The barber taps his. Soon the whole queue is ticking."
+          ],
+          "last": "\"It's the damp,\" the old woman tells the clerk. \"Gets into everybody's knees.\""
+        },
+        {
+          "title": "Out of Line",
+          "text": [
+            "A bell rings. The gate at the front slams shut, and a sign drops down. CLOSED UNTIL A BETTER TIME.",
+            "Nobody complains. People unfold their blankets.",
+            "You have knocked on that gate every morning since you came. Every morning it has rattled a little sooner. So you pick up your sword, and you step out of the line.",
+            "The whole queue gasps.",
+            "The gate stands up. It has legs. It has four long iron arms, and a number where its face should be."
+          ],
+          "last": "The number is one less than yours. You have a feeling it always will be."
+        }
+      ],
+      "boss": {
+        "id": "turnstile",
+        "name": "Next Please",
+        "how": "Don't wait for your number. Every habit you keep, and anything else you log, pushes the gate back.",
+        "says": {
+          "start": "Take a ticket. Take a seat. There are no seats.",
+          "half": "There are a few in front of you. There always are.",
+          "low": "You can't just walk through. Nobody has ever just walked through.",
+          "again": "You lost your place. I kept it for you. Don't tell anyone.",
+          "beaten": "Next! ...Oh. That's me."
+        },
+        "win": {
+          "text": [
+            "The last iron arm swings round, slows, and stops. The gate looks at its own number for a while. Then it sits down with a long creak, like somebody taking off tight shoes.",
+            "Nobody in the queue moves. Then the old woman walks through. Then the barber. Then the whole school, holding hands.",
+            "On the other side is the famous permit office. It is one chair, facing a wall. Behind it, ladders go up into the dark, hundreds of them.",
+            "There is no one here at all."
+          ],
+          "last": "Tibb puts her hand on the chair. \"It's still warm,\" she says."
+        },
+        "lose": {
+          "text": [
+            "An iron arm comes round, quite politely, and sweeps you off the landing. Over the rail you go.",
+            "You knock on your helmet. Two, a gap, one. Something enormous turns round.",
+            "Socks.",
+            "It is last night, and Mossop has lost his apron. \"Under the big pot,\" you say. He looks. He gives you a very odd look back.",
+            "Your sword is by the bunk. Everything you have practised is still in it. It almost jumps into your hand."
+          ],
+          "last": "In the morning one of the gate's arms is bent. It seems to think it slept on it."
+        },
+        "loseAgain": {
+          "text": [
+            "You duck the first arm. There are, of course, four. Two knocks, a gap, one. Socks.",
+            "This time you bring a cushion for the old woman in the queue. She says you are the first person who ever thought of it."
+          ],
+          "last": "Up at the front, the gate is leaning on the wall when it thinks nobody can see."
+        }
+      }
+    },
+    {
+      "name": "The Ladders",
+      "chapters": [
+        {
+          "title": "The Kettle People",
+          "text": [
+            "Above the Turnstiles come the Ladders, forty decks of them. The crews are going to race to the top. The winners get bunks beside the hot pipe.",
+            "\"First Crew always wins,\" says Captain Threlfall. \"I have entered us anyway.\"",
+            "\"So we can win?\" says Tibb.",
+            "\"So we can use the ladders. It is the only form that lets us.\"",
+            "Then a spotless white coat steps in front of you. It is Averill, the star of First Crew, who once came for Hobnail with a cage."
+          ],
+          "last": "\"Oh, good,\" he says. \"It's the kettle people.\""
+        },
+        {
+          "title": "Two Bowls",
+          "text": [
+            "Averill climbs better than you. He salutes better than you. He is even better at queuing for soup.",
+            "He takes two bowls. He carries them to a table by the rail, all on his own. He eats one. The other he puts down across from him, where nobody is sitting.",
+            "\"Greedy,\" says Tibb.",
+            "But he does not touch it. It goes cold. When the bell rings, he washes both bowls, and he dries them both."
+          ],
+          "last": "He sees you watching. \"What?\" he says. It is not his usual voice."
+        },
+        {
+          "title": "The Bottom Rung",
+          "text": [
+            "Tibb has bet on you to finish. She has bet everything she owns, which is mostly buttons.",
+            "So you train on the bottom rung. One step up, one step down, every morning. Other crews go up past you. Somebody laughs.",
+            "\"Look up!\" they shout. \"Look how far it is!\"",
+            "You look at your foot. One step up. One step down.",
+            "Then one morning the rung lifts a little as you step on it, like a hand under your boot."
+          ],
+          "last": "High above, Averill has stopped climbing. He is staring at that rung."
+        },
+        {
+          "title": "Don't Look Up",
+          "text": [
+            "The race begins. First Crew goes up like smoke. You go up like furniture.",
+            "Then a dragon drops on to the ladders, thin as a rope, with scales like mirrors. In every scale is somebody climbing faster than you.",
+            "Everybody looks up at it, and it grows. They climb harder. It grows again.",
+            "Averill is the highest of all, and he cannot look away. His sword has begun to make a sound, thin and steady, like a wire in the wind."
+          ],
+          "last": "\"Don't look up,\" you tell your crew. You put your foot on the next rung."
+        }
+      ],
+      "boss": {
+        "id": "overtop",
+        "name": "Overtop",
+        "how": "Climb at your own size. Every habit you keep, and anything else you log, brings it down a little.",
+        "says": {
+          "start": "I believe I am a little taller than you.",
+          "half": "You looked. I grew. That's how it works.",
+          "low": "Stop watching your own feet. It's unfair.",
+          "again": "Oh, it's you. Stand up straight, I want to feel tall.",
+          "beaten": "How big am I, if nobody's measuring?"
+        },
+        "win": {
+          "text": [
+            "Nobody is looking at it any more. The dragon shrinks, loop by loop, until it is about as big as a heron. It tucks its head under its wing and goes to sleep on your ladder.",
+            "You finish last. Your crew cheers so loudly that people think you won. Tibb is suddenly very rich in buttons.",
+            "Averill has the prize, and does not look at it. He is holding his sword to his ear.",
+            "\"Does yours do this?\" he asks you, very quietly."
+          ],
+          "last": "It is humming. And far away, up at the front of the city, something is humming the same note."
+        },
+        "lose": {
+          "text": [
+            "You look up. Only for a moment. The dragon grows, the ladder sways, and you step on a rung that is not there.",
+            "It is a long way down, with a lovely view. Two knocks, a gap, one. Something enormous turns round.",
+            "Socks.",
+            "\"Big race tomorrow,\" says Tibb. \"Nervous?\"",
+            "\"Less than last time,\" you say. She laughs. As far as she knows, there was no last time.",
+            "But the ladder knows. In the morning, every rung you trained on lifts to meet your boot."
+          ],
+          "last": "The dragon drops in, right on time. It is shorter than it was, and hoping nobody will say so."
+        },
+        "loseAgain": {
+          "text": [
+            "You looked up. Everyone does. It is very shiny. Two, a gap, one. Socks.",
+            "\"Keep one button back,\" you tell Tibb. She covers her pocket. \"Who told you about the buttons?\""
+          ],
+          "last": "When the dragon lands on the ladders this time, it has to stand on tiptoe."
+        }
+      }
+    }
+  ],
+  "away": {
+    "text": [
+      "Nobody asks where you were.",
+      "There is a plate by the round window, with another plate on top to keep it warm. The basket of socks has been pushed to the exact spot where you tend to land.",
+      "\"We weren't waiting up,\" says the smallest one, who is wrapped in a blanket. They are all wrapped in blankets.",
+      "Outside, the great wing goes up and comes down, as slowly as ever. Whatever was coming has agreed to come later."
+    ],
+    "last": "\"You're back,\" says the big one. That is the whole speech. He practised it."
+  },
+  "rest": {
+    "text": [
+      "There is a form for resting. It is the only pretty one, and it was stamped before you sat down.",
+      "Somebody puts a blanket on you, then another, and then the door mat. The smallest one is quiet for nearly a minute.",
+      "The pipe by your bunk knocks twice, very softly, leaves a gap, and knocks once. You don't have to answer. It is only saying goodnight.",
+      "Out on the deck something begins to roar, thinks better of it, and goes by on tiptoe."
+    ],
+    "last": "Nothing is waiting for you that can't wait."
+  },
+  "waiting": {
+    "text": [
+      "The next deck is still being bolted on. You can hear somebody hammering, and somebody else saying sorry to the hammer.",
+      "So the crew sits on the wash-house step with soup and cards. Somewhere a pipe knocks goodnight. Four people and a kettle knock back."
+    ],
+    "last": "\"There is a form for waiting,\" says Captain Threlfall. She folds it into a paper dragon."
+  }
+}

@@ -29,9 +29,10 @@ export function ChallengeCard({ challenge, today, compact = false, reminders = [
 
   return <Card>
     <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0"><h2 className="truncate font-semibold">{challenge.name}</h2>{challenge.description && !compact ? <p className="mt-1 text-sm text-text-muted">{challenge.description}</p> : null}</div>
+      <h2 className="min-w-0 font-semibold text-pretty break-words">{challenge.name}</h2>
       <span data-numeric className="shrink-0 text-xs text-text-muted">{progress ? `${progress.passedDays}/${challenge.durationDays}` : "Not started"}</span>
     </div>
+    {challenge.description && !compact ? <p className="mt-1 text-sm text-text-muted">{challenge.description}</p> : null}
     {progress ? <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3"><div className="grow-in h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} /></div><p className="mt-1.5 text-xs text-text-muted">{challenge.attempt?.outcome === "abandoned" ? "Abandoned" : challenge.attempt?.outcome === "failed" ? "Failed attempt" : progress.outcome === "completed" ? "Completed" : progress.mustRestart ? `Day ${progress.failedOnDayIndex} was missed, so a strict challenge starts over` : `Day ${progress.currentDayIndex ?? challenge.durationDays} of ${challenge.durationDays} · ${challenge.strictMode ? "strict" : "flexible"}`}</p></> : null}
     {canCheckIn ? <form onSubmit={(event) => { event.preventDefault(); saveAmounts(); }} className="mt-4 space-y-2 border-t border-border pt-3">
       <h3 className="text-xs font-semibold text-text-secondary">Today</h3>

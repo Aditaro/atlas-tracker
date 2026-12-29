@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { noteLinks, notes } from "@/db/schema";
 import { newId } from "@/lib/ids";
@@ -15,7 +15,7 @@ export async function replaceLinks(executor: LinkExecutor, userId: string, sourc
   if (!targets.length) return;
 
   const candidates = await executor.select({ id: notes.id, title: notes.title }).from(notes)
-    .where(and(eq(notes.userId, userId), eq(notes.archived, false)));
+    .where(and(eq(notes.userId, userId), eq(notes.archived, false), inArray(notes.title, targets)));
   const idByTitle = new Map(candidates.map((note) => [note.title, note.id]));
   await executor.insert(noteLinks).values(targets.map((title) => ({
     id: newId(), sourceNoteId, targetTitleRaw: title,

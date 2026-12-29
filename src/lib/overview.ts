@@ -1,5 +1,5 @@
 import { Bookmark } from "lucide-react";
-import { LENSES, MODULES } from "@/config/modules";
+import { lens, MODULES } from "@/config/modules";
 import { LOCALE, addDays, addMonths, endOfMonth, endOfWeek, startOfMonth, startOfWeek, type DateString } from "./dates";
 
 export const PERIODS = { day: "Day", week: "Week", month: "Month", year: "Year", all: "All time" } as const;
@@ -22,7 +22,6 @@ export function periodFor(kind: PeriodKind, anchor: DateString): Period {
 
 export const inHours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60).toLocaleString(LOCALE)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`);
 
-const lens = (key: string) => LENSES.find((l) => l.key === key)!;
 /** What each count is called and the screen it comes from, best news first. */
 const DONE = {
   goals: ["Goals reached", lens("goals")],

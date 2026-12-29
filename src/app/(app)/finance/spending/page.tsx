@@ -5,6 +5,7 @@ import { SpendPie } from "@/components/finance/spend-pie";
 import { TagThese } from "@/components/finance/tag-these";
 import { ModuleHeader } from "@/components/module-scaffold";
 import { buttonVariants } from "@/components/ui/button";
+import { chip } from "@/components/ui/chip";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { addMonths, isSameMonth, monthLabel, shortDate } from "@/lib/dates";
@@ -41,15 +42,14 @@ export default async function SpendingPage({ searchParams }: { searchParams: Pro
     if (pick !== null && pick !== undefined) next.set("pick", pick);
     return `/finance/spending?${next}`;
   };
-  const chip = (on: boolean) => `press inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${on ? "border-accent bg-accent/15 text-text" : "border-border bg-surface-2 text-text-secondary"}`;
 
   return (
     <div>
       <ModuleHeader module="finance" title="Spending" back={{ href: "/finance", label: "Money" }} />
-      <nav aria-label="When" className="mt-3 flex flex-wrap items-center gap-2">
+      <nav aria-label="When" className="mt-3 flex flex-wrap items-center gap-1.5">
         {isMonth ? (
           <span className="inline-flex items-center">
-            <Link href={href({ when: addMonths(from, -1).slice(0, 7) })} scroll={false} aria-label="Previous month" className={buttonVariants({ variant: "ghost", size: "icon" })}><ChevronLeft className="size-5" /></Link>
+            <Link href={href({ when: addMonths(from, -1).slice(0, 7) })} scroll={false} aria-label="Previous month" className={`-ml-3 ${buttonVariants({ variant: "ghost", size: "icon" })}`}><ChevronLeft className="size-5" /></Link>
             <span aria-current="true" className={chip(true)}>{monthLabel(from, { relativeTo: today })}</span>
             {isSameMonth(from, today) ? null : <Link href={href({ when: addMonths(from, 1).slice(0, 7) })} scroll={false} aria-label="Next month" className={buttonVariants({ variant: "ghost", size: "icon" })}><ChevronRight className="size-5" /></Link>}
           </span>

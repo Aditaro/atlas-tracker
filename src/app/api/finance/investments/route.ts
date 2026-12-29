@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { investments } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { investmentSchema } from "@/lib/finance/bills";
+import { investmentSchema } from "@/lib/finance/bill-schemas";
 import { newId } from "@/lib/ids";
 
 export async function POST(request: Request) {

@@ -25,6 +25,8 @@ export type SummaryTransaction = {
    * the row would silently become spend.
    */
   transferGroupId: string | null;
+  /** How many transactions this row adds up, when it isn't one. */
+  rows?: number;
 };
 
 export type SummaryAccount = {
@@ -51,21 +53,24 @@ export function accountBalances<A extends SummaryAccount>(
   accounts: readonly A[],
   transactions: readonly SummaryTransaction[],
 ): AccountBalance<A>[] {
-  const byAccount = new Map<string, Minor[]>();
-  for (const account of accounts) byAccount.set(account.id, []);
+  const byAccount = new Map<string, { amounts: Minor[]; count: number }>();
+  for (const account of accounts) byAccount.set(account.id, { amounts: [], count: 0 });
 
   for (const transaction of transactions) {
     // A transaction on an account we were not given is not ours to count —
     // silently adding it would make the totals disagree with the rows shown.
-    byAccount.get(transaction.accountId)?.push(transaction.amountMinor);
+    const own = byAccount.get(transaction.accountId);
+    if (!own) continue;
+    own.amounts.push(transaction.amountMinor);
+    own.count += transaction.rows ?? 1;
   }
 
   return accounts.map((account) => {
-    const amounts = byAccount.get(account.id) ?? [];
+    const { amounts, count } = byAccount.get(account.id)!;
     return {
       ...account,
       balanceMinor: sumMinor([account.openingBalanceMinor, ...amounts]),
-      transactionCount: amounts.length,
+      transactionCount: count,
     };
   });
 }

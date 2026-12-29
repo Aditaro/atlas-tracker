@@ -4,6 +4,31 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.10.0 (2026-12-29)
+
+### New
+
+- **A story that moves when you do.** Pick one of three original tales from Home or Review. A new chapter opens about once a week, and every fourth ends in a boss with its own pixel drawing. Habits you keep and other things you log wear it down. If it gets away it comes back weaker, and you never lose anything. Each story has its first 12 chapters and 3 bosses so far. You can switch, or turn it off.
+- **Atlas wears your story.** Each of the three has its own colours in light and dark, its own skyline beside the greeting, and its own small movements when you tick something off or change page. On the phone, the opening screen follows too. The layout stays the same, and one tap on the Story page brings back the plain look.
+- **A sidebar on the phone.** Tap the profile icon at the top of any main page to reach everything: each section, goals and streaks, the guide, settings and About. The bar at the bottom stays. The sidebar on a computer is now arranged the same way.
+- **The research.** The studies Atlas's design follows, what each one found in plain words, what Atlas does with it, and a link to read it.
+- **About, in Settings.** Your version, what it runs on, and a debug log you can copy into a bug report. It replaces Diagnostics. On the phone it also shows how the last starts and backups went.
+
+### Fixed
+
+- On the phone, Atlas no longer looks up reminders every minute while it is open. Android already keeps them.
+- On the phone, Atlas needs about 90 MB less memory while it is open, takes about 25 MB less room, and its database no longer holds on to up to 50 MB more after a busy day.
+- Home shows the new day when midnight passes, and a habit changed on another screen, without a restart.
+- On the phone, a backup can no longer be spoiled by Atlas closing its own database connection halfway, and the database is tidied once a day.
+- Money, Stats and Fitness read far less to show the same thing, and the workout charts load after the page.
+- The three stories no longer share the same grey picture when you choose one.
+- Small links and tick boxes are easier to hit.
+- Page titles are one size everywhere, and every inner page has the same back arrow.
+- Goals and challenges show their whole title and use the full width for their description.
+- Measures keep each number box beside its name. Names in the note graph no longer cover each other.
+- Journal entries show their date in words, and the first date under the workout chart is no longer cut off.
+- Settings no longer says reminders can't arrive while Atlas is closed. They can.
+
 ## 0.9.0 (2026-12-28)
 
 ### New

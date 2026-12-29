@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  amountInName,
-  describeSchedule,
-  habitInputSchema,
-  scheduleSchema,
-  slipInputSchema,
-} from "./habits-shared";
+import { amountInName, describeSchedule } from "./habits-shared";
+import { habitInputSchema, scheduleSchema, slipInputSchema } from "./habit-schemas";
 
 const validHabit = { name: "Read", schedule: { kind: "daily" } };
 const id = "00000000-0000-4000-8000-000000000001";

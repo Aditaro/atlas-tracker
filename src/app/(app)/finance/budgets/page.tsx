@@ -18,7 +18,7 @@ export default async function BudgetsPage() {
       <ModuleHeader module="finance" title="Budgets" back={{ href: "/finance", label: "Money" }} />
       <p className="mt-1 text-sm text-text-muted">A standing monthly limit per category, measured against this month&apos;s spending. Transfers don&apos;t count.</p>
       <Card className="mt-4"><BudgetEditor lines={lines} currency={user.currency} /></Card>
-      <Link href="/finance/predictor" className="mt-3 inline-block text-sm text-accent hover:underline">When will I reach a savings target?</Link>
+      <Link href="/finance/predictor" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent hover:underline">When will I reach a savings target?</Link>
     </div>
   );
 }

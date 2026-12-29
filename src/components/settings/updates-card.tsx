@@ -19,7 +19,7 @@ export function UpdatesCard() {
         <p role="status" className="text-sm text-text-secondary empty:hidden">{news}</p>
       </div>
       <div className="space-y-3 border-t border-border pt-4">
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex items-center gap-3">
           <input type="checkbox" role="switch" checked={auto !== "off"} className="shrink-0" onChange={() => go(auto === "off" ? "on" : "off")} />
           <span className="flex-1 text-sm font-medium">Update by itself</span>
         </label>

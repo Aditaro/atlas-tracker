@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
@@ -37,5 +38,6 @@ export async function DELETE() {
   await db
     .delete(appLog)
     .where(or(eq(appLog.userId, user.id), isNull(appLog.userId)));
+  if (process.env.ATLAS_LOG) await writeFile(process.env.ATLAS_LOG, "");
   return NextResponse.json({ ok: true });
 }

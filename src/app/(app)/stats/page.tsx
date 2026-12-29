@@ -1,5 +1,7 @@
+import { lens } from "@/config/modules";
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { BarChart3, CheckSquare, Dumbbell, Repeat, Wallet } from "lucide-react";
+import { CheckSquare, Dumbbell, Repeat, Wallet } from "lucide-react";
 import { VolumeChart } from "@/components/fitness/volume-chart";
 import { Money } from "@/components/finance/money-figure";
 import { Pending } from "@/components/module-scaffold";
@@ -104,10 +106,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <header className="flex items-center gap-2 pt-2 pb-1">
-        <BarChart3 className="size-5 shrink-0 text-text-secondary" aria-hidden />
-        <h1 className="font-display text-3xl font-bold">Stats</h1>
-      </header>
+      <ModuleHeader module={lens("stats")} />
 
       {showEmptyState ? (
         <Pending

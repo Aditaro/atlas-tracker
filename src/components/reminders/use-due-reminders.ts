@@ -43,9 +43,11 @@ export function useDueReminders() {
   useEffect(() => {
     let stopped = false;
     async function check() {
+      // Asked first: on the phone there is nothing to do here, and looking it up every minute costs battery.
+      if (phoneNotify() === "granted") return;
       try {
         const res = await quietRequest("/api/reminders/due", "GET");
-        if (!res.ok || stopped || phoneNotify() === "granted") return;
+        if (!res.ok || stopped) return;
         const { due, today } = res.body as { due: Due[]; today: string };
         const fired = readFired(today);
         const fresh = due.filter((d) => !fired.includes(shownKey(d.id, d.timeOfDay)));

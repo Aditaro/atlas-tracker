@@ -247,6 +247,11 @@
     transition: background-color 150ms, border-color 150ms;
   }
 
+  /* Its words can be tapped too, so the row is a finger tall. */
+  label:has(> input[type="checkbox"]) {
+    min-height: 2.75rem;
+  }
+
   input[type="checkbox"]::before {
     content: "";
     width: 0.8rem;
@@ -441,6 +446,19 @@
     animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  /* A short link that can still be hit like a 44px one. Nothing on screen moves. */
+  .tap {
+    position: relative;
+  }
+
+  .tap::after {
+    content: "";
+    position: absolute;
+    inset: 50% -0.5rem auto;
+    height: 2.75rem;
+    transform: translateY(-50%);
+  }
+
   .press {
     transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms;
   }
@@ -486,6 +504,10 @@
     animation: sheet-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  .drawer-in {
+    animation: drawer-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   .confirm-in {
     animation: confirm-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -523,6 +545,21 @@
     animation: topple 620ms cubic-bezier(0.5, 0, 0.75, 0) 160ms backwards;
   }
 }
+
+/* Pixel drawings. One letter for each ink; see src/components/story/compose.ts. */
+.pixel { shape-rendering: crispEdges; }
+.pixel .H { fill: light-dark(#5d687a, #fff); } .pixel .W { fill: light-dark(#343b48, #d3d9e2); } .pixel .S { fill: light-dark(#1a1e26, #8a93a3); }
+.pixel .K { fill: var(--bg); } .pixel .O { fill: var(--surface); }
+.pixel .A { fill: var(--accent); } .pixel .B { fill: color-mix(in srgb, var(--accent) 60%, var(--text-muted)); } .pixel .E { fill: light-dark(#33596e, #8fd3ea); }
+.pixel .Y { fill: light-dark(#f3d27a, #fff1c4); } .pixel .F, .pixel .lit { fill: light-dark(#c98a2b, #e8b25c); } .pixel .R { fill: light-dark(#a8541f, #c26a3a); }
+.pixel :is(.far, .farther, .line) { fill: var(--border-strong); } .pixel .far { opacity: 0.45; } .pixel .farther { opacity: 0.28; } .pixel .lit { opacity: 0.75; } .pixel .deck { fill: var(--surface-3); }
+.pixel .glow { fill: var(--accent); opacity: 0.3; } .pixel .mist { fill: var(--text-muted); opacity: 0.4; } .pixel .ash { fill: var(--accent); } .pixel .star { fill: var(--text-secondary); } .pixel .cone { fill: light-dark(#c98a2b, #e8b25c); opacity: 0.14; }
+/* A while, then still: a sky that never stopped would keep the phone awake drawing it. */
+.pixel .mist { animation: steam 5s steps(10) 4; } .pixel .ash { animation: ash 6s steps(16) 4; } .pixel .star { animation: blink 3s steps(2, jump-none) 6 alternate; }
+@keyframes steam { from { transform: translateY(3px); opacity: 0.55; } to { transform: translate(2px, -5px); opacity: 0; } }
+@keyframes ash { from { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } to { transform: translate(-3px, 12px); opacity: 0; } }
+.pixel .blink { animation: blink 1.8s steps(2, jump-none) infinite; }
+@keyframes blink { to { opacity: 0.15; } }
 
 @keyframes page-in {
   from { opacity: 0.4; transform: translateY(6px); }
@@ -578,6 +615,10 @@
   from { transform: scale(0.35); opacity: 0; }
 }
 
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+}
+
 @keyframes sheet-in {
   from { transform: translateY(100%); }
 }
@@ -601,3 +642,80 @@
 .prose pre { overflow-x: auto; border-radius: 0.5rem; background: var(--surface-2); padding: 0.75rem; }
 .prose table { width: 100%; font-size: 0.8125rem; }
 .prose :is(th, td) { border-bottom: 1px solid var(--border); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; vertical-align: top; }
+
+/* ---------------------------------------------------------------------------
+   The look of a story: ground, ink, accent and corners, and how four things move. Everything else stays where it was.
+   Family and status colours never change, so Money is Money in every world. It sits on <html>, or on a card that
+   previews it. Contrast is checked in src/lib/story/look.test.ts.
+--------------------------------------------------------------------------- */
+[data-tale] { background: var(--bg); accent-color: var(--accent); }
+/* Burden: warm iron and pale copper, with the round corners of riveted plate. */
+[data-tale][data-tale="burden"] {
+  --bg: light-dark(#f3efed, #1a1513);
+  --surface: light-dark(#fcfaf9, #221c19);
+  --surface-2: light-dark(#f3eeeb, #2b2420);
+  --surface-3: light-dark(#e4dcd7, #382f2a);
+  --border: light-dark(#e4dcd7, #322924);
+  --border-strong: light-dark(#bfb0a7, #5c4d45);
+  --text: light-dark(#2a221e, #e8e0da);
+  --text-secondary: light-dark(#574a43, #bbaea5);
+  --text-muted: light-dark(#6b5c54, #a4968b);
+  --accent: light-dark(#7d4a2c, #e3b995);
+  --accent-ink: light-dark(#ffffff, #2b1a10);
+  --radius: 1.125rem;
+}
+/* Twice: ash and rose, cut square like a printed slip. */
+[data-tale][data-tale="twice"] {
+  --bg: light-dark(#f3f1f4, #18151a);
+  --surface: light-dark(#fcfbfc, #201c22);
+  --surface-2: light-dark(#efecf0, #29242c);
+  --surface-3: light-dark(#e3dee5, #352f39);
+  --border: light-dark(#e2dde4, #2e2832);
+  --border-strong: light-dark(#bcb2c0, #564d5d);
+  --text: light-dark(#27212a, #e6e0e8);
+  --text-secondary: light-dark(#524a57, #b6adb9);
+  --text-muted: light-dark(#655c6a, #a096a4);
+  --accent: light-dark(#84405f, #e0adc4);
+  --accent-ink: light-dark(#ffffff, #311522);
+  --radius: 0.5rem;
+}
+/* Morning: midnight, and the glow of a vending machine. */
+[data-tale][data-tale="morning"] {
+  --bg: light-dark(#ebeff5, #0c111d);
+  --surface: light-dark(#f8fafd, #131a29);
+  --surface-2: light-dark(#eaeff6, #1a2334);
+  --surface-3: light-dark(#d8e0ec, #243046);
+  --border: light-dark(#dbe2ed, #1f293b);
+  --border-strong: light-dark(#a9b6cb, #3f4e69);
+  --text: light-dark(#1a2334, #dbe3f0);
+  --text-secondary: light-dark(#414e64, #a6b2c6);
+  --text-muted: light-dark(#55637b, #8f9cb3);
+  --accent: light-dark(#17635f, #84d6cf);
+  --accent-ink: light-dark(#ffffff, #07262a);
+  --radius: 0.875rem;
+}
+
+.skyline { display: none; }
+/* All of it, beside the greeting: it comes out of the page on the left, so a long name can still be read. */
+[data-tale] .skyline { display: block; position: absolute; z-index: -1; top: -0.75rem; right: -1rem; width: 11.5rem; opacity: 0.75; mask-image: linear-gradient(to right, transparent, #000 45%); }
+
+/* How each world moves. A tick knocks twice on a pipe; it burns off and then sets; a street lamp catches. */
+[data-tale="burden"] .check-in { animation: knock 420ms ease-out; }
+[data-tale="twice"] .check-in { animation: sets 620ms ease-out; }
+[data-tale="morning"] .check-in { animation: catches 560ms steps(1, end); }
+[data-tale="burden"] .page-in { animation: settle 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+[data-tale="twice"] .page-in { animation: print 280ms cubic-bezier(0.16, 1, 0.3, 1); }
+[data-tale="morning"] .page-in { animation: from-dark 320ms ease-out; }
+[data-tale="burden"] .felled { animation: shake 500ms ease-out 260ms; }
+[data-tale="twice"] .felled { animation: white-sky 900ms ease-out 260ms; }
+[data-tale="morning"] .felled { animation: lamps 1100ms steps(1, end) 260ms; }
+
+@keyframes knock { 0% { transform: scale(1.7); opacity: 0; } 30% { transform: scale(0.85); opacity: 1; } 55% { transform: scale(1.25); } 75% { transform: scale(0.9); } }
+@keyframes sets { 0% { transform: scale(0.6); opacity: 0; } 25% { transform: none; opacity: 1; } 50% { transform: translateY(-3px); opacity: 0; filter: blur(1px); } 60% { transform: none; opacity: 0; } }
+@keyframes catches { 0%, 30%, 55% { opacity: 0; } 15%, 45%, 70% { opacity: 1; } }
+@keyframes settle { from { opacity: 0.4; transform: translateY(-8px); } }
+@keyframes print { from { opacity: 0.5; clip-path: inset(0 0 70% 0); } to { clip-path: inset(0); } }
+@keyframes from-dark { from { opacity: 0; } }
+@keyframes shake { 15%, 55% { transform: translate(-3px, 2px); } 35%, 75% { transform: translate(3px, -1px); } }
+@keyframes white-sky { 20% { filter: brightness(2.2) saturate(0.2); } }
+@keyframes lamps { 0%, 30%, 55% { filter: brightness(0.35); } 15%, 45%, 70% { filter: none; } }

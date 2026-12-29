@@ -43,9 +43,9 @@ export function TodayProjects({ projects, today }: { projects: ProjectSummary[];
   if (!going.length) return null;
   return (
     <Card>
-      <CardHeader title="Projects" icon={FolderKanban} accent="tasks" action={<Link href="/projects" className="text-xs text-accent hover:underline">Open</Link>} />
+      <CardHeader title="Projects" icon={FolderKanban} accent="tasks" action={<Link href="/projects" className="tap text-xs text-accent hover:underline">Open</Link>} />
       <ul className="space-y-2">{going.slice(0, SHOWN).map((p) => <li key={p.id}><ProjectLine project={p} today={today} /></li>)}</ul>
-      {going.length > SHOWN ? <Link href="/projects" className="mt-3 block text-xs text-accent hover:underline">{going.length - SHOWN} more</Link> : null}
+      {going.length > SHOWN ? <Link href="/projects" className="mt-1 -mb-2 flex min-h-11 items-center text-xs text-accent hover:underline">{going.length - SHOWN} more</Link> : null}
     </Card>
   );
 }

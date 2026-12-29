@@ -17,7 +17,7 @@ export function CheckinForm({ goal }: { goal: GoalSummary }) {
   return <div className="mt-3 border-t border-border pt-3">
     <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
       <span>{saved ? `This week: ${saved.confidence}/5 confident` : goal.lastCheckin ? `Last check-in: ${goal.lastCheckin.confidence}/5` : "No check-ins yet"}</span>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="rounded-lg px-2 py-1 text-accent hover:bg-surface-2 hover:underline">{open ? "Close" : saved ? "Edit check-in" : "Weekly check-in"}</button>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="tap rounded-lg px-2 py-1 text-accent hover:bg-surface-2 hover:underline">{open ? "Close" : saved ? "Edit check-in" : "Weekly check-in"}</button>
     </div>
     {open ? <form onSubmit={submit} className="mt-3 space-y-3">
       <fieldset><legend className="mb-1.5 text-sm text-text-secondary">How confident are you in this goal?</legend>

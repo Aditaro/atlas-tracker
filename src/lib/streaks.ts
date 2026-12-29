@@ -145,6 +145,9 @@ export function isScheduled(schedule: HabitSchedule, date: DateString): boolean 
   }
 }
 
+/** Is it asked for on this one day? "Three times a week" never is. */
+export const isDue = (schedule: HabitSchedule, date: DateString) => schedule.kind !== "times_per_week" && isScheduled(schedule, date);
+
 /** Collapse logs to date -> total value, tolerating duplicates and out-of-order input. */
 function indexLogs(logs: readonly HabitLog[]): Map<DateString, number> {
   const byDate = new Map<DateString, number>();

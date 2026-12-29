@@ -27,9 +27,9 @@ export default async function MetricsPage() {
         {series.length > 0 ? (
           <ul className="divide-y divide-border">
             {series.map((s) => (
-              <li key={s.id} className={`flex flex-wrap items-center justify-between gap-x-3 px-4 py-3 ${s.archived ? "opacity-50" : ""}`}>
-                <div className="min-w-0">
-                  <Link href={`/metrics/${s.id}`} className="flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{s.name}{s.archived ? " (archived)" : ""}</Link>
+              <li key={s.id} className={`flex items-center gap-3 px-4 py-3 ${s.archived ? "opacity-50" : ""}`}>
+                <div className="min-w-0 flex-1">
+                  <Link href={`/metrics/${s.id}`} className="tap flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{s.name}{s.archived ? " (archived)" : ""}</Link>
                   <span className="block text-sm">
                     {s.latest ? <><strong>{s.latest.value}</strong> {s.unit ?? ""} <span className="text-xs text-text-muted">{ago(s.latest.date, today)}</span></> : <span className="text-text-muted">No readings yet</span>}
                   </span>

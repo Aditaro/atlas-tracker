@@ -12,7 +12,7 @@ export function IngredientChecklist({ items }: { items: string[] }) {
         const checked = done.includes(index);
         return (
           <li key={index}>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
+            <label className="flex items-center gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={checked}

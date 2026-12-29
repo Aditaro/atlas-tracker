@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { challenges, goals, habits, hobbies, metricSeries, reminders, tasks } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { newId } from "@/lib/ids";
-import { AUTOMATIC, REMINDER_TARGETS, reminderInputSchema } from "@/lib/reminders";
+import { AUTOMATIC, REMINDER_TARGETS } from "@/lib/reminders";
+import { reminderInputSchema } from "@/lib/reminder-schemas";
 
 const OWNED = { task: tasks, goal: goals, challenge: challenges, hobby: hobbies, measure: metricSeries };
 

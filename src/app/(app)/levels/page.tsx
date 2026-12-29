@@ -1,5 +1,7 @@
+import { lens } from "@/config/modules";
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { Coffee, Coins, Shield, Sparkles, Swords } from "lucide-react";
+import { Coffee, Coins, Sparkles, Swords } from "lucide-react";
 import { PIECE } from "@/components/levels/pieces";
 import { RankIcon } from "@/components/levels/rank-icon";
 import { AddTreat, RestAll, TreatRow } from "@/components/levels/levels-ui";
@@ -38,7 +40,7 @@ export default async function LevelsPage() {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-2 pt-2"><Shield className="size-5 text-accent" aria-hidden /><h1 className="font-display text-3xl font-bold">Levels</h1></header>
+      <ModuleHeader module={lens("levels")} />
       <Quote mood="level" seed={`${p.level}`} />
 
       <Card>

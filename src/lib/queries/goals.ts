@@ -115,7 +115,7 @@ export async function getGoalSummaries(userId: string, today: DateString): Promi
   for (const row of projectRows) labelBySource.set(`task:${row.id}`, { label: row.name, unit: "tasks" });
   for (const row of hobbyRows) labelBySource.set(`hobby:${row.id}`, { label: row.name, unit: "hours" });
   for (const row of routineRows) labelBySource.set(`workout:${row.id}`, { label: row.name, unit: "workouts" });
-  const addPoint = (key: string, point: SourcePoint) => pointGroups.set(key, [...(pointGroups.get(key) ?? []), point]);
+  const addPoint = (key: string, point: SourcePoint) => { const group = pointGroups.get(key); if (group) group.push(point); else pointGroups.set(key, [point]); };
   for (const row of pointRows) addPoint(`metric_series:${row.seriesId}`, { date: row.date, value: row.value });
   for (const row of transactionRows) addPoint(`account:${row.accountId}`, { date: row.date, value: row.amountMinor / 100 });
   const openingByAccount = new Map(accountRows.map((row) => [row.id, row.openingBalanceMinor / 100]));

@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { addMonths, daysInMonth, diffDays, isValidDateString, parseDateString, startOfMonth, type DateString } from "@/lib/dates";
+import { addMonths, daysInMonth, diffDays, parseDateString, startOfMonth, type DateString } from "@/lib/dates";
 
 /** How early something can be marked as done. Payday does move forward for weekends and holidays. */
 export const EARLY_DAYS = 10;
@@ -12,23 +11,6 @@ export const REGULAR = {
   sip: { label: "SIP", done: "Mark invested", past: "Invested", hint: "Index fund, PPF, recurring deposit" },
 } as const;
 export type RegularKind = keyof typeof REGULAR;
-
-export const billSchema = z
-  .object({
-    id: z.string().uuid().optional(),
-    accountId: z.string().uuid(),
-    categoryId: z.string().uuid().nullable().default(null),
-    name: z.string().trim().min(1).max(100),
-    kind: z.enum(["bill", "subscription", "sip", "salary"]).default("bill"),
-    investmentId: z.string().uuid().nullable().default(null),
-    amountMinor: z.number().int().positive().max(2_000_000_000),
-    cadence: z.enum(["monthly", "yearly"]),
-    dayOfMonth: z.number().int().min(1).max(31),
-    monthOfYear: z.number().int().min(1).max(12).nullable().default(null),
-  })
-  .refine((v) => v.kind === "sip" || v.investmentId === null, { message: "Only a SIP adds to an investment", path: ["investmentId"] })
-  .refine((v) => (v.cadence === "yearly") === (v.monthOfYear !== null), { message: "Yearly bills need a month; monthly ones don't", path: ["monthOfYear"] })
-  .refine((v) => v.cadence === "monthly" || v.dayOfMonth <= daysInMonth(2024, v.monthOfYear!), { message: "That month doesn't have that many days", path: ["dayOfMonth"] });
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** A day-of-month clamps to the month's last day (the 31st becomes Feb 28/29), so every month has a due date. */
@@ -73,15 +55,6 @@ export function monthlyCost(bills: readonly { amountMinor: number; cadence: stri
   return Math.round(bills.reduce((s, b) => s + (b.cadence === "yearly" ? b.amountMinor / 12 : b.amountMinor), 0));
 }
 
-export const investmentSchema = z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(1).max(100), kind: z.enum(["sip", "stock", "fund", "deposit", "other"]) });
-export const entrySchema = z.object({
-  id: z.string().uuid().optional(),
-  date: z.string().refine((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)),
-  kind: z.enum(["contribution", "valuation"]),
-  amountMinor: z.number().int().min(-2_000_000_000).max(2_000_000_000),
-  note: z.string().trim().max(200).nullable().default(null),
-}).refine((v) => (v.kind === "contribution" ? v.amountMinor !== 0 : v.amountMinor >= 0), { message: "A contribution can't be zero; a value can't be negative", path: ["amountMinor"] });
-
 type Going = { amountMinor: number; cadence: string; kind: string; categoryId: string | null };
 /** Where paying it will count: its own category, or "Subscriptions" for a subscription without one. */
 const countsIn = (g: Going, budget: { id: string; name: string }) => (g.categoryId ? g.categoryId === budget.id : g.kind === "subscription" && budget.name.toLowerCase() === "subscriptions");
@@ -91,16 +64,6 @@ export function monthlyPlan(p: { salary: number; sips: number; wish: number; goi
   const setAside = p.budgets.reduce((s, b) => s + Math.max(0, b.amountMinor - monthlyCost(p.going.filter((g) => countsIn(g, b)))), 0);
   return { salary: p.salary, setAside, free: p.salary - p.sips - monthlyCost(p.going) - p.wish - setAside };
 }
-
-/** "I put money in": out of the account and into the investment, as one thing. A name starts a new investment, or finds the one you have. */
-export const investSchema = z.object({
-  id: z.string().uuid(),
-  date: z.string().refine(isValidDateString, "Use a real date"),
-  amountMinor: z.number().int().positive().max(1_000_000_000),
-  accountId: z.string().uuid(),
-  investmentId: z.string().uuid().optional(),
-  name: z.string().trim().min(1).max(100).optional(),
-}).refine((v) => Boolean(v.investmentId) !== Boolean(v.name), { message: "Say which investment", path: ["name"] });
 
 /** All your investments as one. One with no value recorded counts as worth what you put in. */
 export function portfolio(list: readonly { invested: number; value: number | null }[]) {

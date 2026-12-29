@@ -18,7 +18,7 @@ import {
   type DateString,
 } from "@/lib/dates";
 import { segmentLabel, type SpineDay } from "@/lib/spine";
-import { computeStreaks, weekNeeds, type HabitSchedule } from "@/lib/streaks";
+import { computeStreaks, isDue, weekNeeds, type HabitSchedule } from "@/lib/streaks";
 import { getDaysOff } from "@/lib/queries/rest";
 import type { HabitRowData } from "@/lib/habits-shared";
 
@@ -181,6 +181,7 @@ export async function getTodayHabits(
       unit: habit.unit,
       value: todaysValue,
       resting: off(habit.id).has(today) && todaysValue < target,
+      due: isDue(schedule, today) && !off(habit.id).has(today),
       progress: target > 0 ? Math.min(1, todaysValue / target) : 0,
       currentStreak: streak.currentStreak,
       longestStreak: streak.longestStreak,

@@ -1,3 +1,4 @@
+import { ModuleHeader } from "@/components/module-scaffold";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { requireUser } from "@/lib/auth";
 import { getUserPreferences } from "@/lib/queries/settings";
@@ -9,7 +10,7 @@ import { DeviceBackupCard } from "@/components/settings/device-backup-card";
 import { DeviceAccessCard } from "@/components/settings/device-access-card";
 import { OfflineSyncCard } from "@/components/settings/offline-sync-card";
 import Link from "next/link";
-import { ArrowLeft, Bell, Bug, Compass, MessageSquare, Settings } from "lucide-react";
+import { Bell, Info, Compass, MessageSquare } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 
 export const metadata = { title: "Settings" };
@@ -21,19 +22,7 @@ export default async function SettingsPage() {
 
   return (
     <div>
-      <header className="pt-2 pb-1">
-        <Link
-          href="/more"
-          className="mb-2 inline-flex items-center gap-1 text-sm text-text-muted hover:text-text"
-        >
-          <ArrowLeft className="size-4" />
-          Review
-        </Link>
-        <div className="flex items-center gap-2">
-          <Settings className="size-5 text-text-secondary" aria-hidden />
-          <h1 className="font-display text-3xl font-bold">Settings</h1>
-        </div>
-      </header>
+      <ModuleHeader title="Settings" back={{ href: "/more", label: "Review" }} />
       <SettingsForm initial={{ ...user, ...preferences }} />
       {onPhone ? <><DeviceBackupCard /><UpdatesCard /></> : (
         <>
@@ -50,15 +39,15 @@ export default async function SettingsPage() {
       <Card className="mt-4 space-y-3">
         <CardHeader title="Reminders" icon={Bell} />
         <p className="text-sm text-text-secondary">Daily nudges and per-habit or per-task times.</p>
-        <Link href="/settings/reminders" className="inline-block text-sm text-accent hover:underline">Manage reminders</Link>
+        <Link href="/settings/reminders" className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">Manage reminders</Link>
       </Card>
       <Card className="mt-4 space-y-3">
-        <CardHeader title="Diagnostics" icon={Bug} />
+        <CardHeader title="About" icon={Info} />
         <p className="text-sm text-text-secondary">
-          Review recent app errors. They stay in this local database.
+          Your version of Atlas, and a log of anything that went wrong.
         </p>
-        <Link href="/settings/diagnostics" className="inline-block text-sm text-accent hover:underline">
-          View error log
+        <Link href="/settings/about" className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">
+          Version and debug log
         </Link>
       </Card>
       {onPhone ? (

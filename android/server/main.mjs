@@ -2,15 +2,14 @@
  * Atlas on a phone: database, guard and Next server in one process. See docs/android-design.md.
  * Args: <private data dir>. Env: ATLAS_KEY (random per launch), ATLAS_PORT, TZ.
  */
-import { randomBytes, timingSafeEqual } from "node:crypto";
-import { closeSync, createReadStream, createWriteStream, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { appendFileSync, closeSync, createReadStream, createWriteStream, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import module, { createRequire, syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { SignJWT } from "jose";
 import { unpack } from "./empty.mjs";
 import { migrateTo, restoreBackup, writeBackup } from "./portable.mjs";
 
@@ -38,7 +37,12 @@ const { session, totp } = secrets();
 // The phone keeps its own log of what a program prints. Errors go there without the values someone typed.
 const print = console.error;
 const plain = (x) => (x instanceof Error ? [`${x.name}: ${x.message}`.replace(/\s*params:[^]*$/, ""), ...(x.stack ?? "").split("\n").filter((l) => /^\s+at /.test(l))].join("\n") : x);
-console.error = (...args) => print(...args.map(plain));
+// The last of it is kept in a file too, so Settings, About can show why a start or a nightly backup went wrong.
+const logFile = join(data, "atlas.log");
+try { writeFileSync(logFile, readFileSync(logFile, "utf8").split("\n").slice(-200).join("\n")); } catch { /* the first start */ }
+const keep = (...args) => { try { appendFileSync(logFile, `${new Date().toISOString()} ${args.map(String).join(" ").split("\n").slice(0, 4).join(" ").slice(0, 600)}\n`, { mode: 0o600 }); } catch { /* a full phone must not stop Atlas */ } };
+console.error = (...args) => { const safe = args.map(plain); print(...safe); keep("error", ...safe); };
+process.on("uncaughtExceptionMonitor", (e) => keep("stopped", plain(e)));
 
 const live = join(data, "db"), restored = join(data, "db-restored"), backups = join(data, "backups"), migrations = join(here, "drizzle");
 const sync = (path) => { const fd = openSync(path, "r"); try { fsyncSync(fd); } finally { closeSync(fd); } };
@@ -47,7 +51,7 @@ const runner = (pg) => async (text, params) => (params ? (await pg.query(text, p
 // A verified restore is waiting: swap it in. The old database is set aside for a week; a reset has just made a backup instead.
 // The marker says which: empty is a restore, "reset" starts afresh, "wipe" starts afresh and keeps no copy.
 const aside = join(data, "db-before-restore"), marker = join(restored, "VERIFIED"), swap = existsSync(marker) ? readFileSync(marker, "utf8") : null;
-if (swap === "reset" || swap === "wipe") for (const gone of [live, aside, ...(swap === "wipe" ? [backups] : [])]) rmSync(gone, { recursive: true, force: true });
+if (swap === "reset" || swap === "wipe") for (const gone of [live, aside, logFile, ...(swap === "wipe" ? [backups] : [])]) rmSync(gone, { recursive: true, force: true });
 if (swap !== null) {
   // Stopping at any point here is safe: the marker stays until the last step, so the next start carries on.
   if (existsSync(live)) {
@@ -61,6 +65,12 @@ rmSync(join(data, "export.atlas"), { force: true }); // already saved where you 
 rmSync(join(live, "VERIFIED"), { force: true });
 for (const gone of [restored, `${restored}-partial`, `${live}-partial`]) rmSync(gone, { recursive: true, force: true }); // attempts that never finished
 
+/**
+ * Postgres is set up for a server. One person needs far less: a 16 MB cache instead of 128 (about 130 MB less memory, no slower),
+ * and a journal that shrinks back after a busy day instead of keeping up to 97 MB of storage.
+ */
+const small = { startParams: [...PGlite.defaultStartParams, ...["shared_buffers=16MB", "min_wal_size=32MB", "max_wal_size=48MB"].flatMap((s) => ["-c", s])] };
+
 /** Open the database in `dir`. With none there yet, unpack the empty one Atlas carries, or else make one, which takes seconds. */
 async function openDb(dir) {
   if (!existsSync(dir)) {
@@ -71,7 +81,7 @@ async function openDb(dir) {
       renameSync(partial, dir); // only once whole: being cut off before this leaves no half database
       placed = true;
       sync(data);
-      const pg = await PGlite.create(dir);
+      const pg = await PGlite.create(dir, small);
       await pg.query("select 1 from drizzle.__drizzle_migrations");
       return pg;
     } catch (error) {
@@ -79,7 +89,7 @@ async function openDb(dir) {
       rmSync(placed ? dir : partial, { recursive: true, force: true }); // only ever what was unpacked a moment ago
     }
   }
-  return PGlite.create(dir);
+  return PGlite.create(dir, small);
 }
 
 mkdirSync(backups, { recursive: true, mode: 0o700 });
@@ -142,7 +152,12 @@ function flush() {
 const tryFlush = () => { try { flush(); } catch (error) { console.error("flush failed", error); } };
 setInterval(tryFlush, 15_000).unref();
 
-const token = () => new SignJWT({ userId: user.id }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(new TextEncoder().encode(session));
+/** The same signed session src/lib/session.ts checks: a JWT, HS256, good for 30 days. */
+const token = () => {
+  const now = Math.floor(Date.now() / 1000), part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const body = `${part({ alg: "HS256" })}.${part({ userId: user.id, iat: now, exp: now + 30 * 86_400 })}`;
+  return `${body}.${createHmac("sha256", session).update(body).digest("base64url")}`;
+};
 const allowed = (req) => {
   const given = Buffer.from(/(?:^|;\s*)atlas_key=([^;]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "");
   return given.length === key.length && timingSafeEqual(given, key);
@@ -162,7 +177,11 @@ async function alone(work) {
 const dailyBackup = () => {
   const last = saved().at(-1);
   if (last && Date.now() - statSync(join(backups, last)).mtimeMs < 20 * 3_600_000) return null;
-  return alone(backup);
+  return alone(async () => {
+    await backup();
+    // Nothing else tidies PGlite: without this, space left by changes is never used again and queries are planned blind.
+    await db.exec("vacuum analyze");
+  });
 };
 const reply = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body)); };
 
@@ -232,7 +251,7 @@ async function device(req, res) {
 const guard = (next) => async (req, res) => {
   if (!allowed(req) || req.headers.host !== `127.0.0.1:${port}`) { res.writeHead(403).end(); return; }
   if (req.url === "/__start") {
-    res.writeHead(303, { location: "/", "set-cookie": `lt_session=${await token()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` }).end();
+    res.writeHead(303, { location: "/", "set-cookie": `lt_session=${token()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` }).end();
     return;
   }
   if (req.url === "/__flush" && req.method === "POST") {
@@ -268,7 +287,7 @@ syncBuiltinESMExports();
 Object.assign(process.env, {
   NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", PORT: String(port), HOSTNAME: "127.0.0.1",
   DATABASE_URL: "postgres://postgres:postgres@localhost/postgres", DATABASE_SOCKET: socket, DATABASE_POOL_MAX: "1",
-  ATLAS_DEVICE: "phone", SESSION_SECRET: session, TOTP_ENCRYPTION_KEY: totp,
+  ATLAS_DEVICE: "phone", ATLAS_LOG: logFile, SESSION_SECRET: session, TOTP_ENCRYPTION_KEY: totp,
 });
 if (existsSync(join(here, "personal"))) process.env.ANILIST_URL ??= "https://graphql.anilist.co";
 process.chdir(join(here, "bundle"));
@@ -286,6 +305,7 @@ for (let i = 0; ; i++) {
 writeFileSync(join(data, "ready"), String(process.pid));
 const keepCompiled = () => module.flushCompileCache?.(); // Node 22+; Android never lets the process exit cleanly
 keepCompiled();
-console.log(`Atlas is ready in ${Math.round(performance.now())} ms`);
+const ready = `Atlas is ready in ${Math.round(performance.now())} ms`;
+console.log(ready); keep(ready);
 setTimeout(tryFlush, 3_000).unref(); // the first one goes through every file, so let the first page go ahead of it
 setTimeout(keepCompiled, 20_000).unref(); // include the pages opened first

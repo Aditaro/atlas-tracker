@@ -35,8 +35,10 @@ const client =
     max: Number(process.env.DATABASE_POOL_MAX) || (isProduction ? 10 : 5),
     // On a phone the database is a private socket file, never a port other apps could reach.
     ...(process.env.DATABASE_SOCKET ? { path: process.env.DATABASE_SOCKET } : {}),
-    idle_timeout: 20,
-    max_lifetime: 60 * 30,
+    // The phone's one connection stays open. When it closes, PGlite's socket server rolls back whatever is running,
+    // and a backup shares that session: an idle timeout in the middle of one would spoil it. Opening it again costs time too.
+    idle_timeout: process.env.DATABASE_SOCKET ? 0 : 20,
+    max_lifetime: process.env.DATABASE_SOCKET ? 0 : 60 * 30,
     // Day-granular `date` columns come back as plain "YYYY-MM-DD" strings.
     // Never let the driver reinterpret them in the process timezone.
     types: {

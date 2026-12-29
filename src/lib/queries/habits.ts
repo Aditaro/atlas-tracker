@@ -65,7 +65,7 @@ export function habitStartDate(
 
 const DEFAULT_SCHEDULE: HabitSchedule = { kind: "daily" };
 
-function readSchedule(value: unknown): HabitSchedule {
+export function readSchedule(value: unknown): HabitSchedule {
   // Rows written before a schedule kind existed, or hand-edited ones, must not
   // crash a list page — fall back rather than throw.
   const parsed = value as HabitSchedule | null;

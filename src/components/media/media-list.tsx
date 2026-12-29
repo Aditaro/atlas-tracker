@@ -77,19 +77,19 @@ export function ImportAnilist({ owned }: { owned: number[] }) {
               return (
                 <li key={g} className="px-4 py-2">
                   <div className="flex items-center gap-3">
-                    <label className="flex min-h-11 flex-1 items-center gap-3 text-sm"><input type="checkbox" checked={lists.has(g)} onChange={() => toggleList(g)} className="size-5" /><span className="flex-1 capitalize">{kind}: {STATUS_LABEL[status as Status].toLowerCase()}</span><span data-numeric className="text-xs text-text-muted">{lists.has(g) ? on : 0} of {items.length}</span></label>
+                    <label className="flex flex-1 items-center gap-3 text-sm"><input type="checkbox" checked={lists.has(g)} onChange={() => toggleList(g)} className="size-5" /><span className="flex-1 capitalize">{kind}: {STATUS_LABEL[status as Status].toLowerCase()}</span><span data-numeric className="text-xs text-text-muted">{lists.has(g) ? on : 0} of {items.length}</span></label>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(open === g ? null : g)} aria-expanded={open === g}>{open === g ? "Hide" : "Choose"}</Button>
                   </div>
                   {open === g ? (
                     <ul className="max-h-80 overflow-y-auto pb-2">
-                      {items.map((e) => <li key={e.anilistId}><label className="flex min-h-11 items-center gap-3 pl-8 text-sm"><input type="checkbox" disabled={!lists.has(g)} checked={lists.has(g) && !off.has(e.anilistId)} onChange={() => toggleTitle(e.anilistId)} className="size-5" /><span className="min-w-0 flex-1 truncate">{e.title}</span>{have.has(e.anilistId) ? <span className="text-xs text-text-muted">have it</span> : null}</label></li>)}
+                      {items.map((e) => <li key={e.anilistId}><label className="flex items-center gap-3 pl-8 text-sm"><input type="checkbox" disabled={!lists.has(g)} checked={lists.has(g) && !off.has(e.anilistId)} onChange={() => toggleTitle(e.anilistId)} className="size-5" /><span className="min-w-0 flex-1 truncate">{e.title}</span>{have.has(e.anilistId) ? <span className="text-xs text-text-muted">have it</span> : null}</label></li>)}
                     </ul>
                   ) : null}
                 </li>
               );
             })}
           </ul>
-          {chosen.some((e) => have.has(e.anilistId)) ? <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={update} onChange={(e) => setUpdate(e.target.checked)} className="size-5" />Also update progress and status on ones I already have</label> : null}
+          {chosen.some((e) => have.has(e.anilistId)) ? <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={update} onChange={(e) => setUpdate(e.target.checked)} className="size-5" />Also update progress and status on ones I already have</label> : null}
           <Button type="button" variant="primary" size="lg" disabled={busy || !chosen.length} onClick={save}>{busy ? "Importing…" : `Import ${chosen.length}`}</Button>
         </>
       ) : null}

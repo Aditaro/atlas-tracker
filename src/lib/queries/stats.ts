@@ -2,12 +2,10 @@ import "server-only";
 
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { notSpending } from "@/lib/queries/not-spending";
-import { accounts as accountsTable, calendarItems, tasks, transactions } from "@/db/schema";
-import { addMonths, toDateString, type DateString } from "@/lib/dates";
-import type { SummaryTransaction } from "@/lib/finance/summary";
+import { accounts as accountsTable, calendarItems, tasks } from "@/db/schema";
+import { addDays, addMonths, toDateString, type DateString } from "@/lib/dates";
 import { monthlySpendSeries, netWorthTrend, type NetWorthAccount } from "@/lib/stats/finance";
-import { getAccounts, type AccountRow } from "@/lib/queries/finance";
+import { getAccounts, getLedger, type AccountRow } from "@/lib/queries/finance";
 
 /** Everything the Stats page reads, beyond what the module pages already expose. */
 
@@ -82,25 +80,20 @@ export async function getFinanceTrend(
   userId: string,
   today: DateString,
 ): Promise<FinanceTrend> {
+  // A day-clamped "6 months ago", the same idiom `getMonthView` uses for its
+  // own "same point last month" cutoff — not a month-end, which drifts by up
+  // to a month depending on where in the month `today` falls.
+  const sixMonthsAgo = addMonths(today, -6);
+
   const [accounts, createdRows, rows] = await Promise.all([
     getAccounts(userId, { includeArchived: true }),
     db
       .select({ id: accountsTable.id, createdAt: accountsTable.createdAt })
       .from(accountsTable)
       .where(eq(accountsTable.userId, userId)),
-    db
-      .select({
-        accountId: transactions.accountId,
-        date: transactions.date,
-        amountMinor: transactions.amountMinor,
-        categoryId: transactions.categoryId,
-        transferGroupId: notSpending,
-      })
-      .from(transactions)
-      .where(eq(transactions.userId, userId)),
+    getLedger(userId, addDays(sixMonthsAgo, 1)),
   ]);
 
-  const summaryTx = rows as SummaryTransaction[];
   const createdAtById = new Map(createdRows.map((a) => [a.id, toDateString(a.createdAt)]));
   const accountsWithCreatedAt: NetWorthAccount[] = accounts.map((a) => ({
     ...a,
@@ -109,14 +102,9 @@ export async function getFinanceTrend(
     createdAt: createdAtById.get(a.id) ?? today,
   }));
 
-  // A day-clamped "6 months ago", the same idiom `getMonthView` uses for its
-  // own "same point last month" cutoff — not a month-end, which drifts by up
-  // to a month depending on where in the month `today` falls.
-  const sixMonthsAgo = addMonths(today, -6);
-
   return {
     accounts,
-    monthlySpend: monthlySpendSeries(summaryTx, today, 4),
-    netWorthByMonth: netWorthTrend(accountsWithCreatedAt, summaryTx, [sixMonthsAgo, today]),
+    monthlySpend: monthlySpendSeries(rows, today, 4),
+    netWorthByMonth: netWorthTrend(accountsWithCreatedAt, rows, [sixMonthsAgo, today]),
   };
 }

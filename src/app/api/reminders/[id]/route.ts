@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { reminders } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
-import { reminderPatchSchema } from "@/lib/reminders";
+import { reminderPatchSchema } from "@/lib/reminder-schemas";
 
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();

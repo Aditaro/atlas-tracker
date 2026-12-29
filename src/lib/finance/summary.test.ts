@@ -45,6 +45,11 @@ describe("accountBalances", () => {
     expect(balances[2].transactionCount).toBe(0);
   });
 
+  it("takes a row that adds up many as that many", () => {
+    const [current] = accountBalances(ACCOUNTS, [tx({ amountMinor: rs(-2_000), rows: 12 }), tx({ amountMinor: rs(-500) })]);
+    expect([current.balanceMinor, current.transactionCount]).toEqual([rs(7_500), 13]);
+  });
+
   it("moves BOTH accounts on a transfer", () => {
     /*
      * The trap the summary side exists to avoid is excluding transfers

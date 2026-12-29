@@ -1099,6 +1099,40 @@ test("Track has challenges, and a strict 75 days is ready to start", async ({ pa
   await expect(page.getByText(/progress photo/).or(page.locator('input[value*="progress photo"]')).first()).toBeVisible();
 });
 
+test("story: pick one of three from Home, read the first chapter, switch, turn it off", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /^There is a story here/ }).click();
+  await expect(page.getByRole("heading", { name: "Story" })).toBeVisible();
+  const starts = page.getByRole("button", { name: /^Start / });
+  await expect(starts).toHaveCount(3);
+  await starts.first().click();
+  await expect(page.getByText(/, chapter 1$/)).toBeVisible();
+  // Atlas wears the story, until you ask it not to.
+  const look = page.locator("html");
+  await expect(look).toHaveAttribute("data-tale", "burden");
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor), worn = await ground();
+  await page.getByRole("button", { name: "Use the plain look" }).click();
+  await expect(look).not.toHaveAttribute("data-tale");
+  expect(await ground()).not.toBe(worn);
+  await page.getByRole("button", { name: "Wear its colours" }).click();
+  await expect(look).toHaveAttribute("data-tale", "burden");
+  await expect(page.getByText(/^Chapter 2 needs 3 more days with something logged, and 7 days to pass/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Read it" })).toHaveCount(0);
+  await page.getByText("Change story").click();
+  await expect(starts).toHaveCount(2);
+  await starts.last().click();
+  await expect(starts.first()).toBeHidden(); // the list closes, and the new chapter is in view
+  await expect(page.getByText(/, chapter 1$/)).toBeInViewport();
+  await page.getByText("Change story").click();
+  await expect(page.getByRole("button", { name: /^Carry on from chapter 1: / })).toHaveCount(1);
+  await page.getByRole("button", { name: "Turn the story off" }).click();
+  await expect(page.getByText("The story is off", { exact: false })).toBeVisible();
+  await page.goto("/");
+  await expect(look).not.toHaveAttribute("data-tale");
+  await expect(page.getByRole("link", { name: /^There is a story here/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Open Levels$/ })).toBeVisible();
+});
+
 test("every page opens, fits the phone, and lights the right tab", async ({ page }) => {
   test.setTimeout(90_000);
   const pages = (readdirSync("src/app/(app)", { recursive: true }) as string[]).filter((f) => f.endsWith("page.tsx") && !f.includes("[")).map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`);
@@ -1192,4 +1226,39 @@ test("reset: asks properly, and does nothing until you type it", async ({ page }
   await page.getByLabel("Type RESET to confirm").fill("reset");
   await go.click();
   await expect(page.getByText("Cleared. Starting Atlas again")).toBeVisible({ timeout: 10_000 });
+});
+
+test("about: the version, and a log to copy", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Version and debug log" }).click();
+  await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+  await expect(page.getByText(/^Atlas \d+\.\d+\.\d+$/)).toBeVisible();
+  await page.getByRole("button", { name: "Copy version and log" }).click();
+  await expect(page.getByText("Copied")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^Atlas \d+\.\d+\.\d+\nRunning on: /);
+  expect(copied).toContain("\nErrors\n");
+});
+
+test("the sidebar: opens from the profile icon, goes anywhere, and gets out of the way", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.getByRole("dialog", { name: "Menu" }), open = page.getByRole("button", { name: "Open the menu" });
+  await expect(menu).toBeHidden();
+  await open.click();
+  await expect(menu.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const name of ["Money", "Food", "Fitness", "Goals", "Habits", "Setup guide", "About"]) await expect(menu.getByRole("link", { name, exact: true })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await open.click();
+  await page.mouse.click(10, 300); // beside it
+  await expect(menu).toBeHidden();
+  await open.click();
+  await menu.getByRole("link", { name: "The research" }).click();
+  await expect(page.getByRole("heading", { name: "The research" })).toBeVisible();
+  await expect(menu).toBeHidden();
+  for (const link of await page.getByRole("link", { name: /^Read / }).all()) await expect(link).toHaveAttribute("href", /^https:\/\/(doi\.org|www\.nngroup\.com)\//);
+  await open.click();
+  await menu.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
 });

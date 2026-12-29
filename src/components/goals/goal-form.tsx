@@ -34,9 +34,9 @@ export function GoalForm({ sources, today, notes = false, projects, project }: {
       {selected ? <Field label="Progress method" htmlFor="aggregation"><select id="aggregation" value={aggregation} onChange={(event) => chooseAggregation(event.target.value as typeof aggregation)} className={inputClass}>{aggregationsForGoalSource(selected.type).map((item) => <option key={item} value={item}>{aggregationLabel[item]}</option>)}</select></Field> : null}
       <fieldset><legend className="mb-1.5 text-sm text-text-secondary">Success means</legend><div className="flex flex-wrap gap-2">{(["increase", "decrease"] as const).map((value) => <button key={value} type="button" onClick={() => setDirection(value)} aria-pressed={direction === value} className={`h-11 rounded-lg border px-3 text-sm ${direction === value ? "border-accent bg-accent/10" : "border-border bg-surface-2 text-text-secondary"}`}>{value === "increase" ? "Reach at least the target" : "Get down to the target"}</button>)}</div></fieldset>
     </Card>
-    {combinable.length > 0 ? <Card className="space-y-2">
-      <div><h2 className="text-sm font-semibold">Also count (optional)</h2><p className="mt-1 text-xs text-text-muted">Add other habits into the same total. The goal shows how much each one contributed.</p></div>
-      {combinable.map((source) => <label key={source.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={extras.includes(source.id)} onChange={(event) => toggleExtra(source.id, event.target.checked)} className="size-4" />{source.label}</label>)}
+    {combinable.length > 0 ? <Card>
+      <div className="mb-1"><h2 className="text-sm font-semibold">Also count (optional)</h2><p className="mt-1 text-xs text-text-muted">Add other habits into the same total. The goal shows how much each one contributed.</p></div>
+      {combinable.map((source) => <label key={source.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={extras.includes(source.id)} onChange={(event) => toggleExtra(source.id, event.target.checked)} className="size-4" />{source.label}</label>)}
     </Card> : null}
     {cadenceAvailable ? <Card className="space-y-3">
       <div><h2 className="text-sm font-semibold">Pace it (optional)</h2><p className="mt-1 text-xs text-text-muted">Also aim for a number each week or month. It is counted from the same source.</p></div>

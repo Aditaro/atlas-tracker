@@ -1,5 +1,7 @@
+import { lens } from "@/config/modules";
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { Flag, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { GoalList } from "@/components/goals/goal-list";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
@@ -28,13 +30,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
   const visible = goals.filter((goal) => storedIds.has(goal.id) === storedOnly);
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <header className="flex items-center gap-2 pt-2 pb-1">
-          <Flag className="size-5 shrink-0 text-accent" aria-hidden />
-          <h1 className="font-display text-3xl font-bold">Goals</h1>
-        </header>
-        <Link href="/goals/new" className={`mt-3 ${buttonVariants({ variant: "primary", size: "sm" })}`}><Plus className="size-4" />New</Link>
-      </div>
+      <ModuleHeader module={lens("goals")} actions={<Link href="/goals/new" className={buttonVariants({ variant: "primary", size: "sm" })}><Plus className="size-4" />New</Link>} />
       <p className="mt-1 text-sm text-text-muted">Outcomes measured from the records you already keep, or followed with notes.</p>
       <Link href="/goals/review" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Monthly look-back</Link>
       {storedOnly ? <Link href="/goals" className="mt-1 ml-3 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Back to goals</Link> : null}

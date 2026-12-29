@@ -1,3 +1,4 @@
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { addPath, FAMILIES, FAMILY_ORDER, LENSES, MODULES_BY_FAMILY } from "@/config/modules";
@@ -17,9 +18,7 @@ export default async function TrackPage() {
   const glances = (await settle("glances", getModuleGlances(user.id, userToday(user.timezone)))) ?? null;
   return (
     <div className="space-y-6">
-      <header className="pt-2">
-        <h1 className="font-display text-3xl font-bold">Track</h1>
-      </header>
+      <ModuleHeader title="Track" />
       {FAMILY_ORDER.map((family) => (
         <section key={family} aria-labelledby={`family-${family}`}>
           <h2 id={`family-${family}`} className="mb-2 text-sm font-semibold text-text-secondary">{FAMILIES[family].label}</h2>

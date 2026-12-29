@@ -3,8 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { investmentEntries, investments } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { isValidDateString } from "@/lib/dates";
-import { entrySchema } from "@/lib/finance/bills";
+import { entrySchema } from "@/lib/finance/bill-schemas";
 import { isUuid, newId } from "@/lib/ids";
 
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -13,7 +12,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   const { id } = await ctx.params;
   if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const parsed = entrySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success || !isValidDateString(parsed.data.date)) return NextResponse.json({ error: "Check the form" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Check the form" }, { status: 400 });
   const [inv] = await db.select({ id: investments.id }).from(investments).where(and(eq(investments.id, id), eq(investments.userId, user.id))).limit(1);
   if (!inv) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { id: clientId, ...v } = parsed.data;

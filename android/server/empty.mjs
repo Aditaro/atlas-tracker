@@ -12,7 +12,9 @@ const sha256 = (data) => createHash("sha256").update(data).digest();
 
 export function pack(dir, file) {
   const list = [], contents = [];
-  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+  // Postgres keeps three nearly identical databases: the same file of each goes side by side, where the packer sees it is the same.
+  const entries = readdirSync(dir, { recursive: true, withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name === b.name ? 0 : 1));
+  for (const entry of entries) {
     const path = join(entry.parentPath, entry.name), name = relative(dir, path);
     if (entry.isDirectory()) { list.push([name]); continue; }
     const data = readFileSync(path);
@@ -21,7 +23,6 @@ export function pack(dir, file) {
   }
   const names = Buffer.from(JSON.stringify(list)), length = Buffer.alloc(4);
   length.writeUInt32LE(names.length);
-  // Postgres keeps three nearly identical databases; a window this wide sees all of them.
   const packed = brotliCompressSync(Buffer.concat([length, names, ...contents]), { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 24 } });
   writeFileSync(file, Buffer.concat([sha256(packed), packed]));
 }

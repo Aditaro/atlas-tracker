@@ -1,0 +1,99 @@
+diff --git a/lib/inspector.js b/lib/inspector.js
+index 4bf3ef7b..ba62fb94 100644
+--- a/lib/inspector.js
++++ b/lib/inspector.js
+@@ -21,8 +21,20 @@ const {
+ const { isLoopback } = require('internal/net');
+ 
+ const { hasInspector } = internalBinding('config');
+-if (!hasInspector)
+-  throw new ERR_INSPECTOR_NOT_AVAILABLE();
++// Atlas: Next loads this module only to ask for url(). Without an inspector the honest answer is
++// "none is open"; anything that would need one still throws.
++if (!hasInspector) {
++  const unavailable = () => { throw new ERR_INSPECTOR_NOT_AVAILABLE(); };
++  module.exports = {
++    open: unavailable,
++    close() {},
++    url() {},
++    waitForDebugger: unavailable,
++    console: globalThis.console,
++    Session: class Session { constructor() { unavailable(); } },
++  };
++  return;
++}
+ 
+ const EventEmitter = require('events');
+ const { queueMicrotask } = require('internal/process/task_queues');
+diff --git a/src/node_builtins.cc b/src/node_builtins.cc
+index 5555657c..f82ed516 100644
+--- a/src/node_builtins.cc
++++ b/src/node_builtins.cc
+@@ -120,7 +120,7 @@ BuiltinLoader::BuiltinCategories BuiltinLoader::GetBuiltinCategories() const {
+ 
+   builtin_categories.cannot_be_required = std::set<std::string> {
+ #if !HAVE_INSPECTOR
+-    "inspector", "inspector/promises", "internal/util/inspector",
++    "inspector/promises", "internal/util/inspector",
+         "internal/inspector/network", "internal/inspector/network_http",
+         "internal/inspector/network_undici", "internal/inspector_async_hook",
+         "internal/inspector_network_tracking",
+diff --git a/tools/icu/icu_small.json b/tools/icu/icu_small.json
+index 712998f2..63acfcdd 100644
+--- a/tools/icu/icu_small.json
++++ b/tools/icu/icu_small.json
+@@ -42,6 +42,41 @@
+     "pool.res",
+     "supplementalData.res",
+     "zoneinfo64.res",
+-    "likelySubtags.res"
++    "likelySubtags.res",
++    "cnvalias.icu",
++    "euc-jp-2007.cnv",
++    "gb18030-2022.cnv",
++    "ibm-1089_P100-1995.cnv",
++    "ibm-1168_P100-2002.cnv",
++    "ibm-5012_P100-1999.cnv",
++    "ibm-5346_P100-1998.cnv",
++    "ibm-5347_P100-1998.cnv",
++    "ibm-5348_P100-1997.cnv",
++    "ibm-5349_P100-1998.cnv",
++    "ibm-5350_P100-1998.cnv",
++    "ibm-5354_P100-1998.cnv",
++    "ibm-866_P100-1995.cnv",
++    "ibm-878_P100-1996.cnv",
++    "ibm-9005_X110-2007.cnv",
++    "ibm-912_P100-1995.cnv",
++    "ibm-913_P100-2000.cnv",
++    "ibm-914_P100-1995.cnv",
++    "ibm-915_P100-1995.cnv",
++    "ibm-921_P100-1995.cnv",
++    "ibm-923_P100-1998.cnv",
++    "ibm-943_P15A-2003.cnv",
++    "ibm-9447_P100-2002.cnv",
++    "ibm-9448_X100-2005.cnv",
++    "ibm-9449_P100-2002.cnv",
++    "ibm-970_P110_P110-2006_U2.cnv",
++    "iso-8859_10-1998.cnv",
++    "iso-8859_14-1998.cnv",
++    "macos-0_2-10.2.cnv",
++    "macos-7_3-10.2.cnv",
++    "windows-874-2000.cnv",
++    "windows-936-2000.cnv",
++    "windows-950-2000.cnv",
++    "ibm-1386_P100-2001.cnv",
++    "ibm-1373_P100-2002.cnv"
+   ]
+ }
+diff --git a/tools/v8_gypfiles/v8.gyp b/tools/v8_gypfiles/v8.gyp
+index 7c6b6cd8..56af7d81 100644
+--- a/tools/v8_gypfiles/v8.gyp
++++ b/tools/v8_gypfiles/v8.gyp
+@@ -497,7 +497,6 @@
+             # [GYP] added explicitly, instead of inheriting from the other deps
+             'v8_base_without_compiler',
+             'v8_compiler_for_mksnapshot',
+-            'v8_initializers',
+             'v8_libplatform',
+             'abseil.gyp:abseil',
+           ]

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { habitSlips, habits } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { slipInputSchema } from "@/lib/habits-shared";
+import { slipInputSchema } from "@/lib/habit-schemas";
 import { userToday } from "@/lib/queries/today";
 
 /** Log one break-habit occurrence. Slips deliberately never touch the XP ledger. */

@@ -39,6 +39,8 @@ about 140 MB because Atlas carries its own server and database, so it works with
   anything else, with a weight and reps for every set. See which muscles you trained this week on a body figure. Keep recipes, and tap "Track food" for meals and daily totals. Imports from Hevy, Strong and FitNotes.
 - **Levels and rewards:** a new opponent on Home each day, whose health falls as you do your habits, tasks and
   challenge rules. Do every habit due that day and you keep its piece.
+- **A story, if you want one:** three original tales to choose from. Chapters open as the weeks go by, and your habits
+  wear down the boss at the end of each part, in pixel art.
 - **Everything else:** tasks, calendar, journal, notes, lists of things worth keeping with links and pictures, daily photos, hobbies, a study timer, and a list of
   what you watch and read. Finished things move to Storage after a while, and nothing in it is deleted.
 

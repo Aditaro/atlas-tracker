@@ -108,7 +108,7 @@ deletes the data.** So: one dedicated key from the first install, kept outside t
 | Stage | Done when | Stop if |
 |---|---|---|
 | 0. Close the gaps | No duplicate uploads; note drafts survive; portable backup restores laptop → PGlite → laptop with equal contents | |
-| 1. Prove it on the Pixel | Real pages load; the kill test passes on the phone | Next won't run on the Android Node, start-up stays over 10 s, or Android keeps killing it for memory (**[measured]** about 400 MB on the laptop) |
+| 1. Prove it on the Pixel | Real pages load; the kill test passes on the phone | Next won't run on the Android Node, start-up stays over 10 s, or Android keeps killing it for memory (**[measured]** about 430 MB on the laptop, 300 MB since Postgres got a 16 MB cache instead of 128) |
 | 2. Safe to use | Secret check, private socket, flush on background, daily backups, restore, signing key | Any test loses confirmed data |
 | 3. Pleasant to use | Reminders, back, pickers, splash, camera and gesture-bar spacing | |
 | 4. Move in | Laptop data imported, counts checked, a week of real use with the laptop copy kept | |

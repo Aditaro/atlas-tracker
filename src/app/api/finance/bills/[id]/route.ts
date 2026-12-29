@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { recurringBills } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { billSchema } from "@/lib/finance/bills";
+import { billSchema } from "@/lib/finance/bill-schemas";
 import { isUuid } from "@/lib/ids";
 
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {

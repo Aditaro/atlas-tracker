@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { habitLogs, habits, xpEvents } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { habitInputSchema } from "@/lib/habits-shared";
+import { habitInputSchema } from "@/lib/habit-schemas";
 import { isUuid } from "@/lib/ids";
 import { forgetSource } from "@/lib/queries/forget-source";
 

@@ -225,15 +225,18 @@ export const MODULES_BY_FAMILY: Record<FamilyKey, ModuleDef[]> =
  */
 export type LensDef = { key: string; label: string; icon: LucideIcon; href: string };
 
-export const LENSES: LensDef[] = [
+export const LENSES = [
   { key: "calendar", label: "Calendar", icon: CalendarDays, href: "/calendar" },
   { key: "stats", label: "Stats", icon: BarChart3, href: "/stats" },
   { key: "overview", label: "Summary", icon: LayoutDashboard, href: "/overview" },
   { key: "goals", label: "Goals", icon: Flag, href: "/goals" },
   { key: "challenges", label: "Challenges", icon: Flame, href: "/challenges" },
   { key: "levels", label: "Levels", icon: Shield, href: "/levels" },
+  { key: "story", label: "Story", icon: BookOpen, href: "/story" },
   { key: "storage", label: "Storage", icon: Archive, href: "/storage" },
-];
+] as const satisfies readonly LensDef[];
+
+export const lens = (key: (typeof LENSES)[number]["key"]): LensDef => LENSES.find((l) => l.key === key)!;
 
 /**
  * Phone navigation is deliberately curated. The bottom bar owns Today,

@@ -28,11 +28,11 @@ export function TodayGoals({ goals, today }: { goals: GoalSummary[]; today: stri
   if (active.length === 0) return null;
   return (
     <Card>
-      <CardHeader title="Goals" icon={Flag} action={<Link href="/goals" className="text-xs text-accent hover:underline">Open</Link>} />
-      <ul className="space-y-3">
+      <CardHeader title="Goals" icon={Flag} action={<Link href="/goals" className="tap text-xs text-accent hover:underline">Open</Link>} />
+      <ul className="space-y-1">
         {active.slice(0, SHOWN).map((goal) => <li key={goal.id}><GoalLine goal={goal} today={today} /></li>)}
       </ul>
-      {active.length > SHOWN ? <Link href="/goals" className="mt-3 block text-xs text-accent hover:underline">{active.length - SHOWN} more</Link> : null}
+      {active.length > SHOWN ? <Link href="/goals" className="mt-1 -mb-2 flex min-h-11 items-center text-xs text-accent hover:underline">{active.length - SHOWN} more</Link> : null}
     </Card>
   );
 }
@@ -48,7 +48,7 @@ export function GoalLine({ goal, today }: { goal: GoalSummary; today: string }) 
     : now ? `${number(now.current)} / ${number(now.target)} ${now.label}`
     : goal.byNotes ? (goal.notes[0] ? `Last note ${goal.notes[0].date === today ? "today" : shortDate(goal.notes[0].date, { relativeTo: today })}` : "No notes yet") : "Source unavailable";
   return (
-    <Link href="/goals" className="block rounded-lg hover:bg-surface-2">
+    <Link href="/goals" className="flex min-h-11 flex-col justify-center rounded-lg hover:bg-surface-2">
       <span className="flex items-baseline justify-between gap-2">
         <span className="truncate text-sm font-medium">{goal.title}</span>
         <span data-numeric className="shrink-0 text-xs text-text-muted">{says}</span>
@@ -66,7 +66,7 @@ function Heading({ icon: Icon, label, href }: { icon: typeof Flame; label: strin
   return (
     <div className="flex items-center justify-between px-1">
       <h2 className="flex items-center gap-1.5 text-xs font-semibold text-text-muted"><Icon className="size-3.5 text-accent" aria-hidden />{label}</h2>
-      <Link href={href} className="text-xs text-accent hover:underline">Open</Link>
+      <Link href={href} className="tap text-xs text-accent hover:underline">Open</Link>
     </div>
   );
 }

@@ -50,7 +50,7 @@ function Automatic({ kind, row }: { kind: AutomaticKind; row: ReminderRow | unde
   const { label, detail, time } = AUTOMATIC[kind], on = Boolean(row?.enabled);
   return (
     <li className="px-4 py-3">
-      <label className="flex min-h-11 items-center gap-3">
+      <label className="flex items-center gap-3">
         <input type="checkbox" role="switch" checked={on} disabled={pending} className="shrink-0" onChange={() => void (row ? act(`/api/reminders/${row.id}`, "PATCH", { enabled: !on }) : act("/api/reminders", "POST", { id: newId(), kind, timeOfDay: time }))} />
         <span className="flex-1"><span className="block text-sm font-medium">{label}</span><span className="block text-xs text-text-muted">{detail}</span></span>
       </label>

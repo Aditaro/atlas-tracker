@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, Bell } from "lucide-react";
+import { ModuleHeader } from "@/components/module-scaffold";
 import { ReminderManager } from "@/components/reminders/reminder-manager";
 import { requireUser } from "@/lib/auth";
 import { hhmmNow, nextTexts } from "@/lib/reminders";
@@ -18,10 +17,7 @@ export default async function RemindersPage() {
   ]);
   return (
     <div>
-      <header className="pt-2 pb-1">
-        <Link href="/settings" className="-mt-1 inline-flex min-h-11 items-center gap-1 text-sm text-text-muted hover:text-text"><ArrowLeft className="size-4" />Settings</Link>
-        <div className="flex items-center gap-2"><Bell className="size-5 text-text-secondary" aria-hidden /><h1 className="font-display text-3xl font-bold">Reminders</h1></div>
-      </header>
+      <ModuleHeader title="Reminders" back={{ href: "/settings", label: "Settings" }} />
       <div className="mt-4"><ReminderManager reminders={reminders} next={nextTexts(plan, today, hhmmNow(user.timezone))} habits={targets.habits} tasks={targets.tasks} onPhone={process.env.ATLAS_DEVICE === "phone"} /></div>
     </div>
   );

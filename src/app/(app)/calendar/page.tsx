@@ -108,7 +108,7 @@ export default async function CalendarPage({
           </section>
         </SectionBoundary>
       ) : null}
-      <Link href="/calendar/special" className="mt-2 inline-block text-sm text-accent hover:underline">Birthdays &amp; anniversaries</Link>
+      <Link href="/calendar/special" className="mt-1 inline-flex min-h-11 items-center text-sm text-accent hover:underline">Birthdays &amp; anniversaries</Link>
       {upcoming ? (
         <SectionBoundary name="Coming up"><UpcomingEvents events={upcoming} today={today} /></SectionBoundary>
       ) : <SectionUnavailable name="Coming up" />}

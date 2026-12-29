@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { notSpending } from "@/lib/queries/not-spending";
 import { accounts, categories, transactions } from "@/db/schema";
@@ -275,7 +275,34 @@ export type MonthView = {
 };
 
 /**
- * Everything `/finance` shows, in three queries.
+ * Every transaction from `since` on, and one row per account that adds up all those before it: a balance needs the
+ * full history, a period doesn't. With no `since`, one row per account is all there is.
+ */
+export async function getLedger(userId: string, since?: DateString): Promise<SummaryTransaction[]> {
+  const mine = eq(transactions.userId, userId);
+  const before = db
+    .select({
+      accountId: transactions.accountId,
+      date: sql<DateString>`min(${transactions.date})`.as("date"),
+      amountMinor: sql<number>`sum(${transactions.amountMinor})`.mapWith(Number).as("amount_minor"),
+      categoryId: sql<string | null>`null::uuid`.as("category_id"),
+      transferGroupId: sql<string | null>`null::uuid`.as("transfer_group_id"),
+      rows: sql<number>`count(*)::int`.as("rows"),
+    })
+    .from(transactions)
+    .where(since ? and(mine, lt(transactions.date, since)) : mine)
+    .groupBy(transactions.accountId);
+  if (!since) return before;
+  return before.unionAll(
+    db.select({
+      accountId: transactions.accountId, date: sql<DateString>`${transactions.date}`.as("date"), amountMinor: sql<number>`${transactions.amountMinor}`.mapWith(Number).as("amount_minor"),
+      categoryId: sql<string | null>`${transactions.categoryId}`.as("category_id"), transferGroupId: sql<string | null>`${notSpending}`.as("transfer_group_id"), rows: sql<number>`1`.as("rows"),
+    }).from(transactions).where(and(mine, gte(transactions.date, since))),
+  );
+}
+
+/**
+ * Everything `/finance` shows, in four queries.
  *
  * Balances are computed from EVERY transaction on the account, not just this
  * month's — a balance is a position, not a period. The summary and the
@@ -293,21 +320,10 @@ export async function getMonthView(
   const [accountRows, categoryRows, rows] = await Promise.all([
     getAccounts(userId, { includeArchived: true }),
     getCategories(userId, { includeArchived: true }),
-    // Balances need the full history; the month and the one before it are a
-    // subset of it, so this is one read rather than three.
-    db
-      .select({
-        accountId: transactions.accountId,
-        date: transactions.date,
-        amountMinor: transactions.amountMinor,
-        categoryId: transactions.categoryId,
-        transferGroupId: notSpending,
-      })
-      .from(transactions)
-      .where(eq(transactions.userId, userId)),
+    getLedger(userId, previousMonth),
   ]);
 
-  const balances = accountBalances(accountRows, rows as SummaryTransaction[]);
+  const balances = accountBalances(accountRows, rows);
 
   /*
    * A month in progress is compared against the SAME STRETCH of last month,
@@ -328,21 +344,21 @@ export async function getMonthView(
     (t) => t.date >= previousMonth && t.date <= previousEnd,
   );
 
-  const summary = summarise(thisMonth as SummaryTransaction[]);
-  const previous = summarise(lastMonth as SummaryTransaction[]);
+  const summary = summarise(thisMonth);
+  const previous = summarise(lastMonth);
 
   const cards = new Set(accountRows.filter((a) => a.type === "credit_card").map((a) => a.id));
 
   return {
     month,
-    onCardMinor: -summarise(thisMonth.filter((t) => cards.has(t.accountId)) as SummaryTransaction[]).spendMinor,
+    onCardMinor: -summarise(thisMonth.filter((t) => cards.has(t.accountId))).spendMinor,
     accounts: balances,
     netWorthMinor: netWorth(balances),
     summary,
     previous,
     change: compareSpend(summary, previous),
     comparedTo,
-    byCategory: spendByCategory(thisMonth as SummaryTransaction[], categoryRows),
+    byCategory: spendByCategory(thisMonth, categoryRows),
     recent: await getTransactions(userId, {
       from: month,
       to: monthEnd,

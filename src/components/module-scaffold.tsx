@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { MenuButton } from "@/components/shell/menu-drawer";
 import { FAMILIES, MODULES, type FamilyKey, type LensDef, type ModuleKey } from "@/config/modules";
 
 /**
@@ -16,15 +17,16 @@ export function ModuleHeader({
   back,
   actions,
 }: {
-  module: ModuleKey | LensDef;
+  /** Gives the icon, and the name where there is no `title`. A page with a way back shows no icon. */
+  module?: ModuleKey | LensDef;
   title?: string;
   back?: { href: string; label: string };
   /** Buttons for the thing itself, such as Edit, on the same line as its name. */
   actions?: React.ReactNode;
 }) {
   const def = typeof module === "string" ? MODULES[module] : module;
-  const family = "family" in def ? def.family : null;
-  const Icon = def.icon;
+  const family = def && "family" in def ? def.family : null;
+  const Icon = def?.icon;
 
   // One line: the way back, the name, and what you can do with it.
   if (back) {
@@ -33,23 +35,23 @@ export function ModuleHeader({
         <Link href={back.href} aria-label={`Back to ${back.label}`} className="press -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-text-muted hover:bg-surface-2 hover:text-text">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <h1 className="min-w-0 flex-1 py-2 font-display text-xl leading-7 font-bold text-pretty break-words">{title ?? def.label}</h1>
+        <h1 className="min-w-0 flex-1 py-2 font-display text-xl leading-7 font-bold text-pretty break-words">{title ?? def?.label}</h1>
         {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
       </header>
     );
   }
 
   return (
-    <header className="flex items-start justify-between gap-3 pt-1 pb-1">
-      <div className="flex items-center gap-2">
-        <Icon
+    <header className="flex min-h-11 items-center justify-between gap-3 pt-1 pb-1">
+      <div className="flex min-w-0 items-center gap-2">
+        {Icon ? <Icon
           className={`size-5 shrink-0 ${family ? "" : "text-accent"}`}
           style={family ? { color: `var(--f-${family})` } : undefined}
           aria-hidden
-        />
-        <h1 className="font-display text-2xl font-bold">{title ?? def.label}</h1>
+        /> : null}
+        <h1 className="font-display text-2xl font-bold">{title ?? def?.label}</h1>
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      <div className="flex shrink-0 items-center gap-2">{actions}<MenuButton /></div>
     </header>
   );
 }

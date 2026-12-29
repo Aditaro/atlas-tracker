@@ -7,7 +7,7 @@ import {
   metricPoints, metricSeries, minimumChecks, noteLinks, notes, nutritionTargets, personalRecords,
   planOverrides, projectNotes, projects, routineExercises, routineSchedule, routines,
   studyPresets, studySessions, taggings, tags, tasks, transactions,
-  userPreferences, workoutExercises, workoutSets, workouts, xpEvents,
+  storySteps, userPreferences, workoutExercises, workoutSets, workouts, xpEvents,
 } from "@/db/schema";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { csvCell } from "@/lib/csv";
@@ -177,7 +177,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
   // What you sat with is reflective writing, so meditation notes follow the journal opt-in too.
   const [
     budgetRows, mediaRows, ideaRows, hobbyRows, meditationAll, photoRows, voiceRows,
-    specialRows, billRows, investmentRows, practiceRows, reminderRows, wishRows, listRows,
+    specialRows, billRows, investmentRows, practiceRows, reminderRows, wishRows, listRows, storyRows,
   ] = await Promise.all([
     db.select().from(budgets).where(eq(budgets.userId, user.id)),
     db.select().from(mediaItems).where(eq(mediaItems.userId, user.id)),
@@ -193,6 +193,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
     db.select().from(reminders).where(eq(reminders.userId, user.id)),
     db.select().from(wishes).where(eq(wishes.userId, user.id)),
     db.select().from(lists).where(eq(lists.userId, user.id)),
+    db.select().from(storySteps).where(eq(storySteps.userId, user.id)),
   ]);
   const meditationRows = meditationAll.map((m) => (includeJournals ? m : { ...m, note: null }));
   const [hobbySessionRows, billPaymentRows, investmentEntryRows, listItemRows] = await Promise.all([
@@ -243,7 +244,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
       nutrition: "Foods, daily food entries, typed-in day totals, recipes, and nutrition targets.", study: "Timer presets and durable session snapshots/check-ins.",
       goals: "Goal definitions (with optional weekly/monthly targets), source links, dated milestones, and weekly check-ins; check-ins are included only with journals.", challenges: "Rules, attempt history, days, and rule logs.",
       decisions: "Decision records, append-only reviews, and evidence links.", preferences: "Non-secret application preferences.",
-      tags: "Tags and polymorphic entity links.", xpEvents: "Append-only gamification ledger, with free days, treats and treats taken alongside.",
+      tags: "Tags and polymorphic entity links.", xpEvents: "Append-only gamification ledger, with free days, treats, treats taken and story chapters opened alongside.",
       insights: "Cached deterministic insight records, if any exist.",
     },
     data: {
@@ -256,7 +257,7 @@ async function contextPackage(user: CurrentUser, includeJournals: boolean) {
       goals: goalRows, goalLinks: goalLinkRows, goalMilestones: milestoneRows, goalCheckins: checkinRows, goalNotes: goalNoteRows, challenges: challengeRows, challengeAttempts: challengeAttemptRows,
       challengeRules: challengeRuleRows, challengeDays: challengeDayRows, challengeRuleLogs: challengeRuleLogRows,
       decisions: decisionRows, decisionReviews: decisionReviewRows, decisionLinks: decisionLinkRows,
-      preferences: preferenceRows, tags: tagRows, taggings: visibleTaggingRows, xpEvents: xpRows, insights: insightRows,
+      preferences: preferenceRows, tags: tagRows, taggings: visibleTaggingRows, xpEvents: xpRows, storySteps: storyRows, insights: insightRows,
     },
   };
   const stamp = new Date().toISOString().slice(0, 10);

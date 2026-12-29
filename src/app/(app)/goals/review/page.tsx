@@ -1,5 +1,7 @@
+import { buttonVariants } from "@/components/ui/button";
+import { ModuleHeader } from "@/components/module-scaffold";
 import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { addMonths, monthLabel, startOfMonth, shortDate } from "@/lib/dates";
@@ -21,16 +23,12 @@ export default async function GoalsReviewPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <header className="pt-2 pb-1">
-        <Link href="/goals" className="mb-2 inline-flex items-center gap-1 text-sm text-text-muted hover:text-text"><ArrowLeft className="size-4" />Goals</Link>
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="font-display text-3xl font-bold">{monthLabel(monthStart)}</h1>
-          <nav className="flex gap-1" aria-label="Month">
-            <Link href={`/goals/review?month=${prev}`} aria-label="Previous month" className="rounded-card border border-border p-2 hover:bg-surface"><ChevronLeft className="size-4" /></Link>
-            <Link href={`/goals/review?month=${next}`} aria-label="Next month" className="rounded-card border border-border p-2 hover:bg-surface"><ChevronRight className="size-4" /></Link>
-          </nav>
-        </div>
-      </header>
+      <ModuleHeader title={monthLabel(monthStart)} back={{ href: "/goals", label: "Goals" }} actions={
+        <nav className="flex" aria-label="Month">
+          <Link href={`/goals/review?month=${prev}`} aria-label="Previous month" className={buttonVariants({ variant: "ghost", size: "icon" })}><ChevronLeft className="size-5" /></Link>
+          <Link href={`/goals/review?month=${next}`} aria-label="Next month" className={buttonVariants({ variant: "ghost", size: "icon" })}><ChevronRight className="size-5" /></Link>
+        </nav>
+      } />
       <p className="mt-1 text-sm text-text-muted">How each goal went this month, from your own check-ins and records.</p>
       {rows.length === 0 ? <p className="py-10 text-center text-sm text-text-muted">No goals yet.</p> : (
         <div className="mt-4 space-y-3">

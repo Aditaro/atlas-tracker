@@ -17,7 +17,7 @@ export function ScheduleCard({ events }: { events: ScheduleEvent[] }) {
         icon={CalendarDays}
         accent="life"
         action={
-          <Link href="/calendar/new" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+          <Link href="/calendar/new" className="tap inline-flex items-center gap-1 text-xs text-accent hover:underline">
             <Plus className="size-3" />
             Event
           </Link>
@@ -36,7 +36,7 @@ export function ScheduleCard({ events }: { events: ScheduleEvent[] }) {
           </li>
         ))}
       </ul>
-      <Link href="/calendar" className="mt-3 inline-block text-xs text-accent hover:underline">
+      <Link href="/calendar" className="tap mt-3 inline-block text-xs text-accent hover:underline">
         See calendar
       </Link>
     </Card>

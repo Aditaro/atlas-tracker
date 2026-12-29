@@ -19,6 +19,7 @@ import {
   maxDate,
   minDate,
   parseDateString,
+  dateTitle,
   shortDate,
   startOfMonth,
   startOfWeek,
@@ -303,5 +304,11 @@ describe("months", () => {
     expect(shortDate("2024-08-14", { relativeTo: "2024-08-29" })).toBe("14 Aug");
     expect(shortDate("2023-12-31", { relativeTo: "2024-08-29" })).toBe("31 Dec 2023");
     expect(shortDate("2024-01-01")).toBe("1 Jan");
+  });
+
+  it("puts a title that is only a date into words, and leaves the rest alone", () => {
+    expect(dateTitle("2024-08-14")).toBe("14 Aug 2024");
+    expect(dateTitle("2024-08-14 run")).toBe("2024-08-14 run");
+    expect(dateTitle("2024-13-40")).toBe("2024-13-40");
   });
 });
