@@ -5,54 +5,43 @@ import { useAddMedia } from "@/components/media/use-add-media";
 import { useEditMedia } from "@/components/media/use-edit-media";
 import { listKey, useImportAnilist } from "@/components/media/use-import-anilist";
 import { ActButton } from "@/components/ui/act-button";
-import { PICTURE } from "@/components/media/cover";
 import { Button } from "@/components/ui/button";
 import { chip } from "@/components/ui/chip";
 import { FormError, INPUT_CLASS as INPUT } from "@/components/ui/form";
-import { MEDIA_KINDS, MEDIA_STATUSES, STATUS_LABEL } from "@/lib/media-shared";
+import { KIND_LABEL, KIND_ONE, MEDIA_KINDS, MEDIA_STATUSES, STATUS_LABEL, stepLabel, type MediaKind } from "@/lib/media-shared";
 
 type Status = (typeof MEDIA_STATUSES)[number];
 
-/** Type the title, say what it is, add it: in any order. Where AniList is on, it can also be looked up there. */
-export function AddMedia({ owned, anilist }: { owned: number[]; anilist: boolean }) {
-  const { words, setWords, kind, setKind, missing, hits, mine, busy, saving, adding, error, search, add, byName } = useAddMedia(owned);
+/** Type the title and say what it is, in any order. How far along you are is optional. */
+export function AddMedia() {
+  const { words, setWords, kind, setKind, done, setDone, total, setTotal, status, setStatus, missing, error, pending, add } = useAddMedia();
+  const count = kind && stepLabel(kind);
   return (
-    <form className="mt-4 space-y-5" onSubmit={(e) => { e.preventDefault(); void (anilist ? search() : byName()); }}>
-      <div className="flex items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm text-text-secondary">Title<input value={words} onChange={(e) => setWords(e.target.value)} autoFocus maxLength={200} placeholder="Frieren, One Piece…" className={INPUT} /></label>
-        {anilist ? <Button type="submit" disabled={busy}>{busy ? "Looking…" : "Search AniList"}</Button> : null}
-      </div>
-      {anilist ? <p className="text-xs text-text-muted">Search looks up anime and manga on AniList. AniList gets the words you type and your internet address, as any website would.</p> : null}
-      <FormError error={error} />
-      {hits?.length === 0 ? <p className="text-sm text-text-secondary">AniList has nothing by that name. Try fewer words, or add it yourself below.</p> : null}
-      {hits?.length ? (
-        <ul className="space-y-5">
-          {hits.map((hit) => (
-            <li key={hit.anilistId} className="flex gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element -- inline picture, no outside request */}
-              {hit.cover ? <img src={hit.cover} alt="" className={`h-30 w-20 shrink-0 rounded-card ${PICTURE}`} /> : <span className="h-30 w-20 shrink-0 rounded-card bg-life/20" />}
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-[0.9375rem] leading-snug font-medium">{hit.title}</p>
-                <p className="mt-0.5 text-[0.8125rem] text-text-muted"><span className="inline-block first-letter:uppercase">{(hit.format ?? hit.kind).replaceAll("_", " ").toLowerCase().replace(/^(tv|ova|ona)\b/, (s) => s.toUpperCase())}</span>{hit.year ? ` from ${hit.year}` : ""}{hit.total ? `, ${hit.total} ${hit.kind === "anime" ? "episodes" : "chapters"}` : ""}</p>
-                {mine.has(hit.anilistId) ? <p className="mt-3 text-sm text-good">In your list</p> : (
-                  <div className="mt-2 flex flex-wrap gap-2">{([["planned", "Plan"], ["in_progress", hit.kind === "anime" ? "Watching" : "Reading"], ["completed", "Done"]] as const).map(([s, label]) => <button key={s} type="button" disabled={adding !== null} onClick={() => add(hit, s)} className={`${chip(false)} disabled:opacity-50`}>{label}</button>)}</div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <form className="mt-4 space-y-6" onSubmit={add}>
+      <label className="block text-sm text-text-secondary">Title<input value={words} onChange={(e) => setWords(e.target.value)} autoFocus maxLength={200} placeholder="Frieren, One Piece…" className={INPUT} /></label>
       <fieldset>
-        <legend className="mb-2 text-sm text-text-secondary">{anilist ? "Or add it yourself. What is it?" : "What is it?"}</legend>
-        <div className="flex flex-wrap gap-2">{MEDIA_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`${chip(kind === k)} capitalize`}>{k}</button>)}</div>
+        <legend className="mb-2 text-sm text-text-secondary">What is it?</legend>
+        <div className="flex flex-wrap gap-2">{MEDIA_KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={chip(kind === k)}>{KIND_ONE[k]}</button>)}</div>
       </fieldset>
+      {count ? (
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-sm text-text-secondary">{count}<input value={done} onChange={(e) => setDone(e.target.value)} type="number" inputMode="numeric" min={0} max={100_000} placeholder="0" className={INPUT} /></label>
+          <label className="text-sm text-text-secondary">Out of<input value={total} onChange={(e) => setTotal(e.target.value)} type="number" inputMode="numeric" min={1} max={100_000} placeholder="unknown" className={INPUT} /></label>
+        </div>
+      ) : null}
+      <StatusPick status={status} onPick={setStatus} />
+      <FormError error={error} />
       <div className="space-y-2">
-        <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" disabled={saving || !!missing} aria-describedby="add-missing" onClick={byName}>{saving ? "Saving…" : "Add to your list"}</Button>
+        <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto" disabled={pending || !!missing} aria-describedby="add-missing">{pending ? "Saving…" : "Add to your list"}</Button>
         <p id="add-missing" className="min-h-5 text-sm text-text-muted">{missing}</p>
       </div>
     </form>
   );
 }
+
+const StatusPick = ({ status, onPick }: { status: Status; onPick: (status: Status) => void }) => (
+  <fieldset><legend className="mb-2 text-sm text-text-secondary">List</legend><div className="flex flex-wrap gap-2">{MEDIA_STATUSES.map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => onPick(s)} className={chip(status === s)}>{STATUS_LABEL[s]}</button>)}</div></fieldset>
+);
 
 /** Read a public AniList profile, then bring over only what's ticked. */
 export function ImportAnilist({ owned }: { owned: number[] }) {
@@ -68,7 +57,7 @@ export function ImportAnilist({ owned }: { owned: number[] }) {
       </form>
       <p className="text-xs text-text-muted">Your AniList profile must be public. Atlas reads it once and never signs in or changes it.</p>
       <FormError error={error} />
-      {done ? <p role="status" className="text-sm text-good">{done} Covers fill in on the Media page.</p> : null}
+      {done ? <p role="status" className="text-sm text-good">{done}</p> : null}
       {entries ? (
         <>
           <ul className="divide-y divide-border">
@@ -78,7 +67,7 @@ export function ImportAnilist({ owned }: { owned: number[] }) {
               return (
                 <li key={g} className="py-1">
                   <div className="flex items-center gap-3">
-                    <label className="flex flex-1 items-center gap-3 text-[0.9375rem]"><input type="checkbox" checked={lists.has(g)} onChange={() => toggleList(g)} /><span className="block flex-1 first-letter:uppercase">{kind}: {STATUS_LABEL[status as Status].toLowerCase()}</span><span data-numeric className="text-xs text-text-muted">{lists.has(g) ? on : 0} of {items.length}</span></label>
+                    <label className="flex flex-1 items-center gap-3 text-[0.9375rem]"><input type="checkbox" checked={lists.has(g)} onChange={() => toggleList(g)} /><span className="block flex-1">{KIND_LABEL[kind as MediaKind]}: {STATUS_LABEL[status as Status].toLowerCase()}</span><span data-numeric className="text-xs text-text-muted">{lists.has(g) ? on : 0} of {items.length}</span></label>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(open === g ? null : g)} aria-expanded={open === g}>{open === g ? "Hide" : "Choose"}</Button>
                   </div>
                   {open === g ? (
@@ -98,21 +87,25 @@ export function ImportAnilist({ owned }: { owned: number[] }) {
   );
 }
 
-export type MediaRow = { id: string; kind: string; title: string; status: Status; progress: string | null; done: number; total: number | null; startedOn: string | null; finishedOn: string | null; rating: number | null; comment: string | null };
+export type MediaRow = { id: string; kind: MediaKind; title: string; status: Status; progress: string | null; done: number; total: number | null; startedOn: string | null; finishedOn: string | null; rating: number | null; comment: string | null };
 
 export function EditMedia({ item }: { item: MediaRow }) {
-  const { status, setStatus, rating, setRating, progressInWords, error, pending, submit } = useEditMedia(item);
+  const { kind, setKind, status, setStatus, rating, setRating, error, pending, submit } = useEditMedia(item);
+  const count = stepLabel(kind);
   return (
     <form className="mt-7 space-y-6" onSubmit={submit}>
-      <fieldset><legend className="mb-2 text-sm text-text-secondary">List</legend><div className="flex flex-wrap gap-2">{MEDIA_STATUSES.map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={chip(status === s)}>{STATUS_LABEL[s]}</button>)}</div></fieldset>
+      <StatusPick status={status} onPick={setStatus} />
       <fieldset><legend className="mb-2 text-sm text-text-secondary">Your score</legend><div className="grid grid-cols-5 gap-2 sm:grid-cols-10">{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button key={n} type="button" aria-pressed={rating === n} onClick={() => setRating(rating === n ? null : n)} className={`h-11 rounded-card border text-sm ${rating === n ? "border-accent bg-accent/15 font-semibold" : "border-border bg-surface-2 text-text-secondary"}`}>{n}</button>)}</div></fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm text-text-secondary">Watched or read<input name="done" type="number" inputMode="numeric" min={0} defaultValue={item.done} className={INPUT} /></label>
-        <label className="text-sm text-text-secondary">Out of<input name="total" type="number" inputMode="numeric" min={1} defaultValue={item.total ?? ""} placeholder="unknown" className={INPUT} /></label>
+        <label className="col-span-2 text-sm text-text-secondary">What is it?<select value={kind} onChange={(e) => setKind(e.target.value as MediaKind)} className={INPUT}>{MEDIA_KINDS.map((k) => <option key={k} value={k}>{KIND_ONE[k]}</option>)}</select></label>
+        {count ? <>
+          <label className="text-sm text-text-secondary">{count}<input name="done" type="number" inputMode="numeric" min={0} defaultValue={item.done} className={INPUT} /></label>
+          <label className="text-sm text-text-secondary">Out of<input name="total" type="number" inputMode="numeric" min={1} defaultValue={item.total ?? ""} placeholder="unknown" className={INPUT} /></label>
+        </> : null}
         <label className="text-sm text-text-secondary">Started<input name="startedOn" type="date" defaultValue={item.startedOn ?? ""} className={INPUT} /></label>
         <label className="text-sm text-text-secondary">Finished<input name="finishedOn" type="date" defaultValue={item.finishedOn ?? ""} className={INPUT} /></label>
       </div>
-      {progressInWords ? <label className="block text-sm text-text-secondary">Progress<input name="progress" type="text" maxLength={60} defaultValue={item.progress ?? ""} className={INPUT} /></label> : null}
+      {count ? null : <label className="block text-sm text-text-secondary">Progress<input name="progress" type="text" maxLength={60} defaultValue={item.progress ?? ""} className={INPUT} /></label>}
       <label className="block text-sm text-text-secondary">What did you think?<textarea name="comment" defaultValue={item.comment ?? ""} maxLength={4000} rows={5} className="mt-1 w-full rounded-card border border-border bg-surface-2 p-3 text-base text-text" /></label>
       <FormError error={error} />
       <div className="flex gap-2">

@@ -39,8 +39,8 @@ Nothing, unless you choose one of these:
 - **You send feedback.** Your phone's share screen opens with the Atlas version, Android version and phone model
   filled in. You see it before you send it, and none of your entries are in it.
 - **You open a link,** such as one you saved. It opens in your browser.
-- **AniList search,** which is switched off in the app you download. If someone running their own copy switches it on,
-  a search or import sends AniList the words or username typed, and AniList sees the internet address, like any website.
+- **AniList import,** which is switched off in the app you download. If someone running their own copy switches it on,
+  an import sends AniList the username typed, and AniList sees the internet address, like any website.
   [AniList's terms](https://anilist.co/terms) then apply to that.
 
 There are no analytics, crash reports or advertising identifiers. Atlas shows its screens with Android's built-in

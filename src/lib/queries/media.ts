@@ -23,7 +23,7 @@ export async function getMediaItem(userId: string, id: string): Promise<MediaIte
   return item ?? null;
 }
 
-/** The AniList ids already here, so a search or an import can say so. */
+/** The AniList ids already here, so an import can say so. */
 export async function getOwnedAnilistIds(userId: string): Promise<number[]> {
   const rows = await db.select({ id: mediaItems.anilistId }).from(mediaItems).where(and(eq(mediaItems.userId, userId), isNotNull(mediaItems.anilistId)));
   return rows.map((r) => r.id!);

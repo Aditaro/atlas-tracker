@@ -82,7 +82,7 @@ try {
   for (const cookie of ["", "atlas_key=x", `atlas_key=${randomBytes(32).toString("hex")}`, a.session]) for (const path of ["/", "/api/health", "/__start", "/__device/backup", "/icon-192.png"]) assert.equal((await a.call(path, {}, cookie)).status, 403, `${path} with "${cookie.slice(0, 12)}"`);
   assert.equal((await a.call("/__device/restore", { method: "POST", headers: { origin: "https://evil.test" }, body: "x" })).status, 403, "another site can't trigger a restore");
   for (const [path, words] of [["/privacy", "What leaves your device"], ["/terms", "It is not professional advice"]]) assert.match(await (await a.me(path)).text(), new RegExp(words), `${path} opens`);
-  assert.match((await a.me("/api/media/anilist?q=x")).status + (await (await a.me("/api/media/anilist?q=x")).text()), /502.*switched off/, "AniList is off in the shared app");
+  assert.match((await a.me("/api/media/anilist?user=x")).status + (await (await a.me("/api/media/anilist?user=x")).text()), /502.*switched off/, "AniList is off in the shared app");
   const first = await a.me("/");
   assert.deepEqual([first.status, first.headers.get("location")], [307, "/welcome"], "first launch says hello");
   assert.equal((await a.me("/welcome")).status, 200);
@@ -108,7 +108,11 @@ try {
     assert.match((await r.json()).error, /Nothing was changed/);
   }
   assert.deepEqual(await titles(a), ["Note one", "Note two"]);
+  assert.equal((await a.me("/media/import")).status, 307, "no import in the shared app");
+  mkdirSync(join(data, "../opening")); // what a personal copy leaves when it updates itself to the shared one
   await kill(); a = await start(data);
+  assert.equal((await a.me("/media/import")).status, 200, "your own copy keeps the import");
+  rmSync(join(data, "../opening"), { recursive: true });
   assert.deepEqual(await titles(a), ["Note one", "Note two"], "saved work survives being killed");
 
   // A good one takes over on the next start; the old database is still there.

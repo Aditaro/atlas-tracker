@@ -289,7 +289,8 @@ Object.assign(process.env, {
   DATABASE_URL: "postgres://postgres:postgres@localhost/postgres", DATABASE_SOCKET: socket, DATABASE_POOL_MAX: "1",
   ATLAS_DEVICE: "phone", ATLAS_LOG: logFile, SESSION_SECRET: session, TOTP_ENCRYPTION_KEY: totp,
 });
-if (existsSync(join(here, "personal"))) process.env.ANILIST_URL ??= "https://graphql.anilist.co";
+// Your own copy, or the shared one it updated itself to: Updates.kt keeps its opening pictures beside the data.
+if (existsSync(join(here, "personal")) || existsSync(join(data, "../opening"))) process.env.ANILIST_URL ??= "https://graphql.anilist.co";
 process.chdir(join(here, "bundle"));
 createRequire(import.meta.url)(join(here, "bundle/server.js"));
 

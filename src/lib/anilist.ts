@@ -2,14 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 import { isValidDateString } from "@/lib/dates";
-import type { AnilistEntry, AnilistHit } from "@/lib/media-shared";
+import type { AnilistEntry } from "@/lib/media-shared";
 
 /**
- * An outside service, asked only when you search or import. It is sent the
- * words you type or the username you give, and its picture host is asked for the covers shown; never anything else from Atlas.
+ * An outside service, asked only when you import. It is sent the username you give, never anything else from Atlas.
  */
 const API = process.env.ANILIST_URL;
-const COVER_HOSTS = new Set(["s4.anilist.co", ...(API ? [new URL(API).host] : [])]);
 
 /** Off unless ANILIST_URL is set: AniList's terms limit use in anime list apps, so whoever runs a copy decides. */
 export const anilistOn = () => Boolean(API);
@@ -20,9 +18,9 @@ const title = z.object({ romaji: z.string().nullish(), english: z.string().nulli
 const media = z.object({
   id: z.number().int(), type: z.enum(["ANIME", "MANGA"]), format: z.string().nullish(), title,
   episodes: z.number().int().nullish(), chapters: z.number().int().nullish(),
-  startDate: z.object({ year: z.number().int().nullish() }).nullish(), coverImage: z.object({ medium: z.string().nullish() }).nullish(),
+  countryOfOrigin: z.string().nullish(),
 });
-const MEDIA = "id type format title{romaji english} episodes chapters startDate{year} coverImage{medium}";
+const MEDIA = "id type format title{romaji english} episodes chapters countryOfOrigin";
 
 async function ask<T>(query: string, variables: object, shape: z.ZodType<T>): Promise<T> {
   if (!API) throw new AnilistError("AniList is switched off in this copy of Atlas.");
@@ -41,27 +39,9 @@ async function ask<T>(query: string, variables: object, shape: z.ZodType<T>): Pr
 
 const nameOf = (t: z.infer<typeof title>) => (t.english || t.romaji || "Untitled").slice(0, 200);
 const totalOf = (m: z.infer<typeof media>) => (m.type === "ANIME" ? m.episodes : m.chapters) || null;
-const kindOf = (m: z.infer<typeof media>) => (m.type === "ANIME" ? "anime" as const : "manga" as const);
-
-async function coverBytes(url: string | null | undefined): Promise<Buffer | null> {
-  if (!url || !URL.canParse(url) || !COVER_HOSTS.has(new URL(url).host)) return null;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "error" });
-    const bytes = Buffer.from(await res.arrayBuffer());
-    return res.ok && bytes.length < 500_000 ? bytes : null;
-  } catch {
-    return null; // a missing picture is never worth failing for
-  }
-}
-
-export async function searchAnilist(words: string): Promise<AnilistHit[]> {
-  const data = await ask(`query($s:String){Page(perPage:12){media(search:$s,sort:SEARCH_MATCH,isAdult:false){${MEDIA}}}}`, { s: words }, z.object({ Page: z.object({ media: z.array(media) }) }));
-  // Pictures travel inside the reply: the page itself is never allowed to contact another site.
-  return Promise.all(data.Page.media.map(async (m) => {
-    const cover = await coverBytes(m.coverImage?.medium);
-    return { anilistId: m.id, kind: kindOf(m), title: nameOf(m.title), format: m.format ?? null, year: m.startDate?.year ?? null, total: totalOf(m), cover: cover ? `data:image/jpeg;base64,${cover.toString("base64")}` : null };
-  }));
-}
+const COMIC: Record<string, AnilistEntry["kind"]> = { KR: "manhwa", CN: "manhua", TW: "manhua", HK: "manhua" };
+/** AniList files every comic and novel under manga. Its format and country say which it is. Korean and Chinese novels run on the web. */
+const kindOf = (m: z.infer<typeof media>) => (m.type === "ANIME" ? "anime" : m.format === "NOVEL" ? (COMIC[m.countryOfOrigin ?? ""] ? "web_novel" : "light_novel") : COMIC[m.countryOfOrigin ?? ""] ?? "manga");
 
 const STATUS = { CURRENT: "in_progress", REPEATING: "in_progress", PLANNING: "planned", COMPLETED: "completed", DROPPED: "dropped", PAUSED: "paused" } as const;
 const fuzzy = z.object({ year: z.number().nullish(), month: z.number().nullish(), day: z.number().nullish() }).nullish();

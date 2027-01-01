@@ -383,8 +383,8 @@ export const GUIDE_GROUPS: { title: string; parts: GuidePart[] }[] = [
       {
         key: "media",
         summary: "What you're watching, reading and playing.",
-        steps: ["Tap Add and type a title. For anime and manga, tap Search to find it on AniList.", "Pick Plan, Watching, Reading or Done.", "Tap + on a title each time you finish an episode or a chapter."],
-        more: ["Have a list on AniList already? Tap Import, type your username and choose what to bring in.", "Open a title to score it and write what you thought."],
+        steps: ["Tap Add, type a title and pick what it is: anime, manga, manhwa, manhua, a light or web novel, a show, a film, a book or a game.", "Put in the episode or chapter you're on, and how many there are. Both can wait.", "Tap + on a title each time you finish an episode or a chapter."],
+        more: ["If your copy of Atlas has Import in Media, it brings over your AniList lists: type your username and choose what to keep.", "Open a title to score it, change what it is and write what you thought."],
         examples: [{ label: "Add a title", href: "/media/new" }],
       },
     ],

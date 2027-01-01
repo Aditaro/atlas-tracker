@@ -1,27 +1,34 @@
 import { z } from "zod";
 import { isValidDateString, type DateString } from "@/lib/dates";
 
-export const MEDIA_KINDS = ["anime", "movie", "show", "manga", "book", "game", "other"] as const;
-export const KIND_LABEL: Record<(typeof MEDIA_KINDS)[number], string> = {
-  anime: "Anime", movie: "Films", show: "Shows", manga: "Manga", book: "Books", game: "Games", other: "Other",
+export const MEDIA_KINDS = ["anime", "show", "movie", "manga", "manhwa", "manhua", "light_novel", "web_novel", "book", "game", "other"] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+export const KIND_LABEL: Record<MediaKind, string> = {
+  anime: "Anime", show: "Shows", movie: "Films", manga: "Manga", manhwa: "Manhwa", manhua: "Manhua", light_novel: "Light novels", web_novel: "Web novels", book: "Books", game: "Games", other: "Other",
 };
 /** One of them. */
-export const KIND_ONE: typeof KIND_LABEL = { anime: "Anime", movie: "Film", show: "Show", manga: "Manga", book: "Book", game: "Game", other: "Other" };
+export const KIND_ONE: typeof KIND_LABEL = { ...KIND_LABEL, show: "Show", movie: "Film", light_novel: "Light novel", web_novel: "Web novel", book: "Book", game: "Game" };
 export const MEDIA_STATUSES = ["in_progress", "planned", "completed", "paused", "dropped"] as const;
 export const STATUS_LABEL: Record<(typeof MEDIA_STATUSES)[number], string> = {
   planned: "Planned", in_progress: "In progress", completed: "Completed", paused: "Paused", dropped: "Dropped",
 };
 
-/** What one step of it is called. Only things with steps have a "one more". */
-const STEP: Partial<Record<(typeof MEDIA_KINDS)[number], [short: string, one: string]>> = { anime: ["Ep ", "episode"], show: ["Ep ", "episode"], manga: ["Ch ", "chapter"], book: ["", ""] };
-export const hasSteps = (kind: (typeof MEDIA_KINDS)[number]) => kind in STEP;
+type Step = { short: string; one: string; label: string };
+const EPISODE: Step = { short: "Ep ", one: "episode", label: "Episodes watched" }, CHAPTER: Step = { short: "Ch ", one: "chapter", label: "Chapters read" };
+/** What one step of it is called. Only things with steps are counted and have a "one more". */
+const STEP: Partial<Record<MediaKind, Step>> = {
+  anime: EPISODE, show: EPISODE, manga: CHAPTER, manhwa: CHAPTER, manhua: CHAPTER, light_novel: CHAPTER, web_novel: CHAPTER, book: { short: "", one: "", label: "Read so far" },
+};
+export const hasSteps = (kind: MediaKind) => kind in STEP;
+/** What to call the count when asking for it. */
+export const stepLabel = (kind: MediaKind) => STEP[kind]?.label ?? null;
 
 /** How far along it is, in words: "Ep 5 of 12". Films and games keep whatever you wrote yourself. */
-export function progressText({ kind, done, total, progress }: { kind: (typeof MEDIA_KINDS)[number]; done: number; total: number | null; progress: string | null }): string | null {
+export function progressText({ kind, done, total, progress }: { kind: MediaKind; done: number; total: number | null; progress: string | null }): string | null {
   const step = STEP[kind];
   if (!step || (!done && !total)) return progress;
-  if (!done && step[1]) return `${total} ${step[1]}${total === 1 ? "" : "s"}`;
-  return total ? `${step[0]}${done} of ${total}` : `${step[0]}${done}${step[1] ? "" : " so far"}`;
+  if (!done && step.one) return `${total} ${step.one}${total === 1 ? "" : "s"}`;
+  return total ? `${step.short}${done} of ${total}` : `${step.short}${done}${step.one ? "" : " so far"}`;
 }
 
 const day = z.string().refine(isValidDateString, "Use a real date");
@@ -44,10 +51,8 @@ export const mediaInputSchema = z
   .object({ id: z.string().uuid().optional(), ...fields, status: fields.status.default("planned"), progress: fields.progress.default(null), done: fields.done.default(0), total: fields.total.default(null), startedOn: fields.startedOn.default(null), finishedOn: fields.finishedOn.default(null), rating: fields.rating.default(null), comment: fields.comment.default(null) })
   .refine(datesInOrder, { message: "Finished can't be before started", path: ["finishedOn"] });
 
-export type AnilistHit = { anilistId: number; kind: "anime" | "manga"; title: string; format: string | null; year: number | null; total: number | null; cover: string | null };
-
 const anilistEntry = z.object({
-  anilistId: z.number().int().positive(), kind: z.enum(["anime", "manga"]), title: fields.title, status: fields.status, done: fields.done, total: fields.total,
+  anilistId: z.number().int().positive(), kind: fields.kind, title: fields.title, status: fields.status, done: fields.done, total: fields.total,
   rating: fields.rating, startedOn: fields.startedOn, finishedOn: fields.finishedOn, comment: fields.comment,
 }).refine(datesInOrder);
 export type AnilistEntry = z.infer<typeof anilistEntry>;

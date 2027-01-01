@@ -16,6 +16,7 @@ describe("media", () => {
     expect(at("anime", 5, 12)).toBe("Ep 5 of 12");
     expect(at("manga", 88, null)).toBe("Ch 88");
     expect(at("show", 0, 1)).toBe("1 episode");
+    expect([at("manhwa", 88, 201), at("manhua", 0, 12), at("light_novel", 3, null)]).toEqual(["Ch 88 of 201", "12 chapters", "Ch 3"]);
     expect(at("book", 0, 300)).toBe("0 of 300");
     expect(at("book", 40, null)).toBe("40 so far");
     expect(at("anime", 0, null)).toBeNull();

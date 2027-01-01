@@ -48,7 +48,7 @@ about 140 MB because Atlas carries its own server and database, so it works with
 
 The app you download contacts no outside service, with two exceptions: GitHub, when you check for an update or let Atlas
 do it, and the page of a link you add to a list, once, for its title and picture. If you switch on the daily copy, Atlas
-hands your backup to the file you picked, and the app that owns it, such as Google Drive, sends it on. If you run your own copy, you can switch on AniList search with
+hands your backup to the file you picked, and the app that owns it, such as Google Drive, sends it on. If you run your own copy, you can switch on importing from AniList with
 `ANILIST_URL` in `.env`: read [their terms](https://docs.anilist.co/guide/terms-of-use) first, since they limit use in
 anime list apps.
 

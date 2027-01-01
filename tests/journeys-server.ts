@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -13,16 +13,13 @@ export default async function start() {
   const root = mkdtempSync(join(tmpdir(), "atlas-e2e-")), app = join(root, "app"), data = join(root, "data");
   execFileSync(process.execPath, ["android/server/build.mjs", app], { stdio: "ignore" });
 
-  const cover = readFileSync("public/icon-192.png");
   const anilist = createServer((req, res) => {
-    if (req.method === "GET") { res.end(cover); return; }
     let raw = "";
     req.on("data", (c) => (raw += c)).on("end", () => {
-      const { variables: v } = JSON.parse(raw), at = `http://127.0.0.1:${(anilist.address() as AddressInfo).port}/cover.png`;
-      const media = (id: number, name: string) => ({ id, type: "ANIME", format: "TV", title: { romaji: name, english: null }, episodes: 12, chapters: null, startDate: { year: 2023 }, coverImage: { medium: at } });
+      const { variables: v } = JSON.parse(raw);
+      const media = (id: number, name: string) => ({ id, type: "ANIME", format: "TV", title: { romaji: name, english: null }, episodes: 12, chapters: null, countryOfOrigin: "JP" });
       const entry = (id: number, name: string, status: string) => ({ status, score: 8, progress: 3, startedAt: null, completedAt: null, notes: null, media: media(id, name) });
-      res.end(JSON.stringify({ data: v.s ? { Page: { media: [media(1, "Star Voyage"), media(2, "Star Voyage II")] } } : v.i ? { Page: { media: v.i.map((id: number) => media(id, `T${id}`)) } }
-        : { MediaListCollection: { lists: v.t === "ANIME" ? [{ entries: [entry(11, "Quiet Harbour", "CURRENT"), entry(12, "Paper Moon", "CURRENT")] }, { entries: [entry(13, "Old Favourite", "COMPLETED")] }] : [] } } }));
+      res.end(JSON.stringify({ data: { MediaListCollection: { lists: v.t === "ANIME" ? [{ entries: [entry(11, "Quiet Harbour", "CURRENT"), entry(12, "Paper Moon", "CURRENT")] }, { entries: [entry(13, "Old Favourite", "COMPLETED")] }] : [] } } }));
     });
   });
   await new Promise<void>((done) => anilist.listen(0, "127.0.0.1", done));

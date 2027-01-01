@@ -2,20 +2,19 @@ import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { mediaItems } from "@/db/schema";
-import { AnilistError, readAnilistUser, searchAnilist } from "@/lib/anilist";
+import { AnilistError, readAnilistUser } from "@/lib/anilist";
 import { getCurrentUser } from "@/lib/auth";
 import { newId } from "@/lib/ids";
 import { anilistImportSchema } from "@/lib/media-shared";
 
-/** `?q=` searches titles; `?user=` reads a public list. Nothing is saved until you choose. */
+/** `?user=` reads a public list. Nothing is saved until you choose. */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const params = new URL(request.url).searchParams;
-  const q = params.get("q")?.trim().slice(0, 100), name = params.get("user")?.trim().slice(0, 50);
-  if (!q && !name) return NextResponse.json({ error: "Type something to look for" }, { status: 400 });
+  const name = new URL(request.url).searchParams.get("user")?.trim().slice(0, 50);
+  if (!name) return NextResponse.json({ error: "Type your AniList username" }, { status: 400 });
   try {
-    return NextResponse.json(q ? { results: await searchAnilist(q) } : { entries: await readAnilistUser(name!) });
+    return NextResponse.json({ entries: await readAnilistUser(name) });
   } catch (error) {
     if (error instanceof AnilistError) return NextResponse.json({ error: error.message }, { status: 502 });
     throw error;
@@ -37,6 +36,8 @@ export async function POST(request: Request) {
       const q = tx.insert(mediaItems).values(values.slice(i, i + 300));
       const rows = await (update
         ? q.onConflictDoUpdate({ target: target.target, targetWhere: target.where, set: {
+            // Lists brought over before these had their own types came in as manga. A type you chose yourself stays.
+            kind: sql`case when ${mediaItems.kind} = 'manga' then excluded.kind else ${mediaItems.kind} end`,
             status: sql`excluded.status`, done: sql`excluded.done`, total: sql`excluded.total`, rating: sql`coalesce(excluded.rating, ${mediaItems.rating})`,
             startedOn: sql`coalesce(excluded.started_on, ${mediaItems.startedOn})`,
             finishedOn: sql`case when coalesce(excluded.finished_on, ${mediaItems.finishedOn}) < coalesce(excluded.started_on, ${mediaItems.startedOn}) then coalesce(excluded.started_on, ${mediaItems.startedOn}) else coalesce(excluded.finished_on, ${mediaItems.finishedOn}) end`,

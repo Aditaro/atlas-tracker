@@ -147,19 +147,16 @@ async function main() {
 
       // A stand-in AniList: canned replies, and it records everything Atlas sends out.
       const outbound: string[] = [];
-      const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]);
       const anilist = createServer((req, res) => {
-        if (req.url?.startsWith("/cover")) { res.end(jpeg); return; }
         let raw = "";
         req.on("data", (c) => (raw += c)).on("end", () => {
           outbound.push(raw);
           const { variables: v } = JSON.parse(raw);
-          const host = `http://127.0.0.1:${(anilist.address() as AddressInfo).port}`;
-          const m = (id: number, type = "ANIME") => ({ id, type, format: "TV", title: { romaji: `Title ${id}`, english: null }, episodes: 12, chapters: null, startDate: { year: 2020 }, coverImage: { medium: id === 3 ? "http://169.254.169.254/secret" : `${host}/cover/${id}` } });
+          const m = (id: number) => ({ id, type: "ANIME", format: "TV", title: { romaji: `Title ${id}`, english: null }, episodes: 12, chapters: null, countryOfOrigin: "JP" });
+          const read = (id: number, format: string, countryOfOrigin: string) => entry(id, "PLANNING", { media: { ...m(id), type: "MANGA", format, episodes: null, chapters: 201, countryOfOrigin } });
           const entry = (id: number, status: string, extra = {}) => ({ status, score: 8, progress: 5, startedAt: { year: 2026, month: 1, day: 2 }, completedAt: { year: 2025, month: 1, day: 1 }, notes: " good ", media: m(id), ...extra });
           if (v.u === "nobody") { res.statusCode = 404; res.end('{"data":null}'); return; }
-          const data = v.s ? { Page: { media: [m(1), m(2)] } } : v.i ? { Page: { media: v.i.map((id: number) => m(id)) } }
-            : { MediaListCollection: { lists: v.t === "ANIME" ? [{ entries: [entry(1, "CURRENT"), entry(3, "PAUSED")] }, { entries: [entry(1, "CURRENT")] }] : [] } };
+          const data = { MediaListCollection: { lists: v.t === "ANIME" ? [{ entries: [entry(1, "CURRENT"), entry(3, "PAUSED")] }, { entries: [entry(1, "CURRENT")] }] : v.u === "reader" ? [{ entries: [read(21, "MANGA", "JP"), read(22, "MANGA", "KR"), read(23, "MANGA", "CN"), read(24, "NOVEL", "JP"), read(25, "NOVEL", "KR")] }] : [] } };
           res.end(JSON.stringify({ data }));
         });
       });
@@ -2053,15 +2050,23 @@ async function main() {
         assert.equal((await call("/finance/bills")).status, 200); void wallet;
       }
 
-      // AniList: search, choose, import, covers; only what was asked for leaves the device.
+      // AniList: choose and import; only what was asked for leaves the device.
       {
-        const found = await request("/api/media/anilist?q=frieren");
-        assert.deepEqual((found.body?.results as { anilistId: number; cover: string }[]).map((h) => [h.anilistId, h.cover.slice(0, 15)]), [[1, "data:image/jpeg"], [2, "data:image/jpeg"]]);
         const list = await request("/api/media/anilist?user=someone");
         const entries = list.body?.entries as Record<string, unknown>[];
         assert.deepEqual(entries.map((e) => [e.anilistId, e.status, e.rating, e.done, e.startedOn, e.finishedOn, e.comment]), [[1, "in_progress", 8, 5, "2026-01-02", null, "good"], [3, "paused", 8, 5, "2026-01-02", null, "good"]], "duplicates merged, impossible dates dropped");
         assert.equal((await request("/api/media/anilist?user=nobody")).response.status, 502);
-        assert.equal((await request("/api/media/anilist?q=%20")).response.status, 400);
+        assert.equal((await request("/api/media/anilist?user=%20")).response.status, 400);
+        assert.equal((await request("/api/media/anilist?q=frieren")).response.status, 400, "there is no search any more");
+        // Comics and novels come in as what they are, and ones from before those types existed are put right, unless you chose the type.
+        const shelf = (await request("/api/media/anilist?user=reader")).body?.entries as Record<string, unknown>[];
+        assert.deepEqual(shelf.filter((e) => Number(e.anilistId) > 20).map((e) => e.kind), ["manga", "manhwa", "manhua", "light_novel", "web_novel"]);
+        const comics = shelf.filter((e) => [22, 23].includes(Number(e.anilistId)));
+        await post("/api/media/anilist", { entries: comics });
+        await sql`update media_items set kind = case when anilist_id = 22 then 'manga'::media_kind else 'book'::media_kind end where user_id = ${userId} and anilist_id in (22, 23)`;
+        await post("/api/media/anilist", { entries: comics, update: true });
+        assert.deepEqual((await sql`select kind from media_items where user_id = ${userId} and anilist_id in (22, 23) order by anilist_id`).map((r) => r.kind), ["manhwa", "book"]);
+        await sql`delete from media_items where user_id = ${userId} and anilist_id in (22, 23)`;
         assert.deepEqual((await post("/api/media/anilist", { entries })).body, { added: 2, updated: 0, skipped: 0 });
         await sql`update media_items set comment = 'mine', done = 9 where user_id = ${userId} and anilist_id = 1`;
         assert.deepEqual((await post("/api/media/anilist", { entries })).body, { added: 0, updated: 0, skipped: 2 }, "yours is left alone");
@@ -2079,7 +2084,7 @@ async function main() {
         assert.equal((await request(`/media/${item.id}`)).response.status, 200);
         assert.equal((await request(`/api/media/${item.id}`, { method: "DELETE" })).response.status, 200);
         assert.equal((await sql`select count(*)::int as n from files where id = ${item.cover_file_id}`)[0].n, 0, "its cover goes too");
-        assert.ok(outbound.every((o) => !/audit@|Swiggy|journal/i.test(o)) && outbound.length <= 7, "nothing else was sent");
+        assert.ok(outbound.every((o) => !/audit@|Swiggy|journal/i.test(o)) && outbound.length <= 6, "nothing else was sent");
       }
 
       // Voice note into that day's journal: creates it, appends to it, once, and never touches anyone else's.

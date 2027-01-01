@@ -4,6 +4,19 @@ What changed in each version, newest first. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.12.0 (2027-01-01)
+
+### New
+
+- **More kinds of media:** manhwa, manhua, light novels and web novels, each with its own filter.
+- **Episodes and chapters when you add a title.** Put in where you are and how many there are, and Atlas picks the list: planned, in progress or completed. You can choose it yourself too.
+- You can change what a title is after adding it.
+
+### Changed
+
+- Importing from AniList, where it is switched on, sorts manhwa, manhua, light novels and web novels by itself. To sort ones you imported earlier, import again and tick "Also update".
+- Searching AniList while adding a title is gone. Importing your lists from it stays.
+
 ## 0.11.0 (2026-12-29)
 
 ### New

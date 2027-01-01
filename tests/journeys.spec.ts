@@ -615,25 +615,38 @@ test("a challenge started today can be ticked on Home", async ({ page }) => {
   await expect(page.getByLabel("Skip dessert")).toBeChecked();
 });
 
-test("media: search, add, and tap +1 fast without losing count", async ({ page }) => {
+test("media: add a manhwa with its chapters, tap +1 fast without losing count, and change what it is", async ({ page }) => {
   await page.goto("/media/new");
-  await page.getByLabel("Title").fill("star");
-  await page.getByRole("button", { name: "Search" }).click();
-  await page.getByRole("listitem").filter({ hasText: "Star Voyage II" }).getByRole("button", { name: "Watching" }).click();
-  await expect(page.getByText("In your list")).toBeVisible();
-  await page.goto("/media");
-  const plus = page.getByRole("button", { name: "One more of Star Voyage II" });
+  await expect(page.getByRole("button", { name: /search/i })).toHaveCount(0);
+  await expect(page.getByLabel("Chapters read")).toHaveCount(0);
+  await page.getByLabel("Title").fill("Tower of Embers");
+  await page.getByRole("button", { name: "Anime", exact: true }).click();
+  await expect(page.getByLabel("Episodes watched")).toBeVisible();
+  await page.getByRole("button", { name: "Manhwa", exact: true }).click();
+  await page.getByLabel("Chapters read").fill("88");
+  await page.getByLabel("Out of").fill("201");
+  await expect(page.getByRole("button", { name: "In progress", exact: true })).toHaveAttribute("aria-pressed", "true"); // the numbers say so
+  await page.getByRole("button", { name: "Add to your list" }).click();
+  await page.waitForURL("**/media?status=in_progress");
+  await expect(page.getByText("Ch 88 of 201")).toBeVisible();
+  const plus = page.getByRole("button", { name: "One more of Tower of Embers" });
   for (let i = 0; i < 7; i++) await plus.click();
-  await expect(page.getByText("Ep 7 of 12")).toBeVisible();
+  await expect(page.getByText("Ch 95 of 201")).toBeVisible();
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByText("Ep 7 of 12")).toBeVisible();
-  await expect(page.getByRole("list", { name: "In progress" }).getByText("Anime", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ch 95 of 201")).toBeVisible();
+  await expect(page.getByRole("list", { name: "In progress" }).getByText("Manhwa", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /Tower of Embers/ }).click();
+  await page.getByLabel("What is it?").selectOption("Web novel");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL("**/media?status=in_progress");
+  await expect(page.getByRole("list", { name: "In progress" }).getByText("Web novel", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ch 95 of 201")).toBeVisible();
 });
 
 test("media: add one yourself, choosing what it is before or after the title", async ({ page }) => {
   await page.goto("/media/new");
-  const add = page.getByRole("button", { name: "Add to your list" }), book = page.getByRole("button", { name: "book", exact: true });
+  const add = page.getByRole("button", { name: "Add to your list" }), book = page.getByRole("button", { name: "Book", exact: true });
   await expect(add).toBeDisabled();
   await expect(page.getByText("Type a title and pick what it is.")).toBeVisible();
   await book.click();
@@ -1222,6 +1235,9 @@ test("Track has challenges, and a strict 75 days is ready to start", async ({ pa
 });
 
 test("story: pick one of three from Home, read the first chapter, switch, turn it off", async ({ page }) => {
+  // On the 1st an investment from an earlier journey is due, and its reminder can lie over a button until you close it.
+  const reminder = page.getByRole("status").getByRole("button", { name: "Dismiss" }).first();
+  await page.addLocatorHandler(reminder, () => reminder.click());
   await page.goto("/");
   await page.getByRole("link", { name: /^There is a story here/ }).click();
   await expect(page.getByRole("heading", { name: "Story" })).toBeVisible();

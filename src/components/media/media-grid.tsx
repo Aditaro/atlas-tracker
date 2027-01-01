@@ -6,10 +6,10 @@ import { Plus, Star } from "lucide-react";
 import { Cover } from "@/components/media/cover";
 import { useMediaCounts } from "@/components/media/use-media-counts";
 import { FormError } from "@/components/ui/form";
-import { hasSteps, KIND_ONE, progressText, type MEDIA_KINDS, type MEDIA_STATUSES } from "@/lib/media-shared";
+import { hasSteps, KIND_ONE, progressText, type MEDIA_STATUSES, type MediaKind } from "@/lib/media-shared";
 
 export type MediaCardRow = {
-  id: string; kind: (typeof MEDIA_KINDS)[number]; title: string; status: (typeof MEDIA_STATUSES)[number];
+  id: string; kind: MediaKind; title: string; status: (typeof MEDIA_STATUSES)[number];
   done: number; total: number | null; rating: number | null; progress: string | null; coverFileId: string | null;
 };
 

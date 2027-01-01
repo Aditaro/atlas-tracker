@@ -4,7 +4,7 @@ import { date, index, integer, pgEnum, pgTable, smallint, text, uniqueIndex, uui
 import { files } from "./files";
 import { createdAt, pk, updatedAt, users } from "./shared";
 
-export const mediaKindEnum = pgEnum("media_kind", ["anime", "movie", "show", "manga", "book", "game", "other"]);
+export const mediaKindEnum = pgEnum("media_kind", ["anime", "show", "movie", "manga", "manhwa", "manhua", "light_novel", "web_novel", "book", "game", "other"]);
 export const mediaStatusEnum = pgEnum("media_status", ["planned", "in_progress", "completed", "dropped", "paused"]);
 
 /** Things watched, read or played. Status, dates, a 1–10 rating and a comment; nothing derived. */
